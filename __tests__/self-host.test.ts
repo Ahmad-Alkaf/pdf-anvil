@@ -44,6 +44,15 @@ describe("self-host nginx config (docker/nginx.conf)", () => {
     expect(Object.fromEntries(nginxHeaders())).toEqual(Object.fromEntries(expected));
   });
 
+  it("sets each header at server level, so no location drops them", () => {
+    // nginx ignores the server-level add_header lines in a location that has its own.
+    const locations = nginxConf.match(/^\s*location\b[^{]*\{[^}]*\}/gm) ?? [];
+    expect(locations.length).toBeGreaterThan(0);
+    for (const block of locations) expect(block).not.toMatch(/\badd_header\b/);
+    // Each add_header value is quoted, so the parity check above reads all of them.
+    expect(nginxConf.match(/^\s*add_header\b/gm)?.length).toBe(nginxHeaders().size);
+  });
+
   it("serves the .html file of a clean URL", () => {
     expect(nginxConf).toMatch(/try_files \$uri \$uri\.html =404;/);
   });

@@ -53,8 +53,13 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
 Then open http://localhost:8080. The build needs Internet access to download the npm packages and the
-Google fonts. The image serves the files with nginx (`docker/nginx.conf`) and sends the same security
-headers as pdf-anvil.com.
+Google fonts.
+
+- The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
+  pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
+- Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. To use your own
+  address, add `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.
+- The image has no analytics script.
 
 With Docker Compose, after `git clone https://github.com/Ahmad-Alkaf/pdf-anvil.git`:
 
