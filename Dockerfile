@@ -19,5 +19,7 @@ RUN npm run build
 
 FROM nginx:1.28-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Remove the default pages of the base image (index.html, 50x.html).
+RUN rm -rf /usr/share/nginx/html/*
 COPY --from=build /app/out /usr/share/nginx/html
 EXPOSE 80

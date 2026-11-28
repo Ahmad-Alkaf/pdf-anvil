@@ -60,8 +60,11 @@ Google fonts.
 - Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. To use your own
   address, add `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.
 - The image has no analytics script.
+- The footer keeps the links to the KafLabs privacy and terms pages and to support@kaflabs.com, and
+  each output PDF names PDF Anvil as its producer. These values are in `src/lib/site.ts`.
 
-With Docker Compose, after `git clone https://github.com/Ahmad-Alkaf/pdf-anvil.git`:
+With Docker Compose, after `git clone https://github.com/Ahmad-Alkaf/pdf-anvil.git`, put this
+`compose.yaml` in the folder that contains the clone:
 
 ```yaml
 services:

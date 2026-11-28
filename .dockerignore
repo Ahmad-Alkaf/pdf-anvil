@@ -5,8 +5,8 @@ node_modules
 coverage
 public/pdfjs
 public/qpdf
-.env
-.env*.local
+.env*
+!.env.example
 .claude
 .playwright-mcp
 .wrangler

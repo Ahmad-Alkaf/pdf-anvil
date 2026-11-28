@@ -56,4 +56,19 @@ describe("self-host nginx config (docker/nginx.conf)", () => {
   it("serves the .html file of a clean URL", () => {
     expect(nginxConf).toMatch(/try_files \$uri \$uri\.html =404;/);
   });
+
+  it("redirects a trailing slash only for the characters of the site paths", () => {
+    // A wider pattern lets /%5Cevil.com/ redirect to /\evil.com, which a browser reads as //evil.com.
+    const rewrites = [...nginxConf.matchAll(/^\s*rewrite\s+"([^"]+)"/gm)].map((m) => m[1]);
+    expect(rewrites).toEqual(["^(/[A-Za-z0-9._~/-]+)/$"]);
+    const pattern = new RegExp(rewrites[0]);
+    expect(pattern.test("/merge-pdf/")).toBe(true);
+    expect(pattern.test("/ar/merge-pdf/")).toBe(true);
+    expect(pattern.test("/\\evil.com/")).toBe(false);
+    expect(pattern.test("/\tevil.com/")).toBe(false);
+  });
+
+  it("does not serve the Cloudflare header file", () => {
+    expect(nginxConf).toMatch(/location = \/_headers \{\s*return 404;\s*\}/);
+  });
 });
