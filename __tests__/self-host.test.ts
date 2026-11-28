@@ -1,0 +1,50 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = join(__dirname, "..");
+const cloudflareHeaders = readFileSync(join(root, "public/_headers"), "utf8");
+const nginxConf = readFileSync(join(root, "docker/nginx.conf"), "utf8");
+
+/** Headers of the `/*` rule in public/_headers, as name -> value. */
+function siteHeaders(): Map<string, string> {
+  const headers = new Map<string, string>();
+  let inSiteRule = false;
+  for (const line of cloudflareHeaders.split("\n")) {
+    if (line.startsWith("#") || line.trim() === "") continue;
+    if (!line.startsWith(" ")) {
+      inSiteRule = line.trim() === "/*";
+      continue;
+    }
+    if (!inSiteRule) continue;
+    const at = line.indexOf(":");
+    headers.set(line.slice(0, at).trim(), line.slice(at + 1).trim());
+  }
+  return headers;
+}
+
+/** `add_header` values in docker/nginx.conf, as name -> value. */
+function nginxHeaders(): Map<string, string> {
+  const headers = new Map<string, string>();
+  for (const match of nginxConf.matchAll(/^\s*add_header\s+(\S+)\s+"([^"]*)"/gm)) {
+    headers.set(match[1], match[2]);
+  }
+  return headers;
+}
+
+describe("self-host nginx config (docker/nginx.conf)", () => {
+  it("reads the site headers of public/_headers", () => {
+    expect(siteHeaders().get("Content-Security-Policy")).toContain("default-src 'self'");
+  });
+
+  it("sends the same security headers as pdf-anvil.com, except HSTS", () => {
+    const expected = siteHeaders();
+    // HSTS needs HTTPS; a self-hosted copy can run on plain HTTP in a home network.
+    expected.delete("Strict-Transport-Security");
+    expect(Object.fromEntries(nginxHeaders())).toEqual(Object.fromEntries(expected));
+  });
+
+  it("serves the .html file of a clean URL", () => {
+    expect(nginxConf).toMatch(/try_files \$uri \$uri\.html =404;/);
+  });
+});

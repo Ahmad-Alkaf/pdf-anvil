@@ -1,0 +1,14 @@
+.git
+.next
+out
+node_modules
+coverage
+public/pdfjs
+public/qpdf
+.env
+.env*.local
+.claude
+.playwright-mcp
+.wrangler
+*.tsbuildinfo
+docs
