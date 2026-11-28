@@ -84,7 +84,9 @@ npm run build
 
 The site is in `out/`. A page such as `/merge-pdf` is the file `out/merge-pdf.html`, so the server must
 try `<path>.html` when `<path>` is not a file. In nginx: `try_files $uri $uri.html =404;`
-(see `docker/nginx.conf`). The server must send `.mjs` files with a JavaScript MIME type.
+(see `docker/nginx.conf`). The server must send `.mjs` files with a JavaScript MIME type, and
+`/icon` and `/apple-icon` (PNG files with no extension) as `image/png`. `out/_headers` holds the
+Cloudflare header rules and is not a page.
 
 Set `NEXT_PUBLIC_APP_URL` before the build if you want canonical links and the sitemap to use your own address.
 
