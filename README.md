@@ -1,20 +1,84 @@
 # PDF Anvil
 
-Free PDF tools that run in your browser. Merge, split, rotate, organize, convert images to PDF, and
-convert PDF pages to images. Files never leave the device. No account, no upload, no limits.
+**PDF tools that run in your browser. Your files never leave your device.**
 
-A [KafLabs](https://kaflabs.com) product. Live at https://pdf-anvil.com.
+Merge, split, compress, edit, sign, protect, and convert PDFs with no upload, no account, and no watermark.
+A [KafLabs](https://kaflabs.com) product.
 
-[Open PDF Anvil](https://pdf-anvil.com) · [View source](https://github.com/Ahmad-Alkaf/pdf-anvil)
+[Open PDF Anvil](https://pdf-anvil.com) · [Self-host it](#self-host) · [Add a tool](#add-a-tool)
 
 ![PDF Anvil home page with its PDF tools and public source link](docs/screenshots/home.jpg)
 
-## Design decisions
+If PDF Anvil is useful to you, please star this repository. A star helps other people find it.
 
-- All file processing runs in the browser. Documents do not need a server upload or an account.
-- A static Next.js export serves the interface and tool pages without a processing server.
-- A shared tool registry supplies the routes and page content. Each tool loads its own client component when needed.
-- Locale bundles keep the interface and tool pages available in multiple languages, with tests for missing keys and invalid routes.
+## Tools
+
+| Tool | What it does |
+|---|---|
+| [Merge PDF](https://pdf-anvil.com/merge-pdf) | Combine two or more PDFs into one file, in the order you choose. |
+| [Split PDF](https://pdf-anvil.com/split-pdf) | Save each page as its own file, or extract the page ranges you type. |
+| [Organize PDF](https://pdf-anvil.com/organize-pdf) | Reorder pages by dragging them, and delete the pages you do not need. |
+| [Rotate PDF](https://pdf-anvil.com/rotate-pdf) | Rotate the whole document or only the pages you pick. |
+| [Compress PDF](https://pdf-anvil.com/compress-pdf) | Make a PDF smaller: lossless, balanced, or smallest. |
+| [Edit PDF](https://pdf-anvil.com/edit-pdf) | Add text, whiteout, highlights, and images on top of the pages. |
+| [Sign PDF](https://pdf-anvil.com/sign-pdf) | Draw your signature or add an image of it, then put it on the page. |
+| [Protect PDF](https://pdf-anvil.com/protect-pdf) | Add a password. The file is encrypted with AES-256 in your browser. |
+| [Unlock PDF](https://pdf-anvil.com/unlock-pdf) | Remove the password from a PDF when you know the password. |
+| [Image to PDF](https://pdf-anvil.com/image-to-pdf) | Combine JPG, PNG, and WebP images into one PDF. |
+| [Scan to PDF](https://pdf-anvil.com/scan-to-pdf) | Take a photo of each page with your phone camera and get one PDF. |
+| [PDF to Image](https://pdf-anvil.com/pdf-to-image) | Turn PDF pages into JPG or PNG files at the resolution you choose. |
+| [PDF Viewer](https://pdf-anvil.com/pdf-viewer) | Read, zoom, and print a PDF. |
+
+The interface is available in 11 languages: English, Arabic, German, Spanish, French, Indonesian,
+Italian, Japanese, Portuguese, Thai, and Vietnamese.
+
+## How it works
+
+- Each tool runs in your browser with [pdf-lib](https://github.com/Hopding/pdf-lib),
+  [pdf.js](https://github.com/mozilla/pdf.js), and [qpdf](https://github.com/qpdf/qpdf) compiled to WebAssembly.
+- The site is a static export. It has no upload endpoint, no database, and no account system.
+- You can check it: open the developer tools of your browser, go to the Network tab, and use a tool.
+  No request sends your file.
+
+## Self-host
+
+PDF Anvil is a set of static files, so it runs on any web server. The container has no processing
+server and needs no volume or environment variable.
+
+### Docker
+
+```
+docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
+docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
+```
+
+Then open http://localhost:8080. The build needs Internet access to download the npm packages and the
+Google fonts. The image serves the files with nginx (`docker/nginx.conf`) and sends the same security
+headers as pdf-anvil.com.
+
+With Docker Compose, after `git clone https://github.com/Ahmad-Alkaf/pdf-anvil.git`:
+
+```yaml
+services:
+  pdf-anvil:
+    build: ./pdf-anvil
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+```
+
+### Any static web server
+
+```
+npm ci
+npm run build
+```
+
+The site is in `out/`. A page such as `/merge-pdf` is the file `out/merge-pdf.html`, so the server must
+try `<path>.html` when `<path>` is not a file. In nginx: `try_files $uri $uri.html =404;`
+(see `docker/nginx.conf`). The server must send `.mjs` files with a JavaScript MIME type.
+
+Set `NEXT_PUBLIC_APP_URL` before the build if you want canonical links and the sitemap to use your own address.
 
 ## Development
 
@@ -60,6 +124,7 @@ The route, metadata, sitemap, header, footer, and related-tools links update fro
 ## Checks and license
 
 Run `npm run typecheck`, `npm run lint`, and `npm test` before submitting a change.
-Vitest checks the PDF operations, tool registry, and locale contracts. Run `npm run build` to check the static export.
+Vitest checks the PDF operations, tool registry, locale contracts, and the self-host nginx headers.
+Run `npm run build` to check the static export.
 
 The source is public under [PolyForm Noncommercial 1.0.0](LICENSE). See the license for permitted uses and conditions.
