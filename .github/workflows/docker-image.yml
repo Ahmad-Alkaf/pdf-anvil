@@ -1,0 +1,51 @@
+# Builds the self-host image (Dockerfile) for linux/amd64 and linux/arm64, each on a native runner.
+#
+# - A published release (not a pre-release) pushes it to the GitHub Container Registry as
+#   ghcr.io/ahmad-alkaf/pdf-anvil with the tags <version>, <major>.<minor>, and latest (0.2.0, 0.2, and
+#   latest for the release v0.2.0). A pre-release only builds the image.
+#   The tags come from the release tag, which must have the form vX.Y.Z. "latest" goes to each new
+#   release, so do not publish a release for an older version line. Before the release, set "version"
+#   in package.json to the same version, so that the source and the image agree.
+#   A release made before this file existed (v0.1.0) has no image: the first image comes with v0.1.1.
+# - A pull request only builds the image, so a change that breaks the image build shows before the merge.
+#
+# A new package on ghcr.io is private. Make it public one time in the package settings.
+name: docker-image
+
+on:
+  release:
+    types: [published]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request stops its older build. Each release has its own group, so no release
+# run waits for or cancels another one.
+concurrency:
+  group: docker-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read # to fetch the repository content
+      id-token: write # to sign the build attestations with GitHub OIDC
+      packages: write # to push the image to ghcr.io
+    with:
+      output: image
+      push: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+      platforms: linux/amd64,linux/arm64
+      meta-images: ghcr.io/ahmad-alkaf/pdf-anvil
+      meta-tags: |
+        type=semver,pattern={{version}}
+        type=semver,pattern={{major}}.{{minor}}
+        type=ref,event=pr
+      set-meta-labels: true
+      set-meta-annotations: true
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
