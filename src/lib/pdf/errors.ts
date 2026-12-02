@@ -8,6 +8,7 @@ export type PdfErrorCode =
   | "no-pages"
   | "bad-range"
   | "unsupported-image"
+  | "network"
   | "unknown";
 
 /**
@@ -35,6 +36,8 @@ export const MESSAGES: Record<PdfErrorCode, string> = {
   "no-pages": "This PDF has no pages.",
   "bad-range": "The page range is not valid.",
   "unsupported-image": "This image format is not supported. Use JPG, PNG, or WebP.",
+  network:
+    "Part of the tool could not be loaded. Reload the page when you are online. If the problem stays, update your browser to the latest version.",
   unknown: "Something went wrong while processing the file.",
 };
 
@@ -69,11 +72,39 @@ export class PdfError extends Error {
   }
 }
 
-/** Map any thrown value from pdf-lib or pdf.js to a PdfError with a user message. */
+/**
+ * Messages of a code chunk, module, worker, or asset that did not load: no connection, or a
+ * deploy removed the chunk files of the open page. Turbopack, webpack, Chrome, Firefox, Safari,
+ * the pdf.js worker setup, a worker script (Turbopack workers load their chunks with
+ * importScripts), and the qpdf.wasm request. Firefox, Safari, and pdf.js give the same text when
+ * the file loaded but an old browser cannot run it, so the user message also names a browser update.
+ */
+const LOAD_FAILURE =
+  /Failed to load chunk|Loading chunk \S+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Setting up fake worker failed|importScripts'.*failed to load|^NetworkError\b|^qpdf\.wasm: HTTP \d+$/i;
+/** fetch() rejects with a TypeError when the request does not reach the server. */
+const FETCH_FAILURE = /^(Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/i;
+
+function isLoadFailure(name: string, message: string): boolean {
+  if (name === "ChunkLoadError" || name === "NetworkError") return true;
+  // An uncaught error in a worker arrives as "Uncaught TypeError: <message>" (Chrome) or
+  // "TypeError: <message>" (Firefox, Safari).
+  const text = message.replace(/^Uncaught /, "");
+  return LOAD_FAILURE.test(text) || FETCH_FAILURE.test(text.replace(/^TypeError: /, ""));
+}
+
+/** Map any thrown value from pdf-lib, pdf.js, or a failed code load to a PdfError with a user message. */
 export function toPdfError(err: unknown): PdfError {
-  if (err instanceof PdfError) return err;
+  if (err instanceof PdfError) {
+    // The qpdf worker sends its errors as text, so a load failure there arrives as "unknown".
+    if (err.code === "unknown" && err.detail?.key === "text" && isLoadFailure("", err.detail.text)) {
+      return new PdfError("network");
+    }
+    return err;
+  }
   const name = (err as { name?: string })?.name ?? "";
   const message = (err as { message?: string })?.message ?? "";
+
+  if (isLoadFailure(name, message)) return new PdfError("network");
 
   // pdf-lib
   if (name === "EncryptedPDFError" || /encrypted/i.test(message)) return new PdfError("encrypted");

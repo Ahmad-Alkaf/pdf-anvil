@@ -223,6 +223,7 @@ export const messages: Messages = {
     "no-pages": "File PDF này không có trang nào.",
     "bad-range": "Phạm vi trang không hợp lệ.",
     "unsupported-image": "Định dạng ảnh này không được hỗ trợ. Hãy dùng JPG, PNG hoặc WebP.",
+    network: "Không tải được một phần của công cụ. Hãy tải lại trang khi bạn có mạng. Nếu vẫn lỗi, hãy cập nhật trình duyệt lên phiên bản mới nhất.",
     unknown: "Đã xảy ra lỗi khi xử lý file.",
   },
   errorDetails: {

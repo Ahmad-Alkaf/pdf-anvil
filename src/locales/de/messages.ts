@@ -226,6 +226,7 @@ export const messages: Messages = {
     "no-pages": "Diese PDF-Datei hat keine Seiten.",
     "bad-range": "Der Seitenbereich ist nicht gültig.",
     "unsupported-image": "Dieses Bildformat wird nicht unterstützt. Verwenden Sie JPG, PNG oder WebP.",
+    network: "Ein Teil des Tools konnte nicht geladen werden. Laden Sie die Seite neu, wenn Sie online sind. Wenn das Problem bleibt, aktualisieren Sie Ihren Browser auf die neueste Version.",
     unknown: "Bei der Verarbeitung der Datei ist etwas schiefgelaufen.",
   },
   errorDetails: {
