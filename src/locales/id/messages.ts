@@ -222,6 +222,7 @@ export const messages: Messages = {
     "no-pages": "PDF ini tidak memiliki halaman.",
     "bad-range": "Rentang halaman tidak valid.",
     "unsupported-image": "Format gambar ini tidak didukung. Gunakan JPG, PNG, atau WebP.",
+    network: "Sebagian alat tidak dapat dimuat. Muat ulang halaman saat Anda online. Jika masalah berlanjut, perbarui browser Anda ke versi terbaru.",
     unknown: "Terjadi kesalahan saat memproses file.",
   },
   errorDetails: {

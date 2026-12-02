@@ -50,8 +50,8 @@ function workerRun(): RunQpdf {
   const pending = new Map<number, { resolve: (run: QpdfRun) => void; reject: (err: Error) => void }>();
   let nextId = 1;
 
-  const failAll = (message: string) => {
-    for (const { reject } of pending.values()) reject(new PdfError("unknown", message));
+  const failAll = (error: PdfError) => {
+    for (const { reject } of pending.values()) reject(error);
     pending.clear();
     runPromise = null; // the next call starts a new worker
     worker.terminate();
@@ -62,9 +62,13 @@ function workerRun(): RunQpdf {
     if (!entry) return;
     pending.delete(event.data.id);
     if (event.data.ok) entry.resolve(event.data.run);
-    else entry.reject(new PdfError("unknown", event.data.message));
+    else entry.reject(new PdfError("unknown", String(event.data.message).slice(0, 120)));
   });
-  worker.addEventListener("error", (event) => failAll(event.message || "qpdf worker failed"));
+  // An error event without a message means that the worker script did not load (no connection,
+  // or a deploy removed the chunk). An exception inside the worker has a message.
+  worker.addEventListener("error", (event) =>
+    failAll(event.message ? new PdfError("unknown", String(event.message).slice(0, 120)) : new PdfError("network")),
+  );
 
   return (input, args) =>
     new Promise<QpdfRun>((resolve, reject) => {

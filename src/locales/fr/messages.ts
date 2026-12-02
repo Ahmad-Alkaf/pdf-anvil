@@ -227,6 +227,7 @@ export const messages: Messages = {
     "no-pages": "Ce PDF ne contient aucune page.",
     "bad-range": "La plage de pages n'est pas valide.",
     "unsupported-image": "Ce format d'image n'est pas pris en charge. Utilisez JPG, PNG ou WebP.",
+    network: "Une partie de l'outil n'a pas pu être chargée. Rechargez la page quand vous êtes en ligne. Si le problème persiste, mettez à jour votre navigateur.",
     unknown: "Une erreur s'est produite pendant le traitement du fichier.",
   },
   errorDetails: {
