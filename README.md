@@ -52,9 +52,8 @@ docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
-Then open http://localhost:8080. The build needs `git` on the Docker host and Internet access to
-download the npm packages and the Google fonts. It takes a few minutes. The image holds only nginx and
-the static files.
+Then open http://localhost:8080. The build needs `git` and Internet access to download the npm packages
+and the Google fonts. It takes a few minutes. The image holds only nginx and the static files.
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
@@ -87,8 +86,8 @@ Then run `docker compose up -d --build`. To build your own changes, clone the re
 ### Update
 
 A build from the Git URL uses the newest commit of `master`. To update, build again and replace the
-container. `--pull` also gets the newest nginx and Node base images. Add the same `--build-arg`
-options as in the first build.
+container. `--pull` also gets the newest builds of the nginx 1.28 and Node 22 base images. Add the
+same `--build-arg` options as in the first build.
 
 ```
 docker build --pull -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
@@ -97,8 +96,11 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
 With Docker Compose: `docker compose build --pull`, then `docker compose up -d`.
-To build a release in place of the newest commit, add its tag to the URL: `https://github.com/Ahmad-Alkaf/pdf-anvil.git#<tag>`
-(the tags are on the [releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases)).
+
+To build a release in place of the newest commit, add its tag to the URL, also in `context:` of
+`compose.yaml`: `https://github.com/Ahmad-Alkaf/pdf-anvil.git#<tag>` (the tags are on the
+[releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases)). A build of a tag updates only
+when you change the tag.
 
 ### Any static web server
 
