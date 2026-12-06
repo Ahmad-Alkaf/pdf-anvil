@@ -99,8 +99,8 @@ With Docker Compose: `docker compose build --pull`, then `docker compose up -d`.
 
 To build a release in place of the newest commit, add its tag to the URL, also in `context:` of
 `compose.yaml`: `https://github.com/Ahmad-Alkaf/pdf-anvil.git#<tag>` (the tags are on the
-[releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases)). A build of a tag updates only
-when you change the tag.
+[releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases)). A build of a tag keeps the code
+of that release until you change the tag; `--pull` still updates the base images.
 
 ### Any static web server
 
