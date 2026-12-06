@@ -1,11 +1,12 @@
 // The only file that knows where the qpdf runtime assets live.
 // scripts/copy-pdf-assets.mjs writes the glue and the wasm of the pdfstudio
-// package to public/qpdf/<version>/. Nothing is loaded until the first call,
-// so pages that do not need qpdf never download the 2.2 MB wasm.
+// package to public/qpdf/<version>/. Nothing is loaded until the first call
+// (a file, or preloadQpdf() after the page load on the qpdf tool pages), so
+// other pages never download the 2.2 MB wasm.
 //
 // Runs qpdf in a Web Worker so the page stays responsive. Falls back to the
 // main thread when workers are not available.
-import { PdfError } from "./errors";
+import { PdfError, toPdfError } from "./errors";
 import {
   isEncryptedWith,
   loadEngine,
@@ -31,29 +32,46 @@ function assetUrls() {
   };
 }
 
-let runPromise: Promise<RunQpdf> | null = null;
-
-function getRun(): Promise<RunQpdf> {
-  runPromise ??= Promise.resolve().then(() => (typeof Worker === "undefined" ? mainThreadRun() : workerRun()));
-  return runPromise;
+/** A ready qpdf: `run` does one job; `load` only loads the engine (glue and compiled wasm). */
+interface Qpdf {
+  run: RunQpdf;
+  load: () => Promise<void>;
 }
 
-async function mainThreadRun(): Promise<RunQpdf> {
+let qpdfPromise: Promise<Qpdf> | null = null;
+
+function getQpdf(): Promise<Qpdf> {
+  qpdfPromise ??= Promise.resolve()
+    .then(() => (typeof Worker === "undefined" ? mainThreadQpdf() : workerQpdf()))
+    .catch((err: unknown) => {
+      qpdfPromise = null; // the next call tries again (loadEngine fetches the glue before the import)
+      throw err;
+    });
+  return qpdfPromise;
+}
+
+async function getRun(): Promise<RunQpdf> {
+  return (await getQpdf()).run;
+}
+
+async function mainThreadQpdf(): Promise<Qpdf> {
   const { glueUrl, wasmUrl } = assetUrls();
   const engine = await loadEngine(glueUrl, wasmUrl);
-  return (input, args) => runWithEngine(engine, input, args);
+  return { run: (input, args) => runWithEngine(engine, input, args), load: async () => {} };
 }
 
-function workerRun(): RunQpdf {
+function workerQpdf(): Qpdf {
   const { glueUrl, wasmUrl } = assetUrls();
   const worker = new Worker(new URL("./qpdf.worker.ts", import.meta.url), { type: "module" });
-  const pending = new Map<number, { resolve: (run: QpdfRun) => void; reject: (err: Error) => void }>();
+  const pending = new Map<number, { resolve: (run: QpdfRun | null) => void; reject: (err: Error) => void }>();
   let nextId = 1;
+  let failure: PdfError | null = null;
 
   const failAll = (error: PdfError) => {
+    failure = error; // a caller that still holds this worker gets the error at once
     for (const { reject } of pending.values()) reject(error);
     pending.clear();
-    runPromise = null; // the next call starts a new worker
+    qpdfPromise = null; // the next call starts a new worker
     worker.terminate();
   };
 
@@ -61,8 +79,14 @@ function workerRun(): RunQpdf {
     const entry = pending.get(event.data.id);
     if (!entry) return;
     pending.delete(event.data.id);
-    if (event.data.ok) entry.resolve(event.data.run);
-    else entry.reject(new PdfError("unknown", String(event.data.message).slice(0, 120)));
+    if (event.data.ok) {
+      entry.resolve(event.data.run);
+      return;
+    }
+    const error = new PdfError("unknown", String(event.data.message).slice(0, 120));
+    entry.reject(error);
+    // A failed load can stay in the module map of this worker: the next call starts a new worker.
+    if (toPdfError(error).code === "network") failAll(error);
   });
   // An error event without a message means that the worker script did not load (no connection,
   // or a deploy removed the chunk). An exception inside the worker has a message.
@@ -70,15 +94,38 @@ function workerRun(): RunQpdf {
     failAll(event.message ? new PdfError("unknown", String(event.message).slice(0, 120)) : new PdfError("network")),
   );
 
-  return (input, args) =>
-    new Promise<QpdfRun>((resolve, reject) => {
+  const send = (job?: { input: Uint8Array; args: string[] }) =>
+    new Promise<QpdfRun | null>((resolve, reject) => {
+      if (failure) {
+        reject(failure);
+        return;
+      }
       const id = nextId++;
       pending.set(id, { resolve, reject });
-      // Transfer a copy so the caller keeps its bytes.
-      const copy = input.slice();
-      const request: QpdfRequest = { id, glueUrl, wasmUrl, input: copy, args };
-      worker.postMessage(request, [copy.buffer]);
+      const request: QpdfRequest = { id, glueUrl, wasmUrl, job };
+      worker.postMessage(request, job ? [job.input.buffer] : []);
     });
+
+  return {
+    run: async (input, args) => {
+      // Transfer a copy so the caller keeps its bytes.
+      const run = await send({ input: input.slice(), args });
+      if (!run) throw new PdfError("unknown", "qpdf sent no result");
+      return run;
+    },
+    load: async () => {
+      await send();
+    },
+  };
+}
+
+/**
+ * Start qpdf before the first file, so that the tool works without a
+ * connection later: the worker starts and keeps the glue and the compiled
+ * wasm in memory.
+ */
+export async function preloadQpdf(): Promise<void> {
+  await (await getQpdf()).load();
 }
 
 /** True when the PDF has a password. Throws a PdfError for a file that is not a PDF or is damaged. */

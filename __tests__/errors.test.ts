@@ -62,6 +62,7 @@ describe("toPdfError", () => {
       new Error("Uncaught TypeError: Failed to fetch"),
       new Error("TypeError: Load failed"),
       new Error("qpdf.wasm: HTTP 404"),
+      new Error("qpdf.js: HTTP 503"),
     ];
     for (const err of loadFailures) {
       const mapped = toPdfError(err);

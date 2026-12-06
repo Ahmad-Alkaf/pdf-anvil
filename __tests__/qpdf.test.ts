@@ -3,10 +3,11 @@
 // copies to public/qpdf/<version>/ for the browser.
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { QPDF_VERSION } from "@/lib/pdf/qpdf";
 import {
   isEncryptedWith,
+  loadEngine,
   protectWith,
   runWithEngine,
   unlockWith,
@@ -162,5 +163,19 @@ describe("protectWith / unlockWith", () => {
     await expect(
       protectWith(run, await twoPages(), { userPassword: "", allowPrinting: true, allowCopying: true, allowModifying: true }),
     ).rejects.toMatchObject({ code: "unknown" });
+  });
+});
+
+describe("loadEngine", () => {
+  it("does not import the glue when its fetch fails (a failed import would stay in the module map)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.endsWith(".js") ? new Response("", { status: 503 }) : new Response(""))));
+    try {
+      // An import of this https URL would fail in Node with another error.
+      await expect(loadEngine("https://pdf-anvil.com/qpdf/0.4.0/qpdf.js", "https://pdf-anvil.com/qpdf/0.4.0/qpdf.wasm")).rejects.toThrow(
+        "qpdf.js: HTTP 503",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
