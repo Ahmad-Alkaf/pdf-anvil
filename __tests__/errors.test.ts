@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGES, PdfError, toPdfError } from "@/lib/pdf/errors";
+import { MESSAGES, PdfError, isCodeLoadError, toPdfError } from "@/lib/pdf/errors";
 
 describe("PdfError", () => {
   it("carries a code and a user message", () => {
@@ -101,6 +101,23 @@ describe("toPdfError", () => {
     expect(toPdfError(undefined).code).toBe("unknown");
     expect(toPdfError(null).code).toBe("unknown");
     expect(toPdfError(null).message).toBe("Something went wrong while processing the file.");
+  });
+});
+
+describe("isCodeLoadError", () => {
+  it("is true for a tool chunk that did not load (the route error page reloads the page)", () => {
+    expect(isCodeLoadError(new Error("Failed to load chunk /_next/static/chunks/3pe40454jzo71.js from module 25834"))).toBe(true);
+    expect(isCodeLoadError(named("ChunkLoadError", "Loading chunk 412 failed."))).toBe(true);
+    expect(isCodeLoadError(new TypeError("Failed to fetch dynamically imported module: https://pdf-anvil.com/_next/static/chunks/1.js"))).toBe(true);
+    expect(isCodeLoadError(new PdfError("network"))).toBe(true);
+  });
+
+  it("is false for other errors (the route error page keeps reset)", () => {
+    expect(isCodeLoadError(new Error("Cannot read properties of undefined (reading 'map')"))).toBe(false);
+    expect(isCodeLoadError(new PdfError("corrupt", "Failed to fetch"))).toBe(false);
+    expect(isCodeLoadError(new Error("Image load failed for page 2"))).toBe(false);
+    expect(isCodeLoadError("boom")).toBe(false);
+    expect(isCodeLoadError(undefined)).toBe(false);
   });
 });
 
