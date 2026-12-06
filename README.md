@@ -52,8 +52,9 @@ docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
-Then open http://localhost:8080. The build needs Internet access to download the npm packages and the
-Google fonts, and takes a few minutes. The image is about 165 MB: nginx and the static files.
+Then open http://localhost:8080. The build needs `git` on the Docker host and Internet access to
+download the npm packages and the Google fonts. It takes a few minutes. The image holds only nginx and
+the static files.
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
@@ -71,27 +72,33 @@ empty folder:
 ```yaml
 services:
   pdf-anvil:
-    build: https://github.com/Ahmad-Alkaf/pdf-anvil.git
+    build:
+      context: https://github.com/Ahmad-Alkaf/pdf-anvil.git
+      # args:
+      #   NEXT_PUBLIC_APP_URL: https://pdf.example.com
     ports:
       - "8080:80"
     restart: unless-stopped
 ```
 
-Then run `docker compose up -d --build`.
+Then run `docker compose up -d --build`. To build your own changes, clone the repository and set
+`context` to the folder of the clone.
 
 ### Update
 
 A build from the Git URL uses the newest commit of `master`. To update, build again and replace the
-container:
+container. `--pull` also gets the newest nginx and Node base images. Add the same `--build-arg`
+options as in the first build.
 
 ```
-docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
+docker build --pull -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
 docker rm -f pdf-anvil
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
-With Docker Compose, run `docker compose up -d --build` again. To build a release in place of the
-newest commit, add its tag to the URL, for example `https://github.com/Ahmad-Alkaf/pdf-anvil.git#v0.1.0`.
+With Docker Compose: `docker compose build --pull`, then `docker compose up -d`.
+To build a release in place of the newest commit, add its tag to the URL: `https://github.com/Ahmad-Alkaf/pdf-anvil.git#<tag>`
+(the tags are on the [releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases)).
 
 ### Any static web server
 
