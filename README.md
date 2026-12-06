@@ -53,7 +53,7 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
 Then open http://localhost:8080. The build needs Internet access to download the npm packages and the
-Google fonts.
+Google fonts, and takes a few minutes. The image is about 165 MB: nginx and the static files.
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
@@ -63,17 +63,35 @@ Google fonts.
 - The footer keeps the links to the KafLabs privacy and terms pages and to support@kaflabs.com, and
   each output PDF names PDF Anvil as its producer. These values are in `src/lib/site.ts`.
 
-With Docker Compose, after `git clone https://github.com/Ahmad-Alkaf/pdf-anvil.git`, put this
-`compose.yaml` in the folder that contains the clone:
+### Docker Compose
+
+Docker Compose also builds from the Git URL, so you do not need a clone. Put this `compose.yaml` in an
+empty folder:
 
 ```yaml
 services:
   pdf-anvil:
-    build: ./pdf-anvil
+    build: https://github.com/Ahmad-Alkaf/pdf-anvil.git
     ports:
       - "8080:80"
     restart: unless-stopped
 ```
+
+Then run `docker compose up -d --build`.
+
+### Update
+
+A build from the Git URL uses the newest commit of `master`. To update, build again and replace the
+container:
+
+```
+docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
+docker rm -f pdf-anvil
+docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
+```
+
+With Docker Compose, run `docker compose up -d --build` again. To build a release in place of the
+newest commit, add its tag to the URL, for example `https://github.com/Ahmad-Alkaf/pdf-anvil.git#v0.1.0`.
 
 ### Any static web server
 
