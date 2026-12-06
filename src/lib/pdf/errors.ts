@@ -76,11 +76,11 @@ export class PdfError extends Error {
  * Messages of a code chunk, module, worker, or asset that did not load: no connection, or a
  * deploy removed the chunk files of the open page. Turbopack, webpack, Chrome, Firefox, Safari,
  * the pdf.js worker setup, a worker script (Turbopack workers load their chunks with
- * importScripts), and the qpdf.wasm request. Firefox, Safari, and pdf.js give the same text when
+ * importScripts), and the qpdf.js and qpdf.wasm requests. Firefox, Safari, and pdf.js give the same text when
  * the file loaded but an old browser cannot run it, so the user message also names a browser update.
  */
 const LOAD_FAILURE =
-  /Failed to load chunk|Loading chunk \S+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Setting up fake worker failed|importScripts'.*failed to load|^NetworkError\b|^qpdf\.wasm: HTTP \d+$/i;
+  /Failed to load chunk|Loading chunk \S+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Setting up fake worker failed|importScripts'.*failed to load|^NetworkError\b|^qpdf\.(wasm|js): HTTP \d+$/i;
 /** fetch() rejects with a TypeError when the request does not reach the server. */
 const FETCH_FAILURE = /^(Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed)$/i;
 

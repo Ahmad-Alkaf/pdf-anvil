@@ -67,10 +67,21 @@ export interface QpdfRun {
 /** One qpdf run: `input` is written to /job/in.pdf, `args` are the qpdf arguments. */
 export type RunQpdf = (input: Uint8Array, args: string[]) => Promise<QpdfRun>;
 
-/** Load the glue and compile the wasm from URLs (browser and Web Worker). */
+/**
+ * Load the glue and compile the wasm from URLs (browser and Web Worker). The
+ * glue is fetched before the import: a failed fetch is not kept, but a failed
+ * import() stays in the module map (Chromium), so a load without a connection
+ * could not be tried again in the same page or worker.
+ */
 export async function loadEngine(glueUrl: string, wasmUrl: string): Promise<QpdfEngine> {
+  const fetchGlue = fetch(glueUrl).then(async (glueResponse) => {
+    if (!glueResponse.ok) throw new Error(`qpdf.js: HTTP ${glueResponse.status}`);
+    await glueResponse.arrayBuffer();
+  });
   const [glue, response] = await Promise.all([
-    import(/* webpackIgnore: true */ /* @vite-ignore */ glueUrl) as Promise<{ default: CreateQpdfModule }>,
+    fetchGlue.then(
+      () => import(/* webpackIgnore: true */ /* @vite-ignore */ glueUrl) as Promise<{ default: CreateQpdfModule }>,
+    ),
     fetch(wasmUrl),
   ]);
   if (!response.ok) throw new Error(`qpdf.wasm: HTTP ${response.status}`);

@@ -87,6 +87,9 @@ try `<path>.html` when `<path>` is not a file. In nginx: `try_files $uri $uri.ht
 (see `docker/nginx.conf`). The server must send `.mjs` files with a JavaScript MIME type, and
 `/icon` and `/apple-icon` (PNG files with no extension) as `image/png`. `out/_headers` holds the
 Cloudflare header rules and is not a page.
+For the offline mode, send a long `Cache-Control` for `/pdfjs/` (a version folder; `docker/nginx.conf`
+uses one year): each tool page loads pdf.js into the browser cache after the page load and reads it
+from there when you add a file.
 
 Set `NEXT_PUBLIC_APP_URL` before the build if you want canonical links and the sitemap to use your own address.
 
