@@ -92,6 +92,15 @@ function isLoadFailure(name: string, message: string): boolean {
   return LOAD_FAILURE.test(text) || FETCH_FAILURE.test(text.replace(/^TypeError: /, ""));
 }
 
+/**
+ * True when a code chunk, module, worker, or asset did not load (the "network" code of
+ * toPdfError). The route error boundary uses it: a tool chunk (next/dynamic) that did not load
+ * fails again on reset(), because the failed import stays cached, so only a page reload helps.
+ */
+export function isLoadError(err: unknown): boolean {
+  return toPdfError(err).code === "network";
+}
+
 /** Map any thrown value from pdf-lib, pdf.js, or a failed code load to a PdfError with a user message. */
 export function toPdfError(err: unknown): PdfError {
   if (err instanceof PdfError) {
