@@ -97,7 +97,7 @@ function isLoadFailure(name: string, message: string): boolean {
  * toPdfError). The route error boundary uses it: a tool chunk (next/dynamic) that did not load
  * fails again on reset(), because the failed import stays cached, so only a page reload helps.
  */
-export function isLoadError(err: unknown): boolean {
+export function isCodeLoadError(err: unknown): boolean {
   return toPdfError(err).code === "network";
 }
 
