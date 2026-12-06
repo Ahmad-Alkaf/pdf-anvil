@@ -226,6 +226,7 @@ export const messages: Messages = {
     "no-pages": "このPDFにはページがありません。",
     "bad-range": "ページ範囲が正しくありません。",
     "unsupported-image": "この画像形式には対応していません。JPG、PNG、WebPを使用してください。",
+    network: "ツールの一部を読み込めませんでした。オンラインの状態でページを再読み込みしてください。問題が続く場合は、ブラウザを最新版にアップデートしてください。",
     unknown: "ファイルの処理中にエラーが発生しました。",
   },
   errorDetails: {

@@ -225,6 +225,7 @@ export const messages: Messages = {
     "no-pages": "Questo PDF non ha pagine.",
     "bad-range": "L'intervallo di pagine non è valido.",
     "unsupported-image": "Questo formato di immagine non è supportato. Usa JPG, PNG o WebP.",
+    network: "Non è stato possibile caricare una parte dello strumento. Ricarica la pagina quando sei online. Se il problema continua, aggiorna il browser all'ultima versione.",
     unknown: "Qualcosa è andato storto durante l'elaborazione del file.",
   },
   errorDetails: {

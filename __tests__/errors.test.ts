@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PdfError, toPdfError } from "@/lib/pdf/errors";
+import { MESSAGES, PdfError, toPdfError } from "@/lib/pdf/errors";
 
 describe("PdfError", () => {
   it("carries a code and a user message", () => {
@@ -42,6 +42,50 @@ describe("toPdfError", () => {
     expect(toPdfError(named("MissingPDFException")).code).toBe("not-pdf");
     expect(toPdfError(named("UnexpectedResponseException")).code).toBe("corrupt");
     expect(toPdfError(new Error("Failed to parse PDF document (line:0 col:0 offset=0)")).code).toBe("corrupt");
+  });
+
+  it("maps a chunk, module, worker, or fetch that did not load to network", () => {
+    const loadFailures = [
+      named("ChunkLoadError", "Loading chunk 412 failed."),
+      new Error("Failed to load chunk /_next/static/chunks/2t0xn_e3u-nub.js from module 25834"),
+      new Error("Loading chunk app_page failed. (error: https://pdf-anvil.com/_next/static/chunks/1.js)"),
+      new TypeError("Failed to fetch dynamically imported module: https://pdf-anvil.com/qpdf/0.4.0/qpdf.js"),
+      new TypeError("error loading dynamically imported module: https://pdf-anvil.com/qpdf/0.4.0/qpdf.js"),
+      new TypeError("Importing a module script failed."),
+      new Error('Setting up fake worker failed: "Failed to fetch dynamically imported module".'),
+      new TypeError("Failed to fetch"),
+      new TypeError("NetworkError when attempting to fetch resource."),
+      new TypeError("Load failed"),
+      new Error("Uncaught NetworkError: Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at 'https://pdf-anvil.com/_next/static/chunks/0z3houspwzlyg.js' failed to load."),
+      new Error("NetworkError: A network error occurred."),
+      new DOMException("A network error occurred.", "NetworkError"),
+      new Error("Uncaught TypeError: Failed to fetch"),
+      new Error("TypeError: Load failed"),
+      new Error("qpdf.wasm: HTTP 404"),
+    ];
+    for (const err of loadFailures) {
+      const mapped = toPdfError(err);
+      expect(mapped.code, err.message).toBe("network");
+      expect(mapped.message).toBe(MESSAGES.network);
+    }
+  });
+
+  it("maps a load failure that the qpdf worker sent as text to network", () => {
+    const fromWorker = new PdfError("unknown", "Failed to fetch dynamically imported module: https://pdf-anvil.com/qpdf/0.4.0/qpdf.js");
+    expect(toPdfError(fromWorker).code).toBe("network");
+    expect(toPdfError(new PdfError("unknown", "Failed to fetch")).code).toBe("network");
+    expect(toPdfError(new PdfError("unknown", "qpdf.wasm: HTTP 502")).code).toBe("network");
+  });
+
+  it("keeps other errors that only mention a failed load", () => {
+    const qpdf = new PdfError("unknown", "qpdf exit code 2");
+    expect(toPdfError(qpdf)).toBe(qpdf);
+    expect(toPdfError(new Error("Image load failed for page 2")).code).toBe("unknown");
+    expect(toPdfError(new Error("Failed to fetch the font data")).code).toBe("unknown");
+    expect(
+      toPdfError(new TypeError("Failed to execute 'importScripts' on 'WorkerGlobalScope': Module scripts don't support importScripts().")).code,
+    ).toBe("unknown");
+    expect(toPdfError(new PdfError("corrupt", "Failed to fetch")).code).toBe("corrupt");
   });
 
   it("wraps anything else as unknown with a truncated detail", () => {
