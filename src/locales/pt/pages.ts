@@ -543,7 +543,7 @@ export const pages: readonly LocalePage[] = [
       "Digitalize documentos em papel para PDF com a câmera do celular ou com fotos que você já tem. Coloque as páginas em ordem, escolha A4 ou Carta. Grátis, sem envio.",
     h1: "Digitalizar documentos para PDF",
     intro:
-      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. Coloque as páginas em ordem e receba um único PDF. Nada é enviado.",
+      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. Coloque as páginas em ordem e receba um único PDF. Nenhum arquivo é enviado.",
     actionLabel: "Criar PDF",
     steps: [
       "Toque em Tirar uma foto e fotografe a primeira página. Ou toque na caixa para adicionar fotos que você já tem.",
@@ -884,7 +884,7 @@ export const pages: readonly LocalePage[] = [
       "Coloque senha em um PDF com criptografia AES-256 no seu navegador. Defina quem pode imprimir, copiar ou editar. Grátis, sem envio, sem conta, sem marca d'água.",
     h1: "Proteger um PDF com senha",
     intro:
-      "Coloque uma senha em um PDF. O arquivo é criptografado com AES-256 no seu navegador, e só quem tem a senha pode abrir. Nada é enviado.",
+      "Coloque uma senha em um PDF. O arquivo é criptografado com AES-256 no seu navegador, e só quem tem a senha pode abrir. Nenhum arquivo é enviado.",
     actionLabel: "Proteger PDF",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
