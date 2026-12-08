@@ -11,7 +11,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "Werden meine Dateien auf einen Server hochgeladen?",
-  a: "Nein. PDF Anvil läuft vollständig in Ihrem Browser. JavaScript öffnet Ihre Datei auf Ihrem eigenen Gerät, und auch das Ergebnis entsteht dort. Nichts wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
+  a: "Nein. PDF Anvil läuft vollständig in Ihrem Browser. JavaScript öffnet Ihre Datei auf Ihrem eigenen Gerät, und auch das Ergebnis entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -396,7 +396,7 @@ export const pages: readonly LocalePage[] = [
       "Seiten einer PDF-Datei neu anordnen, überflüssige Seiten löschen, Ergebnis herunterladen. Kostenlos, im Browser, ohne Upload, ohne Konto, ohne Wasserzeichen.",
     h1: "PDF-Seiten sortieren",
     intro:
-      "Sortieren Sie Seiten per Drag-and-drop, löschen Sie die Seiten, die Sie nicht brauchen, und speichern Sie eine neue, saubere PDF-Datei. Nichts verlässt Ihr Gerät.",
+      "Sortieren Sie Seiten per Drag-and-drop, löschen Sie die Seiten, die Sie nicht brauchen, und speichern Sie eine neue, saubere PDF-Datei. Ihre Datei verlässt Ihr Gerät nicht.",
     actionLabel: "Sortierte PDF speichern",
     steps: [
       "Legen Sie eine PDF-Datei im Feld ab, oder klicken Sie, um sie auszuwählen.",
@@ -560,7 +560,7 @@ export const pages: readonly LocalePage[] = [
       "Wandeln Sie beliebige Bilder in eine PDF-Datei um: JPG, PNG und WebP, auch gemischt. Seitengröße und Reihenfolge wählen. Kostenlos, privat, im Browser, ohne Upload.",
     h1: "JPG, PNG oder WebP in PDF umwandeln",
     intro:
-      "Fassen Sie JPG-, PNG- und WebP-Bilder in einer einzigen PDF-Datei zusammen. Mischen Sie die Formate frei, wählen Sie eine Seitengröße und ziehen Sie die Bilder in die richtige Reihenfolge. Nichts verlässt Ihr Gerät.",
+      "Fassen Sie JPG-, PNG- und WebP-Bilder in einer einzigen PDF-Datei zusammen. Mischen Sie die Formate frei, wählen Sie eine Seitengröße und ziehen Sie die Bilder in die richtige Reihenfolge. Ihre Bilder verlassen Ihr Gerät nicht.",
     actionLabel: "PDF erstellen",
     steps: IMAGE_STEPS,
     faq: [
@@ -624,7 +624,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Werden meine Fotos auf einen Server hochgeladen?",
-        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Nichts wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
+        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
       },
       {
         q: "Wie bekomme ich gerade, gut lesbare Seiten?",
@@ -1019,11 +1019,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Wird meine PDF-Datei hochgeladen, wenn ich sie öffne?",
-        a: "Nein. JavaScript liest die Datei auf Ihrem eigenen Gerät und zeichnet sie dort auf Ihren Bildschirm. Nichts wird an einen Server gesendet. Sie können das im Netzwerk-Panel Ihres Browsers prüfen: Keine Anfrage enthält Ihre Datei.",
+        a: "Nein. JavaScript liest die Datei auf Ihrem eigenen Gerät und zeichnet sie dort auf Ihren Bildschirm. Keine Datei wird an einen Server gesendet. Sie können das im Netzwerk-Panel Ihres Browsers prüfen: Keine Anfrage enthält Ihre Datei.",
       },
       {
         q: "Funktioniert der Viewer offline?",
-        a: "Größtenteils. Die Datei wird in Ihrem Browser geöffnet, und keine Daten gehen an einen Server. Der Code des Viewers und einige Schriften werden beim ersten Bedarf von unserer Website geladen. Öffnen Sie die Seite und eine Datei, solange Sie online sind. Danach können Sie ohne Verbindung weitere Dateien öffnen, bis Sie den Tab schließen.",
+        a: "Größtenteils. Die Datei wird in Ihrem Browser geöffnet und geht an keinen Server. Der Code des Viewers und einige Schriften werden beim ersten Bedarf von unserer Website geladen. Öffnen Sie die Seite und eine Datei, solange Sie online sind. Danach können Sie ohne Verbindung weitere Dateien öffnen, bis Sie den Tab schließen.",
       },
       {
         q: "Kann ich die PDF-Datei drucken?",
@@ -1089,7 +1089,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Wird meine PDF-Datei auf einen Server hochgeladen?",
-        a: "Nein. JavaScript öffnet die Datei auf Ihrem eigenen Gerät. Die Änderungen werden mit der Open-Source-Bibliothek pdf-lib in Ihrem Browser in die Datei gezeichnet. Nichts wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
+        a: "Nein. JavaScript öffnet die Datei auf Ihrem eigenen Gerät. Die Änderungen werden mit der Open-Source-Bibliothek pdf-lib in Ihrem Browser in die Datei gezeichnet. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
       },
       {
         q: "Welche Schriftarten kann ich verwenden?",
@@ -1158,7 +1158,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Wird mein unterschriebenes Dokument hochgeladen?",
-        a: "Nein. Die PDF-Datei und die Unterschrift bleiben in Ihrem Browser. JavaScript zeichnet die Unterschrift auf Ihrem eigenen Gerät in die Datei. Nichts wird an uns gesendet.",
+        a: "Nein. Die PDF-Datei und die Unterschrift bleiben in Ihrem Browser. JavaScript zeichnet die Unterschrift auf Ihrem eigenen Gerät in die Datei. Keine Datei wird an uns gesendet.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

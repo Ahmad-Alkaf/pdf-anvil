@@ -101,7 +101,7 @@ export interface ToolDef {
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "Are my files uploaded to a server?",
-  a: "No. PDF Anvil runs entirely in your browser. Your file is opened by JavaScript on your own device, and the result is built there too. Nothing is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
+  a: "No. PDF Anvil runs entirely in your browser. Your file is opened by JavaScript on your own device, and the result is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -441,7 +441,7 @@ export const TOOLS: readonly ToolDef[] = [
       "Drag PDF pages into a new order, delete the pages you do not need, and download the result. Runs in your browser. Free, private, no upload, no limits.",
     h1: "Organize PDF pages",
     intro:
-      "Reorder pages by dragging them, delete the ones you do not need, and save a clean new PDF. Nothing leaves your device.",
+      "Reorder pages by dragging them, delete the ones you do not need, and save a clean new PDF. Your file never leaves your device.",
     icon: "LayoutGrid",
     accept: PDF_ACCEPT,
     multiple: false,
@@ -621,7 +621,7 @@ export const TOOLS: readonly ToolDef[] = [
       "Convert any images to one PDF: JPG, PNG, and WebP, mixed together. Choose page size and order. Free, private, runs in your browser, no upload.",
     h1: "Convert images to PDF",
     intro:
-      "Combine JPG, PNG, and WebP images into a single PDF. Mix formats freely, pick a page size, and drag the images into order. Nothing leaves your device.",
+      "Combine JPG, PNG, and WebP images into a single PDF. Mix formats freely, pick a page size, and drag the images into order. Your images never leave your device.",
     icon: "ImagePlus",
     accept: IMAGE_ACCEPT,
     multiple: true,
@@ -695,7 +695,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Are my photos uploaded to a server?",
-        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. Nothing is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
+        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
       },
       {
         q: "How do I get straight, readable pages?",
@@ -1120,11 +1120,11 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Is my PDF uploaded when I open it?",
-        a: "No. The file is read by JavaScript on your own device and drawn on your screen there. Nothing is sent to a server. You can check this in the network panel of your browser: no request carries your file.",
+        a: "No. The file is read by JavaScript on your own device and drawn on your screen there. No file is sent to a server. You can check this in the network panel of your browser: no request carries your file.",
       },
       {
         q: "Does the viewer work offline?",
-        a: "Mostly. The file is opened in your browser, and no data goes to a server. The viewer code and some fonts load from our site when they are needed for the first time. Open the page and one file while you are online. After that, you can open more files without a connection until you close the tab.",
+        a: "Mostly. The file is opened in your browser and does not go to a server. The viewer code and some fonts load from our site when they are needed for the first time. Open the page and one file while you are online. After that, you can open more files without a connection until you close the tab.",
       },
       {
         q: "Can I print the PDF?",
@@ -1191,7 +1191,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Is my PDF uploaded to a server?",
-        a: "No. The file is opened by JavaScript on your own device. The edits are drawn into the file with the open-source pdf-lib library in your browser. Nothing is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
+        a: "No. The file is opened by JavaScript on your own device. The edits are drawn into the file with the open-source pdf-lib library in your browser. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
       },
       {
         q: "Which fonts can I use?",
@@ -1264,7 +1264,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Is my signed document uploaded?",
-        a: "No. The PDF and the signature stay in your browser. The signature is drawn into the file by JavaScript on your own device. Nothing is sent to us.",
+        a: "No. The PDF and the signature stay in your browser. The signature is drawn into the file by JavaScript on your own device. No file is sent to us.",
       },
       LIMIT_FAQ,
       FREE_FAQ,
