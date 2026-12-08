@@ -39,6 +39,10 @@ Italian, Japanese, Portuguese, Thai, and Vietnamese.
 - The site is a static export. It has no upload endpoint, no database, and no account system.
 - You can check it: open the developer tools of your browser, go to the Network tab, and use a tool.
   No request sends your file.
+- After each tool run, the page requests one small static file from the same site, for example
+  `/c/run/merge-pdf` (`/c/print/pdf-viewer` for a print). The path names only the tool. The request
+  has no file data, no cookie, and no query string. The server log counts the tool use
+  (`src/lib/count.ts`).
 
 ## Self-host
 
@@ -59,7 +63,8 @@ and the Google fonts. It takes a few minutes. The image holds only nginx and the
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
 - Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. To use your own
   address, add `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.
-- The image has no analytics script.
+- The image has no analytics script. The tool use requests (`/c/...`, see "How it works") go to your
+  own server, and its access log shows them.
 - The footer keeps the links to the KafLabs privacy and terms pages and to support@kaflabs.com, and
   each output PDF names PDF Anvil as its producer. These values are in `src/lib/site.ts`.
 

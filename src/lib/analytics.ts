@@ -1,4 +1,7 @@
-// Umami event helper. No-ops when Umami is not loaded. Must never throw.
+// Event helper. Sends the event to Umami when Umami is loaded, and counts each tool run and
+// print with a same-site request (src/lib/count.ts). Must never throw.
+
+import { type CountAction, countUse } from "@/lib/count";
 
 type EventData = Record<string, string | number | boolean>;
 
@@ -8,6 +11,11 @@ declare global {
   }
 }
 
+const COUNTED_EVENTS = new Map<string, CountAction>([
+  ["tool_run", "run"],
+  ["tool_print", "print"],
+]);
+
 export function track(event: string, data?: EventData) {
   if (typeof window === "undefined") return;
   try {
@@ -15,4 +23,6 @@ export function track(event: string, data?: EventData) {
   } catch {
     // analytics must never break a tool
   }
+  const action = COUNTED_EVENTS.get(event);
+  if (action && typeof data?.tool === "string") countUse(action, data.tool);
 }

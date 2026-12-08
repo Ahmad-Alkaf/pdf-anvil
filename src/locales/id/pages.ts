@@ -7,7 +7,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "Apakah file saya diunggah ke server?",
-  a: "Tidak. PDF Anvil berjalan sepenuhnya di browser Anda. File dibuka oleh JavaScript di perangkat Anda sendiri, dan hasilnya juga dibuat di sana. Tidak ada yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
+  a: "Tidak. PDF Anvil berjalan sepenuhnya di browser Anda. File dibuka oleh JavaScript di perangkat Anda sendiri, dan hasilnya juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -280,7 +280,7 @@ export const pages: readonly LocalePage[] = [
       "Seret halaman PDF ke urutan baru, hapus halaman yang tidak Anda perlukan, dan unduh hasilnya. Berjalan di browser. Gratis, privat, tanpa unggah, tanpa batas.",
     h1: "Atur halaman PDF",
     intro:
-      "Ubah urutan halaman dengan menyeretnya, hapus halaman yang tidak perlu, dan simpan sebagai PDF baru yang rapi. Tidak ada yang keluar dari perangkat Anda.",
+      "Ubah urutan halaman dengan menyeretnya, hapus halaman yang tidak perlu, dan simpan sebagai PDF baru yang rapi. File Anda tidak keluar dari perangkat Anda.",
     actionLabel: "Simpan PDF baru",
     steps: [
       "Seret PDF ke kotak, atau klik untuk memilihnya.",
@@ -379,7 +379,7 @@ export const pages: readonly LocalePage[] = [
       "Ubah gambar apa pun menjadi satu PDF: JPG, PNG, dan WebP, bisa dicampur. Pilih ukuran halaman dan urutan. Gratis, privat, berjalan di browser, tanpa unggah.",
     h1: "Ubah gambar ke PDF",
     intro:
-      "Gabungkan gambar JPG, PNG, dan WebP menjadi satu PDF. Campur format dengan bebas, pilih ukuran halaman, dan seret gambar untuk mengatur urutan. Tidak ada yang keluar dari perangkat Anda.",
+      "Gabungkan gambar JPG, PNG, dan WebP menjadi satu PDF. Campur format dengan bebas, pilih ukuran halaman, dan seret gambar untuk mengatur urutan. Gambar Anda tidak keluar dari perangkat Anda.",
     actionLabel: "Buat PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -479,7 +479,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Apakah foto saya diunggah ke server?",
-        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
+        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
       },
       {
         q: "Bagaimana agar hasilnya lurus dan mudah dibaca?",
@@ -896,11 +896,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Apakah PDF saya diunggah saat dibuka?",
-        a: "Tidak. File dibaca oleh JavaScript di perangkat Anda sendiri dan digambar di layar Anda di sana juga. Tidak ada yang dikirim ke server. Anda bisa memeriksanya di panel jaringan browser: tidak ada permintaan yang membawa file Anda.",
+        a: "Tidak. File dibaca oleh JavaScript di perangkat Anda sendiri dan digambar di layar Anda di sana juga. Tidak ada file yang dikirim ke server. Anda bisa memeriksanya di panel jaringan browser: tidak ada permintaan yang membawa file Anda.",
       },
       {
         q: "Apakah penampil ini bisa dipakai offline?",
-        a: "Sebagian besar bisa. File dibuka di browser Anda, dan tidak ada data yang dikirim ke server. Kode penampil dan beberapa font dimuat dari situs kami saat pertama kali dibutuhkan. Buka halaman ini dan satu file saat Anda online. Setelah itu, Anda bisa membuka file lain tanpa koneksi sampai tab ditutup.",
+        a: "Sebagian besar bisa. File dibuka di browser Anda dan tidak dikirim ke server. Kode penampil dan beberapa font dimuat dari situs kami saat pertama kali dibutuhkan. Buka halaman ini dan satu file saat Anda online. Setelah itu, Anda bisa membuka file lain tanpa koneksi sampai tab ditutup.",
       },
       {
         q: "Bisakah saya mencetak PDF?",
@@ -966,7 +966,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Apakah PDF saya diunggah ke server?",
-        a: "Tidak. File dibuka oleh JavaScript di perangkat Anda sendiri. Hasil edit digambar ke dalam file dengan pustaka open-source pdf-lib di browser Anda. Tidak ada yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
+        a: "Tidak. File dibuka oleh JavaScript di perangkat Anda sendiri. Hasil edit digambar ke dalam file dengan pustaka open-source pdf-lib di browser Anda. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
       },
       {
         q: "Font apa yang bisa saya pakai?",
@@ -1034,7 +1034,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Apakah dokumen yang saya tanda tangani diunggah?",
-        a: "Tidak. PDF dan tanda tangan tetap di browser Anda. Tanda tangan digambar ke dalam file oleh JavaScript di perangkat Anda sendiri. Tidak ada yang dikirim kepada kami.",
+        a: "Tidak. PDF dan tanda tangan tetap di browser Anda. Tanda tangan digambar ke dalam file oleh JavaScript di perangkat Anda sendiri. Tidak ada file yang dikirim kepada kami.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

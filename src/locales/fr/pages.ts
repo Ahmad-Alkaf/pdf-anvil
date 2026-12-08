@@ -9,7 +9,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "Mes fichiers sont-ils téléversés sur un serveur ?",
-  a: "Non. PDF Anvil fonctionne entièrement dans votre navigateur. Votre fichier est ouvert par JavaScript sur votre propre appareil, et le résultat y est aussi construit. Rien ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
+  a: "Non. PDF Anvil fonctionne entièrement dans votre navigateur. Votre fichier est ouvert par JavaScript sur votre propre appareil, et le résultat y est aussi construit. Aucun fichier ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -302,7 +302,7 @@ export const pages: readonly LocalePage[] = [
     description:
       "Faites glisser les pages d'un PDF dans un nouvel ordre, supprimez celles dont vous n'avez pas besoin et téléchargez le résultat. Gratuit, privé, sans téléversement.",
     h1: "Réorganiser les pages d'un PDF",
-    intro: "Réordonnez les pages en les faisant glisser, supprimez celles dont vous n'avez pas besoin et enregistrez un nouveau PDF propre. Rien ne quitte votre appareil.",
+    intro: "Réordonnez les pages en les faisant glisser, supprimez celles dont vous n'avez pas besoin et enregistrez un nouveau PDF propre. Votre fichier ne quitte pas votre appareil.",
     actionLabel: "Enregistrer le PDF réorganisé",
     steps: [
       "Déposez un PDF dans la zone, ou cliquez pour le choisir.",
@@ -457,7 +457,7 @@ export const pages: readonly LocalePage[] = [
       "Convertissez n'importe quelles images en un PDF : JPG, PNG et WebP, même mélangés. Choisissez la taille de page et l'ordre. Gratuit, privé, dans votre navigateur.",
     h1: "Convertir des images en PDF",
     intro:
-      "Regroupez des images JPG, PNG et WebP en un seul PDF. Mélangez les formats librement, choisissez une taille de page et faites glisser les images dans l'ordre. Rien ne quitte votre appareil.",
+      "Regroupez des images JPG, PNG et WebP en un seul PDF. Mélangez les formats librement, choisissez une taille de page et faites glisser les images dans l'ordre. Vos images ne quittent pas votre appareil.",
     actionLabel: "Créer le PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -512,7 +512,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Mes photos sont-elles téléversées sur un serveur ?",
-        a: "Non. La photo passe de l'appareil photo de votre téléphone à la page dans votre navigateur. Le PDF y est aussi construit. Rien ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
+        a: "Non. La photo passe de l'appareil photo de votre téléphone à la page dans votre navigateur. Le PDF y est aussi construit. Aucun fichier ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
       },
       {
         q: "Comment obtenir des pages droites et lisibles ?",
@@ -873,11 +873,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Mon PDF est-il téléversé quand je l'ouvre ?",
-        a: "Non. Le fichier est lu par JavaScript sur votre propre appareil et affiché à l'écran sur cet appareil. Rien n'est envoyé à un serveur. Vous pouvez le vérifier dans le panneau réseau de votre navigateur : aucune requête ne transporte votre fichier.",
+        a: "Non. Le fichier est lu par JavaScript sur votre propre appareil et affiché à l'écran sur cet appareil. Aucun fichier n'est envoyé à un serveur. Vous pouvez le vérifier dans le panneau réseau de votre navigateur : aucune requête ne transporte votre fichier.",
       },
       {
         q: "Le lecteur fonctionne-t-il hors ligne ?",
-        a: "En grande partie. Le fichier est ouvert dans votre navigateur, et aucune donnée ne part vers un serveur. Le code du lecteur et certaines polices se chargent depuis notre site la première fois qu'ils sont nécessaires. Ouvrez la page et un fichier pendant que vous êtes en ligne. Ensuite, vous pouvez ouvrir d'autres fichiers sans connexion jusqu'à la fermeture de l'onglet.",
+        a: "En grande partie. Le fichier est ouvert dans votre navigateur et ne part vers aucun serveur. Le code du lecteur et certaines polices se chargent depuis notre site la première fois qu'ils sont nécessaires. Ouvrez la page et un fichier pendant que vous êtes en ligne. Ensuite, vous pouvez ouvrir d'autres fichiers sans connexion jusqu'à la fermeture de l'onglet.",
       },
       {
         q: "Puis-je imprimer le PDF ?",
@@ -934,7 +934,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Mon PDF est-il téléversé sur un serveur ?",
-        a: "Non. Le fichier est ouvert par JavaScript sur votre propre appareil. Les modifications sont dessinées dans le fichier avec la bibliothèque open source pdf-lib, dans votre navigateur. Rien ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
+        a: "Non. Le fichier est ouvert par JavaScript sur votre propre appareil. Les modifications sont dessinées dans le fichier avec la bibliothèque open source pdf-lib, dans votre navigateur. Aucun fichier ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
       },
       {
         q: "Quelles polices puis-je utiliser ?",
@@ -1045,7 +1045,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Mon document signé est-il téléversé ?",
-        a: "Non. Le PDF et la signature restent dans votre navigateur. La signature est dessinée dans le fichier par JavaScript sur votre propre appareil. Rien ne nous est envoyé.",
+        a: "Non. Le PDF et la signature restent dans votre navigateur. La signature est dessinée dans le fichier par JavaScript sur votre propre appareil. Aucun fichier ne nous est envoyé.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

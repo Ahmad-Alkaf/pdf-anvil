@@ -6,7 +6,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "File của tôi có bị tải lên máy chủ không?",
-  a: "Không. PDF Anvil chạy hoàn toàn trong trình duyệt của bạn. File được JavaScript mở ngay trên thiết bị của bạn, và kết quả cũng được tạo tại đó. Không có gì được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
+  a: "Không. PDF Anvil chạy hoàn toàn trong trình duyệt của bạn. File được JavaScript mở ngay trên thiết bị của bạn, và kết quả cũng được tạo tại đó. Không có file nào được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -335,7 +335,7 @@ export const pages: readonly LocalePage[] = [
       "Kéo các trang PDF sang thứ tự mới, xóa những trang không cần và tải kết quả xuống. Chạy ngay trong trình duyệt. Miễn phí, riêng tư, không tải lên, không giới hạn.",
     h1: "Sắp xếp trang PDF",
     intro:
-      "Đổi thứ tự trang bằng cách kéo thả, xóa những trang không cần và lưu thành file PDF mới gọn gàng. Không có gì rời khỏi thiết bị của bạn.",
+      "Đổi thứ tự trang bằng cách kéo thả, xóa những trang không cần và lưu thành file PDF mới gọn gàng. File của bạn không rời khỏi thiết bị.",
     actionLabel: "Lưu PDF đã sắp xếp",
     steps: [
       "Kéo thả file PDF vào ô, hoặc nhấp để chọn.",
@@ -471,7 +471,7 @@ export const pages: readonly LocalePage[] = [
       "Chuyển mọi loại ảnh thành một file PDF: JPG, PNG và WebP, trộn lẫn được. Chọn khổ trang và thứ tự. Miễn phí, riêng tư, chạy ngay trong trình duyệt, không tải lên.",
     h1: "Chuyển ảnh sang PDF",
     intro:
-      "Gộp ảnh JPG, PNG và WebP thành một file PDF duy nhất. Trộn định dạng thoải mái, chọn khổ trang và kéo ảnh vào đúng thứ tự. Không có gì rời khỏi thiết bị của bạn.",
+      "Gộp ảnh JPG, PNG và WebP thành một file PDF duy nhất. Trộn định dạng thoải mái, chọn khổ trang và kéo ảnh vào đúng thứ tự. Ảnh của bạn không rời khỏi thiết bị.",
     actionLabel: "Tạo PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -535,7 +535,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Ảnh của tôi có bị tải lên máy chủ không?",
-        a: "Không. Ảnh đi thẳng từ camera điện thoại vào trang trong trình duyệt. File PDF cũng được tạo tại đó. Không có gì được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
+        a: "Không. Ảnh đi thẳng từ camera điện thoại vào trang trong trình duyệt. File PDF cũng được tạo tại đó. Không có file nào được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
       },
       {
         q: "Làm sao để trang scan thẳng và dễ đọc?",
@@ -949,11 +949,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "File PDF có bị tải lên khi tôi mở không?",
-        a: "Không. File được JavaScript đọc ngay trên thiết bị của bạn và hiển thị trên màn hình tại đó. Không có gì được gửi đến máy chủ. Bạn có thể kiểm tra trong tab Network của công cụ nhà phát triển trên trình duyệt: không có yêu cầu nào mang theo file của bạn.",
+        a: "Không. File được JavaScript đọc ngay trên thiết bị của bạn và hiển thị trên màn hình tại đó. Không có file nào được gửi đến máy chủ. Bạn có thể kiểm tra trong tab Network của công cụ nhà phát triển trên trình duyệt: không có yêu cầu nào mang theo file của bạn.",
       },
       {
         q: "Trình đọc có chạy khi không có mạng không?",
-        a: "Gần như có. File được mở trong trình duyệt và không có dữ liệu nào đến máy chủ. Mã của trình đọc và một số phông chữ được tải từ trang của chúng tôi khi cần lần đầu. Hãy mở trang và một file khi đang có mạng. Sau đó bạn có thể mở thêm file mà không cần mạng cho đến khi đóng tab.",
+        a: "Gần như có. File được mở trong trình duyệt và không được gửi đến máy chủ. Mã của trình đọc và một số phông chữ được tải từ trang của chúng tôi khi cần lần đầu. Hãy mở trang và một file khi đang có mạng. Sau đó bạn có thể mở thêm file mà không cần mạng cho đến khi đóng tab.",
       },
       {
         q: "Tôi có thể in file PDF không?",
@@ -1019,7 +1019,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "File PDF của tôi có bị tải lên máy chủ không?",
-        a: "Không. File được JavaScript mở ngay trên thiết bị của bạn. Các chỉnh sửa được ghi vào file bằng thư viện mã nguồn mở pdf-lib trong trình duyệt. Không có gì được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
+        a: "Không. File được JavaScript mở ngay trên thiết bị của bạn. Các chỉnh sửa được ghi vào file bằng thư viện mã nguồn mở pdf-lib trong trình duyệt. Không có file nào được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
       },
       {
         q: "Tôi dùng được phông chữ nào?",
@@ -1087,7 +1087,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Tài liệu đã ký của tôi có bị tải lên không?",
-        a: "Không. File PDF và chữ ký ở nguyên trong trình duyệt của bạn. Chữ ký được JavaScript vẽ vào file ngay trên thiết bị của bạn. Không có gì được gửi đến chúng tôi.",
+        a: "Không. File PDF và chữ ký ở nguyên trong trình duyệt của bạn. Chữ ký được JavaScript vẽ vào file ngay trên thiết bị của bạn. Không có file nào được gửi đến chúng tôi.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

@@ -6,7 +6,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "Meus arquivos são enviados para um servidor?",
-  a: "Não. O PDF Anvil funciona inteiramente no seu navegador. O arquivo é aberto por JavaScript no seu próprio dispositivo, e o resultado também é criado ali. Nada é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
+  a: "Não. O PDF Anvil funciona inteiramente no seu navegador. O arquivo é aberto por JavaScript no seu próprio dispositivo, e o resultado também é criado ali. Nenhum arquivo é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -228,7 +228,7 @@ export const pages: readonly LocalePage[] = [
       "Separe as páginas de um PDF em arquivos individuais, ou separe só as páginas que você quer. Grátis, no seu navegador, sem envio, sem conta, sem marca d'água.",
     h1: "Separar páginas de um PDF",
     intro:
-      "Separe um PDF em partes. Cada página pode virar um arquivo próprio, ou você escolhe as páginas que quer guardar. Nada sai do seu dispositivo.",
+      "Separe um PDF em partes. Cada página pode virar um arquivo próprio, ou você escolhe as páginas que quer guardar. O arquivo não sai do seu dispositivo.",
     actionLabel: "Separar PDF",
     steps: [
       "Adicione o PDF. Solte na caixa, ou clique para escolher.",
@@ -370,7 +370,7 @@ export const pages: readonly LocalePage[] = [
       "Arraste as páginas de um PDF para uma nova ordem, exclua as que não precisa e baixe o resultado. Funciona no navegador. Grátis, privado, sem envio, sem limites.",
     h1: "Organizar páginas de um PDF",
     intro:
-      "Reordene as páginas arrastando, exclua as que você não precisa e salve um novo PDF limpo. Nada sai do seu dispositivo.",
+      "Reordene as páginas arrastando, exclua as que você não precisa e salve um novo PDF limpo. O arquivo não sai do seu dispositivo.",
     actionLabel: "Salvar PDF organizado",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
@@ -412,7 +412,7 @@ export const pages: readonly LocalePage[] = [
       "Converta qualquer imagem em um PDF: JPG, PNG e WebP, até misturados. Escolha o tamanho da página e a ordem. Grátis, privado, no seu navegador, sem envio.",
     h1: "Converter imagens em PDF",
     intro:
-      "Junte imagens JPG, PNG e WebP em um único PDF. Misture os formatos à vontade, escolha um tamanho de página e arraste as imagens para a ordem certa. Nada sai do seu dispositivo.",
+      "Junte imagens JPG, PNG e WebP em um único PDF. Misture os formatos à vontade, escolha um tamanho de página e arraste as imagens para a ordem certa. As imagens não saem do seu dispositivo.",
     actionLabel: "Criar PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -543,7 +543,7 @@ export const pages: readonly LocalePage[] = [
       "Digitalize documentos em papel para PDF com a câmera do celular ou com fotos que você já tem. Coloque as páginas em ordem, escolha A4 ou Carta. Grátis, sem envio.",
     h1: "Digitalizar documentos para PDF",
     intro:
-      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. Coloque as páginas em ordem e receba um único PDF. Nada é enviado.",
+      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. Coloque as páginas em ordem e receba um único PDF. Nenhum arquivo é enviado.",
     actionLabel: "Criar PDF",
     steps: [
       "Toque em Tirar uma foto e fotografe a primeira página. Ou toque na caixa para adicionar fotos que você já tem.",
@@ -561,7 +561,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Minhas fotos são enviadas para um servidor?",
-        a: "Não. A foto vai da câmera do celular direto para a página no seu navegador. O PDF também é criado ali. Nada é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
+        a: "Não. A foto vai da câmera do celular direto para a página no seu navegador. O PDF também é criado ali. Nenhum arquivo é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
       },
       {
         q: "Como consigo páginas retas e legíveis?",
@@ -884,7 +884,7 @@ export const pages: readonly LocalePage[] = [
       "Coloque senha em um PDF com criptografia AES-256 no seu navegador. Defina quem pode imprimir, copiar ou editar. Grátis, sem envio, sem conta, sem marca d'água.",
     h1: "Proteger um PDF com senha",
     intro:
-      "Coloque uma senha em um PDF. O arquivo é criptografado com AES-256 no seu navegador, e só quem tem a senha pode abrir. Nada é enviado.",
+      "Coloque uma senha em um PDF. O arquivo é criptografado com AES-256 no seu navegador, e só quem tem a senha pode abrir. Nenhum arquivo é enviado.",
     actionLabel: "Proteger PDF",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
@@ -953,11 +953,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Meu PDF é enviado quando eu abro?",
-        a: "Não. O arquivo é lido por JavaScript no seu próprio dispositivo e desenhado na tela ali mesmo. Nada vai para um servidor. Você pode conferir no painel de rede do navegador: nenhuma requisição leva o seu arquivo.",
+        a: "Não. O arquivo é lido por JavaScript no seu próprio dispositivo e desenhado na tela ali mesmo. Nenhum arquivo vai para um servidor. Você pode conferir no painel de rede do navegador: nenhuma requisição leva o seu arquivo.",
       },
       {
         q: "O visualizador funciona offline?",
-        a: "Em grande parte. O arquivo é aberto no seu navegador, e nenhum dado vai para um servidor. O código do visualizador e algumas fontes são carregados do nosso site quando são necessários pela primeira vez. Abra a página e um arquivo enquanto estiver online. Depois disso, você pode abrir mais arquivos sem conexão até fechar a aba.",
+        a: "Em grande parte. O arquivo é aberto no seu navegador e não vai para nenhum servidor. O código do visualizador e algumas fontes são carregados do nosso site quando são necessários pela primeira vez. Abra a página e um arquivo enquanto estiver online. Depois disso, você pode abrir mais arquivos sem conexão até fechar a aba.",
       },
       {
         q: "Posso imprimir o PDF?",
@@ -1022,7 +1022,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Meu PDF é enviado para um servidor?",
-        a: "Não. O arquivo é aberto por JavaScript no seu próprio dispositivo. As edições são gravadas no arquivo pela biblioteca de código aberto pdf-lib, no seu navegador. Nada é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
+        a: "Não. O arquivo é aberto por JavaScript no seu próprio dispositivo. As edições são gravadas no arquivo pela biblioteca de código aberto pdf-lib, no seu navegador. Nenhum arquivo é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
       },
       {
         q: "Quais fontes posso usar?",
@@ -1090,7 +1090,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Meu documento assinado é enviado?",
-        a: "Não. O PDF e a assinatura ficam no seu navegador. A assinatura é gravada no arquivo por JavaScript no seu próprio dispositivo. Nada é enviado para nós.",
+        a: "Não. O PDF e a assinatura ficam no seu navegador. A assinatura é gravada no arquivo por JavaScript no seu próprio dispositivo. Nenhum arquivo é enviado para nós.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

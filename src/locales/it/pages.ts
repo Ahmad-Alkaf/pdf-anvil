@@ -7,7 +7,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "I miei file vengono caricati su un server?",
-  a: "No. PDF Anvil funziona interamente nel tuo browser. Il file viene aperto da JavaScript sul tuo dispositivo, e anche il risultato viene creato lì. Non ci viene inviato nulla. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
+  a: "No. PDF Anvil funziona interamente nel tuo browser. Il file viene aperto da JavaScript sul tuo dispositivo, e anche il risultato viene creato lì. Non ci viene inviato alcun file. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -259,7 +259,7 @@ export const pages: readonly LocalePage[] = [
       "Separa un PDF in più file nel tuo browser: una pagina per file, due metà o gli intervalli che scegli tu. Gratis, privato, senza caricare nulla e senza account.",
     h1: "Separare le pagine di un PDF",
     intro:
-      "Separa un PDF in più file. Una pagina per file, il documento in due metà, oppure gli intervalli che decidi tu. Nulla lascia il tuo dispositivo.",
+      "Separa un PDF in più file. Una pagina per file, il documento in due metà, oppure gli intervalli che decidi tu. Il file non lascia il tuo dispositivo.",
     actionLabel: "Separa PDF",
     steps: [
       "Trascina il PDF nel riquadro, oppure fai clic per sceglierlo.",
@@ -349,7 +349,7 @@ export const pages: readonly LocalePage[] = [
     description:
       "Trascina le pagine di un PDF in un nuovo ordine, elimina quelle inutili e scarica il risultato. Funziona nel tuo browser. Gratis, privato, senza caricamento.",
     h1: "Riordinare le pagine di un PDF",
-    intro: "Riordina le pagine trascinandole, elimina quelle che non ti servono e salva un nuovo PDF pulito. Nulla lascia il tuo dispositivo.",
+    intro: "Riordina le pagine trascinandole, elimina quelle che non ti servono e salva un nuovo PDF pulito. Il file non lascia il tuo dispositivo.",
     actionLabel: "Salva PDF riordinato",
     steps: [
       "Trascina un PDF nel riquadro, oppure fai clic per sceglierlo.",
@@ -504,7 +504,7 @@ export const pages: readonly LocalePage[] = [
       "Converti qualsiasi immagine in un PDF: JPG, PNG e WebP, anche mescolati. Scegli formato pagina e ordine. Gratis, privato, nel tuo browser, senza caricamento.",
     h1: "Convertire immagini in PDF",
     intro:
-      "Metti insieme immagini JPG, PNG e WebP in un solo PDF. Mescola i formati liberamente, scegli un formato pagina e trascina le immagini nell'ordine che vuoi. Nulla lascia il tuo dispositivo.",
+      "Metti insieme immagini JPG, PNG e WebP in un solo PDF. Mescola i formati liberamente, scegli un formato pagina e trascina le immagini nell'ordine che vuoi. Le immagini non lasciano il tuo dispositivo.",
     actionLabel: "Crea PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -559,7 +559,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Le mie foto vengono caricate su un server?",
-        a: "No. La foto passa dalla fotocamera del telefono alla pagina nel tuo browser. Anche il PDF viene creato lì. Non ci viene inviato nulla. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
+        a: "No. La foto passa dalla fotocamera del telefono alla pagina nel tuo browser. Anche il PDF viene creato lì. Non ci viene inviato alcun file. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
       },
       {
         q: "Come ottengo pagine dritte e leggibili?",
@@ -920,11 +920,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Il mio PDF viene caricato quando lo apro?",
-        a: "No. Il file viene letto da JavaScript sul tuo dispositivo e disegnato lì, sul tuo schermo. Nulla viene inviato a un server. Puoi verificarlo nel pannello di rete del browser: nessuna richiesta trasporta il tuo file.",
+        a: "No. Il file viene letto da JavaScript sul tuo dispositivo e disegnato lì, sul tuo schermo. Nessun file viene inviato a un server. Puoi verificarlo nel pannello di rete del browser: nessuna richiesta trasporta il tuo file.",
       },
       {
         q: "Il lettore funziona offline?",
-        a: "In gran parte sì. Il file si apre nel tuo browser e nessun dato va a un server. Il codice del lettore e alcuni font arrivano dal nostro sito la prima volta che servono. Apri la pagina e un file mentre sei online. Dopo puoi aprire altri file senza connessione, finché non chiudi la scheda.",
+        a: "In gran parte sì. Il file si apre nel tuo browser e non va a nessun server. Il codice del lettore e alcuni font arrivano dal nostro sito la prima volta che servono. Apri la pagina e un file mentre sei online. Dopo puoi aprire altri file senza connessione, finché non chiudi la scheda.",
       },
       {
         q: "Posso stampare il PDF?",
@@ -981,7 +981,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Il mio PDF viene caricato su un server?",
-        a: "No. Il file viene aperto da JavaScript sul tuo dispositivo. Le modifiche vengono disegnate nel file con la libreria open source pdf-lib nel tuo browser. Non ci viene inviato nulla. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
+        a: "No. Il file viene aperto da JavaScript sul tuo dispositivo. Le modifiche vengono disegnate nel file con la libreria open source pdf-lib nel tuo browser. Non ci viene inviato alcun file. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
       },
       {
         q: "Quali font posso usare?",
@@ -1040,7 +1040,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Il mio documento firmato viene caricato?",
-        a: "No. Il PDF e la firma restano nel tuo browser. La firma viene disegnata nel file da JavaScript sul tuo dispositivo. Non ci viene inviato nulla.",
+        a: "No. Il PDF e la firma restano nel tuo browser. La firma viene disegnata nel file da JavaScript sul tuo dispositivo. Non ci viene inviato alcun file.",
       },
       LIMIT_FAQ,
       FREE_FAQ,

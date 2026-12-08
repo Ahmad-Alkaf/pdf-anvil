@@ -6,7 +6,7 @@ import type { LocalePage } from "../types";
 
 const PRIVACY_FAQ: ToolFaq = {
   q: "¿Mis archivos se suben a un servidor?",
-  a: "No. PDF Anvil funciona por completo en tu navegador. Tu archivo lo abre JavaScript en tu propio dispositivo, y el resultado también se crea ahí. No nos envías nada. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
+  a: "No. PDF Anvil funciona por completo en tu navegador. Tu archivo lo abre JavaScript en tu propio dispositivo, y el resultado también se crea ahí. No nos envías ningún archivo. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
 };
 
 const LIMIT_FAQ: ToolFaq = {
@@ -299,7 +299,7 @@ export const pages: readonly LocalePage[] = [
     description:
       "Arrastra las páginas de un PDF a un nuevo orden, elimina las que no necesitas y descarga el resultado. Funciona en tu navegador. Gratis, privado, sin subir archivos.",
     h1: "Organizar páginas de un PDF",
-    intro: "Reordena las páginas arrastrándolas, elimina las que no necesitas y guarda un PDF nuevo y limpio. Nada sale de tu dispositivo.",
+    intro: "Reordena las páginas arrastrándolas, elimina las que no necesitas y guarda un PDF nuevo y limpio. Tu archivo no sale de tu dispositivo.",
     actionLabel: "Guardar PDF organizado",
     steps: [
       "Arrastra un PDF al recuadro, o haz clic para elegirlo.",
@@ -454,7 +454,7 @@ export const pages: readonly LocalePage[] = [
       "Convierte cualquier imagen en un PDF: JPG, PNG y WebP, incluso mezclados. Elige el tamaño de página y el orden. Gratis, privado, en tu navegador, sin subir archivos.",
     h1: "Convertir imágenes a PDF",
     intro:
-      "Junta imágenes JPG, PNG y WebP en un solo PDF. Mezcla formatos sin problema, elige un tamaño de página y ordena las imágenes arrastrándolas. Nada sale de tu dispositivo.",
+      "Junta imágenes JPG, PNG y WebP en un solo PDF. Mezcla formatos sin problema, elige un tamaño de página y ordena las imágenes arrastrándolas. Tus imágenes no salen de tu dispositivo.",
     actionLabel: "Crear PDF",
     steps: IMAGE_STEPS,
     faq: [
@@ -509,7 +509,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Mis fotos se suben a un servidor?",
-        a: "No. La foto pasa de la cámara de tu teléfono a la página en tu navegador. El PDF también se crea ahí. No nos envías nada. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
+        a: "No. La foto pasa de la cámara de tu teléfono a la página en tu navegador. El PDF también se crea ahí. No nos envías ningún archivo. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
       },
       {
         q: "¿Cómo consigo páginas rectas y legibles?",
@@ -870,11 +870,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Mi PDF se sube cuando lo abro?",
-        a: "No. JavaScript lee el archivo en tu propio dispositivo y lo dibuja ahí, en tu pantalla. No se envía nada a un servidor. Puedes comprobarlo en el panel de red de tu navegador: ninguna petición lleva tu archivo.",
+        a: "No. JavaScript lee el archivo en tu propio dispositivo y lo dibuja ahí, en tu pantalla. No se envía ningún archivo a un servidor. Puedes comprobarlo en el panel de red de tu navegador: ninguna petición lleva tu archivo.",
       },
       {
         q: "¿El visor funciona sin conexión?",
-        a: "En su mayor parte. El archivo se abre en tu navegador y ningún dato va a un servidor. El código del visor y algunas fuentes se cargan desde nuestro sitio la primera vez que hacen falta. Abre la página y un archivo mientras tienes conexión. Después puedes abrir más archivos sin conexión hasta que cierres la pestaña.",
+        a: "En su mayor parte. El archivo se abre en tu navegador y no va a ningún servidor. El código del visor y algunas fuentes se cargan desde nuestro sitio la primera vez que hacen falta. Abre la página y un archivo mientras tienes conexión. Después puedes abrir más archivos sin conexión hasta que cierres la pestaña.",
       },
       {
         q: "¿Puedo imprimir el PDF?",
@@ -931,7 +931,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Mi PDF se sube a un servidor?",
-        a: "No. JavaScript abre el archivo en tu propio dispositivo. Las ediciones se dibujan en el archivo con la biblioteca de código abierto pdf-lib en tu navegador. No nos envías nada. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
+        a: "No. JavaScript abre el archivo en tu propio dispositivo. Las ediciones se dibujan en el archivo con la biblioteca de código abierto pdf-lib en tu navegador. No nos envías ningún archivo. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
       },
       {
         q: "¿Qué fuentes puedo usar?",
@@ -990,7 +990,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Mi documento firmado se sube?",
-        a: "No. El PDF y la firma se quedan en tu navegador. JavaScript dibuja la firma en el archivo en tu propio dispositivo. No nos envías nada.",
+        a: "No. El PDF y la firma se quedan en tu navegador. JavaScript dibuja la firma en el archivo en tu propio dispositivo. No nos envías ningún archivo.",
       },
       LIMIT_FAQ,
       FREE_FAQ,
