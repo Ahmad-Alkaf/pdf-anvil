@@ -75,7 +75,8 @@ a few minutes.
 For the prebuilt image and for your own build:
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
-  pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
+  pdf-anvil.com, except HSTS and the Cloudflare Web Analytics host in the CSP (pdf-anvil.com only).
+  If you serve it over HTTPS, add HSTS at your reverse proxy.
 - Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. The prebuilt image
   always uses this address. To use your own address, build the image and add
   `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.

@@ -37,10 +37,14 @@ describe("self-host nginx config (docker/nginx.conf)", () => {
     expect(siteHeaders().get("Content-Security-Policy")).toContain("default-src 'self'");
   });
 
-  it("sends the same security headers as pdf-anvil.com, except HSTS", () => {
+  it("sends the same security headers as pdf-anvil.com, except HSTS and the beacon host", () => {
     const expected = siteHeaders();
     // HSTS needs HTTPS; a self-hosted copy can run on plain HTTP in a home network.
     expected.delete("Strict-Transport-Security");
+    // Cloudflare adds its Web Analytics beacon only to pdf-anvil.com; a self-hosted copy has none.
+    const csp = expected.get("Content-Security-Policy") ?? "";
+    expect(csp).toContain(" https://static.cloudflareinsights.com;");
+    expected.set("Content-Security-Policy", csp.replace(" https://static.cloudflareinsights.com", ""));
     expect(Object.fromEntries(nginxHeaders())).toEqual(Object.fromEntries(expected));
   });
 
