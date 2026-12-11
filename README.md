@@ -51,7 +51,7 @@ server and needs no volume or environment variable.
 
 ### Docker
 
-Each release has a prebuilt image for amd64 and arm64 on the GitHub Container Registry:
+Each release from v0.1.1 has a prebuilt image for amd64 and arm64 on the GitHub Container Registry:
 
 ```
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped ghcr.io/ahmad-alkaf/pdf-anvil
@@ -71,6 +71,8 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 
 The build needs `git` and Internet access to download the npm packages and the Google fonts. It takes
 a few minutes.
+
+For the prebuilt image and for your own build:
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
@@ -95,7 +97,8 @@ services:
     restart: unless-stopped
 ```
 
-To stay on one release line, use a version tag, for example `ghcr.io/ahmad-alkaf/pdf-anvil:0.1`.
+To stay on one release line, use a version tag, for example `ghcr.io/ahmad-alkaf/pdf-anvil:0.1`. It gets
+each new 0.1.x release until 0.2.0, and after that it does not change.
 
 Docker Compose can also build from the Git URL, so you do not need a clone:
 
