@@ -172,4 +172,4 @@ Run `npm run typecheck`, `npm run lint`, and `npm test` before submitting a chan
 Vitest checks the PDF operations, tool registry, locale contracts, and the self-host nginx headers.
 Run `npm run build` to check the static export.
 
-The source is public under [PolyForm Noncommercial 1.0.0](LICENSE). See the license for permitted uses and conditions.
+PDF Anvil is open source under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you change it and run it as a network service, you must offer the changed source to its users. See the license for the conditions.
