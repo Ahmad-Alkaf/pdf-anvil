@@ -101,12 +101,12 @@ export const messages: Messages = {
     files: {
       heading: "Your files stay on your device",
       p1: "The page downloads application code to your browser. When you select a file, the browser reads and processes it on your device. PDF Anvil does not upload selected files to a server for processing or keep a server-side copy of them.",
-      p2: "The tools use browser APIs with PDF.js, pdf-lib, and fflate. The result is created in your browser and saved through its normal download feature. After the page assets load, file processing does not require an internet connection.",
+      p2: "The tools use browser APIs with PDF.js, pdf-lib, qpdf (compiled to WebAssembly), and fflate. The result is created in your browser and saved through its normal download feature. After the page assets load, file processing does not require an internet connection.",
     },
     privacy: {
       heading: "What this privacy model protects",
       p: "Browser-based processing removes a common risk: sending a document to a third-party conversion server. Your selected files are not sent to a processing server, so PDF Anvil has no server-side file copy, retention, or access to the document contents during processing.",
-      sourceLink: "View the source code on GitHub",
+      sourceLink: "Open source on GitHub (AGPL-3.0)",
     },
     limits: {
       heading: "Supported files and limits",

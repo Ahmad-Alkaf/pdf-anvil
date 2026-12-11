@@ -104,12 +104,12 @@ export const messages: Messages = {
     files: {
       heading: "Vos fichiers restent sur votre appareil",
       p1: "La page télécharge le code de l'application dans votre navigateur. Quand vous sélectionnez un fichier, le navigateur le lit et le traite sur votre appareil. PDF Anvil ne téléverse pas les fichiers sélectionnés vers un serveur et n'en conserve aucune copie côté serveur.",
-      p2: "Les outils utilisent les API du navigateur avec PDF.js, pdf-lib et fflate. Le résultat est créé dans votre navigateur et enregistré par sa fonction de téléchargement habituelle. Une fois la page chargée, le traitement des fichiers ne demande aucune connexion à Internet.",
+      p2: "Les outils utilisent les API du navigateur avec PDF.js, pdf-lib, qpdf (en WebAssembly) et fflate. Le résultat est créé dans votre navigateur et enregistré par sa fonction de téléchargement habituelle. Une fois la page chargée, le traitement des fichiers ne demande aucune connexion à Internet.",
     },
     privacy: {
       heading: "Ce que ce modèle de confidentialité protège",
       p: "Le traitement dans le navigateur supprime un risque courant : envoyer un document à un serveur de conversion tiers. Les fichiers que vous sélectionnez ne sont envoyés à aucun serveur de traitement. PDF Anvil n'a donc ni copie côté serveur, ni conservation, ni accès au contenu du document pendant le traitement.",
-      sourceLink: "Voir le code source sur GitHub",
+      sourceLink: "Open source sur GitHub (AGPL-3.0)",
     },
     limits: {
       heading: "Fichiers pris en charge et limites",
