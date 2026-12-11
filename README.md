@@ -51,18 +51,32 @@ server and needs no volume or environment variable.
 
 ### Docker
 
+Each release has a prebuilt image for amd64 and arm64 on the GitHub Container Registry:
+
+```
+docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped ghcr.io/ahmad-alkaf/pdf-anvil
+```
+
+Then open http://localhost:8080. The tags are `latest`, the release version (for example `0.1.1`), and
+its minor line (for example `0.1`); the versions are on the
+[releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases). The image holds only nginx and the
+static files (about 60 MB).
+
+To build the image yourself, for example for your own address (below), build it from the Git URL:
+
 ```
 docker build -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
-Then open http://localhost:8080. The build needs `git` and Internet access to download the npm packages
-and the Google fonts. It takes a few minutes. The image holds only nginx and the static files.
+The build needs `git` and Internet access to download the npm packages and the Google fonts. It takes
+a few minutes.
 
 - The image serves the files with nginx (`docker/nginx.conf`). It sends the same security headers as
   pdf-anvil.com, except HSTS. If you serve it over HTTPS, add HSTS at your reverse proxy.
-- Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. To use your own
-  address, add `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.
+- Canonical links, `robots.txt`, and `sitemap.xml` point to https://pdf-anvil.com. The prebuilt image
+  always uses this address. To use your own address, build the image and add
+  `--build-arg NEXT_PUBLIC_APP_URL=https://pdf.example.com` to `docker build`.
 - The image has no analytics script. The tool use requests (`/c/...`, see "How it works") go to your
   own server, and its access log shows them.
 - The footer keeps the links to the KafLabs privacy and terms pages and to support@kaflabs.com, and
@@ -70,8 +84,20 @@ and the Google fonts. It takes a few minutes. The image holds only nginx and the
 
 ### Docker Compose
 
-Docker Compose also builds from the Git URL, so you do not need a clone. Put this `compose.yaml` in an
-empty folder:
+Put this `compose.yaml` in an empty folder, and run `docker compose up -d`:
+
+```yaml
+services:
+  pdf-anvil:
+    image: ghcr.io/ahmad-alkaf/pdf-anvil:latest
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+```
+
+To stay on one release line, use a version tag, for example `ghcr.io/ahmad-alkaf/pdf-anvil:0.1`.
+
+Docker Compose can also build from the Git URL, so you do not need a clone:
 
 ```yaml
 services:
@@ -90,6 +116,16 @@ Then run `docker compose up -d --build`. To build your own changes, clone the re
 
 ### Update
 
+Prebuilt image: get the newest image and replace the container.
+
+```
+docker pull ghcr.io/ahmad-alkaf/pdf-anvil
+docker rm -f pdf-anvil
+docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped ghcr.io/ahmad-alkaf/pdf-anvil
+```
+
+With Docker Compose and the `image:` line: `docker compose pull`, then `docker compose up -d`.
+
 A build from the Git URL uses the newest commit of `master`. To update, build again and replace the
 container. `--pull` also gets the newest builds of the nginx 1.28 and Node 22 base images. Add the
 same `--build-arg` options as in the first build.
@@ -100,7 +136,7 @@ docker rm -f pdf-anvil
 docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped pdf-anvil
 ```
 
-With Docker Compose: `docker compose build --pull`, then `docker compose up -d`.
+With Docker Compose and the `build:` section: `docker compose build --pull`, then `docker compose up -d`.
 
 To build a release in place of the newest commit, add its tag to the URL, also in `context:` of
 `compose.yaml`: `https://github.com/Ahmad-Alkaf/pdf-anvil.git#<tag>` (the tags are on the
