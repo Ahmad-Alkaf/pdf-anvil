@@ -5,8 +5,12 @@
 # practical (Next.js emits about 25 inline scripts per page). script-src keeps
 # 'unsafe-inline' for those. 'wasm-unsafe-eval' lets the pdf.js worker run its
 # WebAssembly decoders. blob: covers page thumbnails and result downloads.
+# https://static.cloudflareinsights.com is the Cloudflare Web Analytics beacon that Cloudflare
+# adds to each page of pdf-anvil.com (named in the KafLabs privacy page). It sends its data to
+# /cdn-cgi/rum on the same origin, so connect-src 'self' covers it. docker/nginx.conf leaves
+# this host out: a self-hosted copy gets no beacon.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin
   X-Content-Type-Options: nosniff
