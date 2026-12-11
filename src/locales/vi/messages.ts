@@ -100,12 +100,12 @@ export const messages: Messages = {
     files: {
       heading: "File của bạn ở nguyên trên thiết bị",
       p1: "Trang web tải mã ứng dụng về trình duyệt của bạn. Khi bạn chọn một file, trình duyệt đọc và xử lý file đó ngay trên thiết bị của bạn. PDF Anvil không tải file bạn chọn lên máy chủ để xử lý và không giữ bản sao nào trên máy chủ.",
-      p2: "Các công cụ dùng API của trình duyệt cùng với PDF.js, pdf-lib và fflate. Kết quả được tạo trong trình duyệt và lưu qua tính năng tải xuống thông thường. Sau khi trang đã tải xong, việc xử lý file không cần kết nối internet.",
+      p2: "Các công cụ dùng API của trình duyệt cùng với PDF.js, pdf-lib, qpdf (WebAssembly) và fflate. Kết quả được tạo trong trình duyệt và lưu qua tính năng tải xuống thông thường. Sau khi trang đã tải xong, việc xử lý file không cần kết nối internet.",
     },
     privacy: {
       heading: "Mô hình riêng tư này bảo vệ điều gì",
       p: "Xử lý ngay trên trình duyệt loại bỏ một rủi ro phổ biến: gửi tài liệu đến máy chủ chuyển đổi của bên thứ ba. File bạn chọn không được gửi đến máy chủ xử lý nào, nên PDF Anvil không có bản sao trên máy chủ, không lưu trữ, và không truy cập được nội dung tài liệu trong lúc xử lý.",
-      sourceLink: "Xem mã nguồn trên GitHub",
+      sourceLink: "Mã nguồn mở trên GitHub (AGPL-3.0)",
     },
     limits: {
       heading: "File được hỗ trợ và giới hạn",

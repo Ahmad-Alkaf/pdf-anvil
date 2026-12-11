@@ -99,12 +99,12 @@ export const messages: Messages = {
     files: {
       heading: "File Anda tetap di perangkat Anda",
       p1: "Halaman ini mengunduh kode aplikasi ke browser Anda. Saat Anda memilih file, browser membaca dan memprosesnya di perangkat Anda. PDF Anvil tidak mengunggah file yang Anda pilih ke server untuk diproses dan tidak menyimpan salinannya di server.",
-      p2: "Alat ini menggunakan API browser bersama PDF.js, pdf-lib, dan fflate. Hasilnya dibuat di browser Anda dan disimpan melalui fitur unduh biasa. Setelah aset halaman dimuat, pemrosesan file tidak membutuhkan koneksi internet.",
+      p2: "Alat ini menggunakan API browser bersama PDF.js, pdf-lib, qpdf (WebAssembly), dan fflate. Hasilnya dibuat di browser Anda dan disimpan melalui fitur unduh biasa. Setelah aset halaman dimuat, pemrosesan file tidak membutuhkan koneksi internet.",
     },
     privacy: {
       heading: "Apa yang dilindungi model privasi ini",
       p: "Pemrosesan di browser menghilangkan satu risiko umum: mengirim dokumen ke server konversi pihak ketiga. File yang Anda pilih tidak dikirim ke server pemrosesan, jadi PDF Anvil tidak memiliki salinan di server, tidak menyimpan file, dan tidak bisa mengakses isi dokumen selama pemrosesan.",
-      sourceLink: "Lihat kode sumber di GitHub",
+      sourceLink: "Open source di GitHub (AGPL-3.0)",
     },
     limits: {
       heading: "File yang didukung dan batasannya",
