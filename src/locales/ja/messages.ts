@@ -108,7 +108,7 @@ export const messages: Messages = {
     privacy: {
       heading: "このプライバシーモデルが守るもの",
       p: "ブラウザ内で処理することで、文書を第三者の変換サーバーに送るという一般的なリスクがなくなります。選択したファイルは処理サーバーに送信されないため、PDF Anvilが処理中にサーバー側でファイルのコピーを持つことも、保存することも、内容にアクセスすることもありません。",
-      sourceLink: "GitHubでオープンソース公開（AGPL-3.0）",
+      sourceLink: "GitHubのオープンソース（AGPL-3.0）",
     },
     limits: {
       heading: "対応ファイルと制限",
