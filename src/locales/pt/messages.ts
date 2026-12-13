@@ -251,10 +251,12 @@ export const messages: Messages = {
     allLeft: "Todas para a esquerda",
     allRight: "Todas para a direita",
     hint: "Passe o mouse sobre uma página para girar só essa página.",
+    hintTouch: "Toque nos botões de uma página para girar só essa página.",
     rotateOne: "Gire pelo menos uma página.",
   },
   organize: {
     hint: "Arraste as páginas para reordenar. Passe o mouse sobre uma página para girar ou excluir.",
+    hintTouch: "Arraste as páginas para reordenar. Toque nos botões de uma página para girar ou excluir.",
     willRemove: { one: "{n} página será removida.", other: "{n} páginas serão removidas." },
     moveHint: "Mova, gire ou exclua uma página para continuar.",
     output: "{n} páginas no resultado",
@@ -384,6 +386,10 @@ export const messages: Messages = {
       highlight: "Arraste sobre o texto que você quer destacar.",
       image: "Escolha um PNG ou JPG. A imagem é colocada no meio da página.",
       draw: "Desenhe na página com o mouse, uma caneta ou o dedo. Traços feitos em sequência viram um único item.",
+    },
+    hintsTouch: {
+      select: "Toque em um item para selecionar. Arraste para mover. Puxe o canto para redimensionar. Toque no X para remover.",
+      text: "Toque no ponto da página onde o texto começa. Digite e depois toque fora.",
     },
     textBox: "Caixa de texto: {text}",
     emptyText: "Caixa de texto vazia",

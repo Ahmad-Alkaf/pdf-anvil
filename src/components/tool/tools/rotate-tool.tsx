@@ -10,6 +10,7 @@ import { ErrorBanner } from "../error-banner";
 import { SizeWarning } from "../size-warning";
 import { FileHeader } from "../file-header";
 import { Button } from "@/components/ui/button";
+import { PointerText } from "@/components/ui/pointer-text";
 import { usePdfDocument } from "@/hooks/use-pdf-document";
 import { useToolRunner } from "@/hooks/use-tool-runner";
 import { rotatePdf, type RotationDelta } from "@/lib/pdf/rotate";
@@ -84,7 +85,9 @@ export function RotateTool({ tool }: { tool: ToolPage }) {
       </FileHeader>
       <SizeWarning bytes={file.size} />
       {pdf.error && <ErrorBanner message={pdf.error} />}
-      <p className="text-sm text-muted-foreground">{m.hint}</p>
+      <p className="text-sm text-muted-foreground">
+        <PointerText mouse={m.hint} touch={m.hintTouch} />
+      </p>
 
       {pdf.doc && (
         <PageGrid doc={pdf.doc} order={order} rotations={rotations} onRotate={rotateOne} disabled={runner.busy} />

@@ -234,10 +234,12 @@ export const messages: Messages = {
     allLeft: "All left",
     allRight: "All right",
     hint: "Hover a page to rotate only that page.",
+    hintTouch: "Tap the buttons on a page to rotate only that page.",
     rotateOne: "Rotate at least one page.",
   },
   organize: {
     hint: "Drag pages to reorder. Hover a page to rotate or delete it.",
+    hintTouch: "Drag pages to reorder. Tap the buttons on a page to rotate or delete it.",
     willRemove: { one: "{n} page will be removed.", other: "{n} pages will be removed." },
     moveHint: "Move, rotate, or delete a page to continue.",
     output: "{n} pages in the output",
@@ -367,6 +369,10 @@ export const messages: Messages = {
       highlight: "Drag over the text you want to highlight.",
       image: "Choose a PNG or JPG. It is placed in the middle of the page.",
       draw: "Draw on the page with the mouse, a pen, or your finger. Strokes drawn one after the other become one item.",
+    },
+    hintsTouch: {
+      select: "Tap an item to select it. Drag it to move it. Pull the corner to resize it. Tap the X to remove it.",
+      text: "Tap the page where the text starts. Type, then tap outside.",
     },
     textBox: "Text box: {text}",
     emptyText: "Empty text box",

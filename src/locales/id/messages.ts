@@ -250,10 +250,12 @@ export const messages: Messages = {
     allLeft: "Semua ke kiri",
     allRight: "Semua ke kanan",
     hint: "Arahkan kursor ke halaman untuk memutar halaman itu saja.",
+    hintTouch: "Ketuk tombol pada halaman untuk memutar halaman itu saja.",
     rotateOne: "Putar minimal satu halaman.",
   },
   organize: {
     hint: "Seret halaman untuk mengubah urutan. Arahkan kursor ke halaman untuk memutar atau menghapusnya.",
+    hintTouch: "Seret halaman untuk mengubah urutan. Ketuk tombol pada halaman untuk memutar atau menghapusnya.",
     willRemove: { one: "{n} halaman akan dihapus.", other: "{n} halaman akan dihapus." },
     moveHint: "Pindahkan, putar, atau hapus halaman untuk melanjutkan.",
     output: "{n} halaman di hasil akhir",
@@ -383,6 +385,10 @@ export const messages: Messages = {
       highlight: "Seret di atas teks yang ingin Anda beri stabilo.",
       image: "Pilih file PNG atau JPG. Gambar ditempatkan di tengah halaman.",
       draw: "Gambar bebas di halaman dengan mouse, stylus, atau jari Anda. Goresan yang dibuat berurutan menjadi satu item.",
+    },
+    hintsTouch: {
+      select: "Ketuk item untuk memilihnya. Seret untuk memindahkannya. Tarik sudutnya untuk mengubah ukuran. Ketuk X untuk menghapusnya.",
+      text: "Ketuk halaman di tempat teks dimulai. Ketik, lalu ketuk di luar kotak.",
     },
     textBox: "Kotak teks: {text}",
     emptyText: "Kotak teks kosong",

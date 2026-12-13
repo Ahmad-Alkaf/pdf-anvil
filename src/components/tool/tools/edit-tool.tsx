@@ -10,6 +10,7 @@ import { SizeWarning } from "../size-warning";
 import { FileHeader } from "../file-header";
 import { PageThumb } from "../page-thumb";
 import { Button } from "@/components/ui/button";
+import { PointerText } from "@/components/ui/pointer-text";
 import { usePdfDocument } from "@/hooks/use-pdf-document";
 import { useToolRunner } from "@/hooks/use-tool-runner";
 import { applyEdits, LINE_HEIGHT, type EditFont, type EditOp, type Point } from "@/lib/pdf/edit";
@@ -598,6 +599,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
     if (m !== "select") setSelectedId(null);
   };
   const hint: Record<Mode, string> = m.hints;
+  const touchHint: Partial<Record<Mode, string>> = m.hintsTouch;
   const textTarget = selected?.type === "text" ? selected : null;
   const showTextControls = mode === "text" || textTarget !== null;
   const showPenControls = mode === "draw" || selected?.type === "path";
@@ -767,7 +769,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
             </span>
           </div>
           <p className="text-sm text-muted-foreground" role="status">
-            {hint[mode]}
+            {touchHint[mode] ? <PointerText mouse={hint[mode]} touch={touchHint[mode]} /> : hint[mode]}
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row">

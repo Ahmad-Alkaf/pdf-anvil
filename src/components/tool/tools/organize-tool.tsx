@@ -10,6 +10,7 @@ import { ErrorBanner } from "../error-banner";
 import { SizeWarning } from "../size-warning";
 import { FileHeader } from "../file-header";
 import { Button } from "@/components/ui/button";
+import { PointerText } from "@/components/ui/pointer-text";
 import { usePdfDocument } from "@/hooks/use-pdf-document";
 import { useToolRunner } from "@/hooks/use-tool-runner";
 import { organizePdf } from "@/lib/pdf/organize";
@@ -111,7 +112,7 @@ export function OrganizeTool({ tool }: { tool: ToolPage }) {
       <SizeWarning bytes={file.size} />
       {pdf.error && <ErrorBanner message={pdf.error} />}
       <p className="text-sm text-muted-foreground">
-        {m.hint}
+        <PointerText mouse={m.hint} touch={m.hintTouch} />
         {deletedCount > 0 && ` ${plural(m.willRemove, deletedCount)}`}
       </p>
 

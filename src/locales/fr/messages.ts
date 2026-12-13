@@ -255,10 +255,12 @@ export const messages: Messages = {
     allLeft: "Tout vers la gauche",
     allRight: "Tout vers la droite",
     hint: "Survolez une page pour ne faire pivoter que celle-ci.",
+    hintTouch: "Touchez les boutons d'une page pour ne faire pivoter que celle-ci.",
     rotateOne: "Faites pivoter au moins une page.",
   },
   organize: {
     hint: "Faites glisser les pages pour les réordonner. Survolez une page pour la pivoter ou la supprimer.",
+    hintTouch: "Faites glisser les pages pour les réordonner. Touchez les boutons d'une page pour la pivoter ou la supprimer.",
     willRemove: { one: "{n} page sera supprimée.", other: "{n} pages seront supprimées." },
     moveHint: "Déplacez, pivotez ou supprimez une page pour continuer.",
     output: "{n} pages dans le résultat",
@@ -388,6 +390,10 @@ export const messages: Messages = {
       highlight: "Faites glisser sur le texte à surligner.",
       image: "Choisissez un PNG ou un JPG. Il est placé au centre de la page.",
       draw: "Dessinez sur la page avec la souris, un stylet ou le doigt. Les traits dessinés à la suite forment un seul élément.",
+    },
+    hintsTouch: {
+      select: "Touchez un élément pour le sélectionner. Faites-le glisser pour le déplacer. Tirez son coin pour le redimensionner. Touchez le X pour le retirer.",
+      text: "Touchez la page à l'endroit où le texte commence. Saisissez le texte, puis touchez à côté.",
     },
     textBox: "Zone de texte : {text}",
     emptyText: "Zone de texte vide",

@@ -244,8 +244,10 @@ export interface Messages {
     pagesLabel: string;
     makes: Plural;
   };
-  rotate: { allLeft: string; allRight: string; hint: string; rotateOne: string };
-  organize: { hint: string; willRemove: Plural; moveHint: string; output: string };
+  /** `hint` is for a mouse (the page buttons show on hover); `hintTouch` replaces it on a touch screen, where they always show. */
+  rotate: { allLeft: string; allRight: string; hint: string; hintTouch: string; rotateOne: string };
+  /** `hint` and `hintTouch` as in `rotate`. */
+  organize: { hint: string; hintTouch: string; willRemove: Plural; moveHint: string; output: string };
   imagesToPdf: {
     pageSize: string;
     a4: string;
@@ -359,6 +361,8 @@ export interface Messages {
     next: string;
     pagesStrip: string;
     hints: { select: string; text: string; whiteout: string; highlight: string; image: string; draw: string };
+    /** The `hints` that name a mouse click or a key, written for a touch screen (tap, no keyboard). */
+    hintsTouch: { select: string; text: string };
     textBox: string;
     emptyText: string;
     whiteoutRect: string;
