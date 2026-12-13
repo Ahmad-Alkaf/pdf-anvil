@@ -160,7 +160,9 @@ function Tile({
       )}
 
       {hasActions && !disabled && (
-        <span className="absolute inset-x-1.5 bottom-1.5 flex justify-center gap-1 rounded-md bg-background/90 p-1 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+        // Shown on hover or focus with a mouse. A touch screen has no hover, and a tap on a tile that
+        // cannot take focus (the rotate tool) shows nothing, so the controls stay visible there.
+        <span className="absolute inset-x-1.5 bottom-1.5 flex justify-center gap-1 rounded-md bg-background/90 p-1 opacity-0 shadow-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           {onRotate && (
             <>
               <IconBtn label={format(m.rotateLeft, { page: index + 1 })} onClick={() => onRotate(index, -90)}>

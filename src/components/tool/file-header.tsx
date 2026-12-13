@@ -34,7 +34,8 @@ export function FileHeader({ file, pageCount, loading, onRemove, children }: Pro
           ) : null}
         </span>
       </span>
-      {children}
+      {/* On a phone the controls take a row of their own, so they do not squeeze the file name. */}
+      {children && <div className="max-sm:order-1 max-sm:basis-full">{children}</div>}
       <button
         type="button"
         onClick={onRemove}
