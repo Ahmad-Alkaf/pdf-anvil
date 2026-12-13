@@ -254,10 +254,12 @@ export const messages: Messages = {
     allLeft: "Alle nach links",
     allRight: "Alle nach rechts",
     hint: "Fahren Sie mit der Maus über eine Seite, um nur diese Seite zu drehen.",
+    hintTouch: "Tippen Sie auf die Schaltflächen einer Seite, um nur diese Seite zu drehen.",
     rotateOne: "Drehen Sie mindestens eine Seite.",
   },
   organize: {
     hint: "Ziehen Sie Seiten, um die Reihenfolge zu ändern. Fahren Sie mit der Maus über eine Seite, um sie zu drehen oder zu löschen.",
+    hintTouch: "Ziehen Sie Seiten, um die Reihenfolge zu ändern. Tippen Sie auf die Schaltflächen einer Seite, um sie zu drehen oder zu löschen.",
     willRemove: { one: "{n} Seite wird entfernt.", other: "{n} Seiten werden entfernt." },
     moveHint: "Verschieben, drehen oder löschen Sie eine Seite, um fortzufahren.",
     output: "{n} Seiten im Ergebnis",
@@ -387,6 +389,10 @@ export const messages: Messages = {
       highlight: "Ziehen Sie über den Text, den Sie markieren möchten.",
       image: "Wählen Sie eine PNG- oder JPG-Datei. Sie wird in der Mitte der Seite platziert.",
       draw: "Zeichnen Sie mit der Maus, einem Stift oder dem Finger auf die Seite. Striche, die nacheinander gezeichnet werden, bilden ein Element.",
+    },
+    hintsTouch: {
+      select: "Tippen Sie auf ein Element, um es auszuwählen. Ziehen Sie es, um es zu verschieben. Ziehen Sie an der Ecke, um die Größe zu ändern. Tippen Sie auf das X, um es zu entfernen.",
+      text: "Tippen Sie auf die Stelle der Seite, an der der Text beginnen soll. Geben Sie den Text ein, und tippen Sie dann außerhalb.",
     },
     textBox: "Textfeld: {text}",
     emptyText: "Leeres Textfeld",

@@ -251,10 +251,12 @@ export const messages: Messages = {
     allLeft: "Tất cả sang trái",
     allRight: "Tất cả sang phải",
     hint: "Di chuột lên một trang để chỉ xoay trang đó.",
+    hintTouch: "Chạm vào các nút trên một trang để chỉ xoay trang đó.",
     rotateOne: "Hãy xoay ít nhất một trang.",
   },
   organize: {
     hint: "Kéo các trang để sắp xếp lại. Di chuột lên một trang để xoay hoặc xóa trang đó.",
+    hintTouch: "Kéo các trang để sắp xếp lại. Chạm vào các nút trên một trang để xoay hoặc xóa trang đó.",
     willRemove: { one: "{n} trang sẽ bị xóa.", other: "{n} trang sẽ bị xóa." },
     moveHint: "Hãy di chuyển, xoay hoặc xóa một trang để tiếp tục.",
     output: "{n} trang trong file kết quả",
@@ -384,6 +386,10 @@ export const messages: Messages = {
       highlight: "Kéo qua đoạn chữ bạn muốn tô sáng.",
       image: "Chọn một file PNG hoặc JPG. Ảnh được đặt vào giữa trang.",
       draw: "Vẽ lên trang bằng chuột, bút cảm ứng hoặc ngón tay. Các nét vẽ liên tiếp gộp thành một mục.",
+    },
+    hintsTouch: {
+      select: "Chạm vào một mục để chọn. Kéo để di chuyển. Kéo góc để đổi kích thước. Chạm vào X để xóa.",
+      text: "Chạm vào vị trí bắt đầu văn bản trên trang. Gõ chữ, rồi chạm ra ngoài.",
     },
     textBox: "Hộp văn bản: {text}",
     emptyText: "Hộp văn bản trống",
