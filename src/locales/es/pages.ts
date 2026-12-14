@@ -262,7 +262,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Guardar PDF rotado",
     steps: [
       "Arrastra un PDF al recuadro, o haz clic para elegirlo.",
-      "Rota todas las páginas con los botones de arriba, o pasa el cursor sobre una página y rota solo esa.",
+      "Rota todas las páginas con los botones de arriba, o usa los botones de una página para rotar solo esa.",
       "Haz clic en Guardar PDF rotado. El archivo se descarga al instante.",
     ],
     faq: [
@@ -272,7 +272,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Puedo rotar solo una página?",
-        a: "Sí. Pasa el cursor sobre la miniatura de una página y usa sus botones de rotar. Cada página puede tener su propia rotación. Los botones de arriba rotan todas las páginas a la vez.",
+        a: "Sí. La miniatura de cada página tiene sus propios botones de rotar. Aparecen al pasar el cursor sobre la página y siempre están visibles en un teléfono o una tableta. Cada página puede tener su propia rotación. Los botones de arriba rotan todas las páginas a la vez.",
       },
       {
         q: "¿Rotar reduce la calidad?",
@@ -303,13 +303,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Guardar PDF organizado",
     steps: [
       "Arrastra un PDF al recuadro, o haz clic para elegirlo.",
-      "Arrastra las páginas a un nuevo orden. Pasa el cursor sobre una página para eliminarla o rotarla.",
+      "Arrastra las páginas a un nuevo orden. Usa los botones de una página para eliminarla o rotarla.",
       "Haz clic en Guardar PDF organizado. El archivo se descarga al instante.",
     ],
     faq: [
       {
         q: "¿Cómo elimino páginas de un PDF?",
-        a: "Pasa el cursor sobre la página y haz clic en el icono de la papelera. La página se quita del resultado. Las páginas eliminadas no están en el archivo guardado, así que el archivo se hace más pequeño.",
+        a: "Haz clic o toca el icono de la papelera de la página. Aparece al pasar el cursor sobre la página y siempre está visible en un teléfono o una tableta. La página se quita del resultado. Las páginas eliminadas no están en el archivo guardado, así que el archivo se hace más pequeño.",
       },
       {
         q: "¿Puedo reordenar páginas desde el teléfono?",

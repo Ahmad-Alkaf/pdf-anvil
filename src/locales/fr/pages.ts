@@ -265,7 +265,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Enregistrer le PDF pivoté",
     steps: [
       "Déposez un PDF dans la zone, ou cliquez pour le choisir.",
-      "Faites pivoter toutes les pages avec les boutons du haut, ou survolez une page pour ne faire pivoter que celle-ci.",
+      "Faites pivoter toutes les pages avec les boutons du haut, ou utilisez les boutons d'une page pour ne faire pivoter que celle-ci.",
       "Cliquez sur Enregistrer le PDF pivoté. Le fichier se télécharge aussitôt.",
     ],
     faq: [
@@ -275,7 +275,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Puis-je pivoter une seule page ?",
-        a: "Oui. Survolez la vignette d'une page et utilisez ses boutons de rotation. Chaque page peut avoir sa propre rotation. Les boutons du haut pivotent toutes les pages d'un coup.",
+        a: "Oui. La vignette de chaque page a ses propres boutons de rotation. Ils apparaissent quand vous survolez la page, et ils restent toujours visibles sur un téléphone ou une tablette. Chaque page peut avoir sa propre rotation. Les boutons du haut pivotent toutes les pages d'un coup.",
       },
       {
         q: "La rotation réduit-elle la qualité ?",
@@ -306,13 +306,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Enregistrer le PDF réorganisé",
     steps: [
       "Déposez un PDF dans la zone, ou cliquez pour le choisir.",
-      "Faites glisser les pages dans un nouvel ordre. Survolez une page pour la supprimer ou la pivoter.",
+      "Faites glisser les pages dans un nouvel ordre. Utilisez les boutons d'une page pour la supprimer ou la pivoter.",
       "Cliquez sur Enregistrer le PDF réorganisé. Le fichier se télécharge aussitôt.",
     ],
     faq: [
       {
         q: "Comment supprimer des pages d'un PDF ?",
-        a: "Survolez la page et cliquez sur l'icône de corbeille. La page est retirée du résultat. Les pages supprimées ne sont plus du tout dans le fichier enregistré, qui devient donc plus léger.",
+        a: "Cliquez ou appuyez sur l'icône de corbeille de la page. Elle apparaît quand vous survolez la page, et elle reste toujours visible sur un téléphone ou une tablette. La page est retirée du résultat. Les pages supprimées ne sont plus du tout dans le fichier enregistré, qui devient donc plus léger.",
       },
       {
         q: "Puis-je réordonner les pages sur mon téléphone ?",

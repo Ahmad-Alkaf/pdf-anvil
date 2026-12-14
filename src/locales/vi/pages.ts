@@ -297,7 +297,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Lưu PDF đã xoay",
     steps: [
       "Kéo thả file PDF vào ô, hoặc nhấp để chọn.",
-      "Xoay tất cả các trang bằng các nút ở trên, hoặc di chuột lên một trang để chỉ xoay trang đó.",
+      "Xoay tất cả các trang bằng các nút ở trên, hoặc dùng các nút trên một trang để chỉ xoay trang đó.",
       "Nhấp Lưu PDF đã xoay. File được tải xuống ngay.",
     ],
     faq: [
@@ -307,7 +307,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Tôi có thể chỉ xoay một trang không?",
-        a: "Có. Di chuột lên ảnh thu nhỏ của trang và dùng các nút xoay của trang đó. Mỗi trang có thể có góc xoay riêng. Các nút ở trên xoay tất cả các trang cùng lúc.",
+        a: "Có. Ảnh thu nhỏ của mỗi trang có các nút xoay riêng. Các nút hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Mỗi trang có thể có góc xoay riêng. Các nút ở trên xoay tất cả các trang cùng lúc.",
       },
       {
         q: "Xoay có làm giảm chất lượng không?",
@@ -339,13 +339,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Lưu PDF đã sắp xếp",
     steps: [
       "Kéo thả file PDF vào ô, hoặc nhấp để chọn.",
-      "Kéo các trang sang thứ tự mới. Di chuột lên một trang để xóa hoặc xoay trang đó.",
+      "Kéo các trang sang thứ tự mới. Dùng các nút trên một trang để xóa hoặc xoay trang đó.",
       "Nhấp Lưu PDF đã sắp xếp. File được tải xuống ngay.",
     ],
     faq: [
       {
         q: "Làm sao để xóa trang trong file PDF?",
-        a: "Di chuột lên trang và nhấp biểu tượng thùng rác. Trang đó bị loại khỏi kết quả. Trang đã xóa hoàn toàn không có trong file được lưu, nên file nhỏ đi.",
+        a: "Nhấp hoặc chạm vào biểu tượng thùng rác trên trang. Biểu tượng hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Trang đó bị loại khỏi kết quả. Trang đã xóa hoàn toàn không có trong file được lưu, nên file nhỏ đi.",
       },
       {
         q: "Tôi có thể đổi thứ tự trang trên điện thoại không?",

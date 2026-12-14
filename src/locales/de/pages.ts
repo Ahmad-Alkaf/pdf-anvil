@@ -350,7 +350,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Gedrehte PDF speichern",
     steps: [
       "Legen Sie eine PDF-Datei im Feld ab, oder klicken Sie, um sie auszuwählen.",
-      "Drehen Sie alle Seiten mit den Schaltflächen oben, oder fahren Sie mit der Maus über eine Seite und drehen Sie nur diese.",
+      "Drehen Sie alle Seiten mit den Schaltflächen oben, oder drehen Sie mit den Schaltflächen einer Seite nur diese Seite.",
       "Klicken Sie auf Gedrehte PDF speichern. Die Datei wird sofort heruntergeladen.",
     ],
     faq: [
@@ -360,7 +360,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Kann ich nur eine Seite drehen?",
-        a: "Ja. Fahren Sie mit der Maus über die Miniaturansicht einer Seite und verwenden Sie ihre Drehen-Schaltflächen. Jede Seite kann ihre eigene Drehung haben. Die Schaltflächen oben drehen alle Seiten auf einmal.",
+        a: "Ja. Jede Miniaturansicht hat eigene Drehen-Schaltflächen. Sie erscheinen, wenn Sie mit der Maus über die Seite fahren, und sind auf einem Handy oder Tablet immer sichtbar. Jede Seite kann ihre eigene Drehung haben. Die Schaltflächen oben drehen alle Seiten auf einmal.",
       },
       {
         q: "Verringert das Drehen die Qualität?",
@@ -400,13 +400,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Sortierte PDF speichern",
     steps: [
       "Legen Sie eine PDF-Datei im Feld ab, oder klicken Sie, um sie auszuwählen.",
-      "Ziehen Sie die Seiten in eine neue Reihenfolge. Fahren Sie mit der Maus über eine Seite, um sie zu löschen oder zu drehen.",
+      "Ziehen Sie die Seiten in eine neue Reihenfolge. Mit den Schaltflächen einer Seite können Sie sie löschen oder drehen.",
       "Klicken Sie auf Sortierte PDF speichern. Die Datei wird sofort heruntergeladen.",
     ],
     faq: [
       {
         q: "Wie lösche ich Seiten aus einer PDF-Datei?",
-        a: "Fahren Sie mit der Maus über die Seite und klicken Sie auf das Papierkorb-Symbol. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei gar nicht mehr enthalten, die Datei wird also kleiner.",
+        a: "Klicken oder tippen Sie auf das Papierkorb-Symbol der Seite. Es erscheint, wenn Sie mit der Maus über die Seite fahren, und ist auf einem Handy oder Tablet immer sichtbar. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei gar nicht mehr enthalten, die Datei wird also kleiner.",
       },
       {
         q: "Kann ich Seiten auf dem Handy sortieren?",
