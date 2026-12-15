@@ -259,7 +259,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Ziehen Sie Seiten, um die Reihenfolge zu ändern. Fahren Sie mit der Maus über eine Seite, um sie zu drehen oder zu löschen.",
-    hintTouch: "Ziehen Sie Seiten, um die Reihenfolge zu ändern. Tippen Sie auf die Schaltflächen einer Seite, um sie zu drehen oder zu löschen.",
+    hintTouch: "Halten Sie eine Seite gedrückt und ziehen Sie sie, um die Reihenfolge zu ändern. Tippen Sie auf die Schaltflächen einer Seite, um sie zu drehen oder zu löschen.",
     willRemove: { one: "{n} Seite wird entfernt.", other: "{n} Seiten werden entfernt." },
     moveHint: "Verschieben, drehen oder löschen Sie eine Seite, um fortzufahren.",
     output: "{n} Seiten im Ergebnis",

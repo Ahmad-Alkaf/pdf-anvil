@@ -258,7 +258,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Trascina le pagine per riordinarle. Passa il mouse su una pagina per ruotarla o eliminarla.",
-    hintTouch: "Trascina le pagine per riordinarle. Tocca i pulsanti di una pagina per ruotarla o eliminarla.",
+    hintTouch: "Tieni premuta una pagina, poi trascinala per riordinare. Tocca i pulsanti di una pagina per ruotarla o eliminarla.",
     willRemove: { one: "{n} pagina verrà eliminata.", other: "{n} pagine verranno eliminate." },
     moveHint: "Sposta, ruota o elimina una pagina per continuare.",
     output: "{n} pagine nel risultato",

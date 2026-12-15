@@ -256,7 +256,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Kéo các trang để sắp xếp lại. Di chuột lên một trang để xoay hoặc xóa trang đó.",
-    hintTouch: "Kéo các trang để sắp xếp lại. Chạm vào các nút trên một trang để xoay hoặc xóa trang đó.",
+    hintTouch: "Nhấn giữ một trang, rồi kéo để sắp xếp lại. Chạm vào các nút trên một trang để xoay hoặc xóa trang đó.",
     willRemove: { one: "{n} trang sẽ bị xóa.", other: "{n} trang sẽ bị xóa." },
     moveHint: "Hãy di chuyển, xoay hoặc xóa một trang để tiếp tục.",
     output: "{n} trang trong file kết quả",

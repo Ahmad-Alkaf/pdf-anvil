@@ -353,7 +353,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salva PDF riordinato",
     steps: [
       "Trascina un PDF nel riquadro, oppure fai clic per sceglierlo.",
-      "Trascina le pagine in un nuovo ordine. Usa i pulsanti di una pagina per eliminarla o ruotarla.",
+      "Trascina le pagine in un nuovo ordine. Su telefono o tablet, tieni premuta una pagina, poi trascinala. Usa i pulsanti di una pagina per eliminarla o ruotarla.",
       "Fai clic su Salva PDF riordinato. Il file viene scaricato subito.",
     ],
     faq: [

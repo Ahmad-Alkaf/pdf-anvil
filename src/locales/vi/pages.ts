@@ -339,7 +339,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Lưu PDF đã sắp xếp",
     steps: [
       "Kéo thả file PDF vào ô, hoặc nhấp để chọn.",
-      "Kéo các trang sang thứ tự mới. Dùng các nút trên một trang để xóa hoặc xoay trang đó.",
+      "Kéo các trang sang thứ tự mới. Trên điện thoại hoặc máy tính bảng, nhấn giữ một trang, rồi kéo. Dùng các nút trên một trang để xóa hoặc xoay trang đó.",
       "Nhấp Lưu PDF đã sắp xếp. File được tải xuống ngay.",
     ],
     faq: [

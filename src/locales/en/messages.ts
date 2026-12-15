@@ -239,7 +239,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Drag pages to reorder. Hover a page to rotate or delete it.",
-    hintTouch: "Drag pages to reorder. Tap the buttons on a page to rotate or delete it.",
+    hintTouch: "Press and hold a page, then drag it to reorder. Tap the buttons on a page to rotate or delete it.",
     willRemove: { one: "{n} page will be removed.", other: "{n} pages will be removed." },
     moveHint: "Move, rotate, or delete a page to continue.",
     output: "{n} pages in the output",

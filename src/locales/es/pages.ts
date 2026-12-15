@@ -303,7 +303,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Guardar PDF organizado",
     steps: [
       "Arrastra un PDF al recuadro, o haz clic para elegirlo.",
-      "Arrastra las páginas a un nuevo orden. Usa los botones de una página para eliminarla o rotarla.",
+      "Arrastra las páginas a un nuevo orden. En el teléfono o la tableta, mantén presionada una página y luego arrástrala. Usa los botones de una página para eliminarla o rotarla.",
       "Haz clic en Guardar PDF organizado. El archivo se descarga al instante.",
     ],
     faq: [

@@ -260,7 +260,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Faites glisser les pages pour les réordonner. Survolez une page pour la pivoter ou la supprimer.",
-    hintTouch: "Faites glisser les pages pour les réordonner. Touchez les boutons d'une page pour la pivoter ou la supprimer.",
+    hintTouch: "Appuyez longuement sur une page, puis faites-la glisser pour réordonner. Touchez les boutons d'une page pour la pivoter ou la supprimer.",
     willRemove: { one: "{n} page sera supprimée.", other: "{n} pages seront supprimées." },
     moveHint: "Déplacez, pivotez ou supprimez une page pour continuer.",
     output: "{n} pages dans le résultat",
