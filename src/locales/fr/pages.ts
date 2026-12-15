@@ -306,7 +306,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Enregistrer le PDF réorganisé",
     steps: [
       "Déposez un PDF dans la zone, ou cliquez pour le choisir.",
-      "Faites glisser les pages dans un nouvel ordre. Utilisez les boutons d'une page pour la supprimer ou la pivoter.",
+      "Faites glisser les pages dans un nouvel ordre. Sur téléphone ou tablette, appuyez longuement sur une page, puis faites-la glisser. Utilisez les boutons d'une page pour la supprimer ou la pivoter.",
       "Cliquez sur Enregistrer le PDF réorganisé. Le fichier se télécharge aussitôt.",
     ],
     faq: [

@@ -284,7 +284,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Simpan PDF baru",
     steps: [
       "Seret PDF ke kotak, atau klik untuk memilihnya.",
-      "Seret halaman ke urutan baru. Gunakan tombol pada halaman untuk menghapus atau memutarnya.",
+      "Seret halaman ke urutan baru. Di ponsel atau tablet, tekan dan tahan halaman, lalu seret. Gunakan tombol pada halaman untuk menghapus atau memutarnya.",
       "Klik Simpan PDF baru. File langsung terunduh.",
     ],
     faq: [

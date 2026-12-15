@@ -3,7 +3,7 @@
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   closestCenter,
   useSensor,
@@ -47,8 +47,11 @@ export function PageGrid({
   onToggle,
   disabled,
 }: Props) {
+  // Mouse and touch have their own sensors. A pointer sensor would also take touch input and start a
+  // drag on the first move, so a swipe that starts on a page could not scroll the page list. On a
+  // touch screen a drag starts only after a short hold; a quicker move scrolls.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
@@ -132,7 +135,9 @@ function Tile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "group relative rounded-xl border bg-card p-1.5 transition-shadow",
-        sortable && "cursor-grab touch-none active:cursor-grabbing",
+        // touch-manipulation keeps the swipe scroll; no long-press text selection or image menu (iOS)
+        // during the hold that starts a drag.
+        sortable && "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing",
         isDragging && "z-10 shadow-xl ring-2 ring-primary/50",
         selectable && selected && "ring-2 ring-primary",
         selectable && "cursor-pointer",
@@ -200,7 +205,9 @@ function IconBtn({
       type="button"
       aria-label={label}
       title={label}
-      onPointerDown={(e) => e.stopPropagation()}
+      // Keep a press on a page button from starting a drag of the page.
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
         onClick();

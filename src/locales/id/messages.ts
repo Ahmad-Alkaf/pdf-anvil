@@ -255,7 +255,7 @@ export const messages: Messages = {
   },
   organize: {
     hint: "Seret halaman untuk mengubah urutan. Arahkan kursor ke halaman untuk memutar atau menghapusnya.",
-    hintTouch: "Seret halaman untuk mengubah urutan. Ketuk tombol pada halaman untuk memutar atau menghapusnya.",
+    hintTouch: "Tekan dan tahan halaman, lalu seret untuk mengubah urutan. Ketuk tombol pada halaman untuk memutar atau menghapusnya.",
     willRemove: { one: "{n} halaman akan dihapus.", other: "{n} halaman akan dihapus." },
     moveHint: "Pindahkan, putar, atau hapus halaman untuk melanjutkan.",
     output: "{n} halaman di hasil akhir",

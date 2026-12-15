@@ -374,7 +374,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salvar PDF organizado",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
-      "Arraste as páginas para uma nova ordem. Use os botões de uma página para excluir ou girar.",
+      "Arraste as páginas para uma nova ordem. No celular ou tablet, toque e segure uma página, depois arraste. Use os botões de uma página para excluir ou girar.",
       "Clique em Salvar PDF organizado. O arquivo é baixado na hora.",
     ],
     faq: [

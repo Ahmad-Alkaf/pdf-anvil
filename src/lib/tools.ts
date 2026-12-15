@@ -450,7 +450,7 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save organized PDF",
     steps: [
       "Drop a PDF into the box, or click to choose it.",
-      "Drag pages into a new order. Use the buttons on a page to delete or rotate it.",
+      "Drag pages into a new order. On a phone or tablet, press and hold a page, then drag it. Use the buttons on a page to delete or rotate it.",
       "Click Save organized PDF. The file downloads at once.",
     ],
     faq: [

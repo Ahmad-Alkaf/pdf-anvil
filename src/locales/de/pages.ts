@@ -400,7 +400,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Sortierte PDF speichern",
     steps: [
       "Legen Sie eine PDF-Datei im Feld ab, oder klicken Sie, um sie auszuwählen.",
-      "Ziehen Sie die Seiten in eine neue Reihenfolge. Mit den Schaltflächen einer Seite können Sie sie löschen oder drehen.",
+      "Ziehen Sie die Seiten in eine neue Reihenfolge. Auf dem Handy oder Tablet halten Sie eine Seite gedrückt und ziehen sie dann. Mit den Schaltflächen einer Seite können Sie sie löschen oder drehen.",
       "Klicken Sie auf Sortierte PDF speichern. Die Datei wird sofort heruntergeladen.",
     ],
     faq: [
