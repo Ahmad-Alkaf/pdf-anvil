@@ -312,7 +312,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salva PDF ruotato",
     steps: [
       "Trascina un PDF nel riquadro, oppure fai clic per sceglierlo.",
-      "Ruota tutte le pagine con i pulsanti in alto, oppure passa il mouse su una pagina e ruota solo quella.",
+      "Ruota tutte le pagine con i pulsanti in alto, oppure usa i pulsanti di una pagina per ruotare solo quella.",
       "Fai clic su Salva PDF ruotato. Il file viene scaricato subito.",
     ],
     faq: [
@@ -322,7 +322,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Posso ruotare una sola pagina?",
-        a: "Sì. Passa il mouse sulla miniatura di una pagina e usa i suoi pulsanti di rotazione. Ogni pagina può avere la sua rotazione. I pulsanti in alto ruotano tutte le pagine insieme.",
+        a: "Sì. La miniatura di ogni pagina ha i suoi pulsanti di rotazione. Compaiono quando passi il mouse sulla pagina e sono sempre visibili su un telefono o un tablet. Ogni pagina può avere la sua rotazione. I pulsanti in alto ruotano tutte le pagine insieme.",
       },
       {
         q: "Ruotare riduce la qualità?",
@@ -353,13 +353,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salva PDF riordinato",
     steps: [
       "Trascina un PDF nel riquadro, oppure fai clic per sceglierlo.",
-      "Trascina le pagine in un nuovo ordine. Passa il mouse su una pagina per eliminarla o ruotarla.",
+      "Trascina le pagine in un nuovo ordine. Usa i pulsanti di una pagina per eliminarla o ruotarla.",
       "Fai clic su Salva PDF riordinato. Il file viene scaricato subito.",
     ],
     faq: [
       {
         q: "Come elimino le pagine da un PDF?",
-        a: "Passa il mouse sulla pagina e fai clic sull'icona del cestino. La pagina viene tolta dal risultato. Le pagine eliminate non sono nel file salvato, quindi il file diventa più piccolo.",
+        a: "Fai clic o tocca l'icona del cestino della pagina. Compare quando passi il mouse sulla pagina ed è sempre visibile su un telefono o un tablet. La pagina viene tolta dal risultato. Le pagine eliminate non sono nel file salvato, quindi il file diventa più piccolo.",
       },
       {
         q: "Posso riordinare le pagine dal telefono?",

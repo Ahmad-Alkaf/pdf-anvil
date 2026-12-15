@@ -242,7 +242,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Simpan PDF",
     steps: [
       "Seret PDF ke kotak, atau klik untuk memilihnya.",
-      "Putar semua halaman dengan tombol di atas, atau arahkan kursor ke satu halaman dan putar halaman itu saja.",
+      "Putar semua halaman dengan tombol di atas, atau gunakan tombol pada satu halaman untuk memutar halaman itu saja.",
       "Klik Simpan PDF. File langsung terunduh.",
     ],
     faq: [
@@ -252,7 +252,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Bisakah saya memutar satu halaman saja?",
-        a: "Bisa. Arahkan kursor ke thumbnail halaman dan gunakan tombol putarnya. Setiap halaman bisa punya rotasi sendiri. Tombol di atas memutar semua halaman sekaligus.",
+        a: "Bisa. Setiap thumbnail halaman punya tombol putar sendiri. Tombol itu muncul saat kursor diarahkan ke halaman, dan selalu terlihat di ponsel atau tablet. Setiap halaman bisa punya rotasi sendiri. Tombol di atas memutar semua halaman sekaligus.",
       },
       {
         q: "Apakah memutar halaman menurunkan kualitas?",
@@ -284,13 +284,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Simpan PDF baru",
     steps: [
       "Seret PDF ke kotak, atau klik untuk memilihnya.",
-      "Seret halaman ke urutan baru. Arahkan kursor ke halaman untuk menghapus atau memutarnya.",
+      "Seret halaman ke urutan baru. Gunakan tombol pada halaman untuk menghapus atau memutarnya.",
       "Klik Simpan PDF baru. File langsung terunduh.",
     ],
     faq: [
       {
         q: "Bagaimana cara menghapus halaman dari PDF?",
-        a: "Arahkan kursor ke halaman dan klik ikon tempat sampah. Halaman itu dikeluarkan dari hasil. Halaman yang dihapus tidak ada sama sekali di file yang disimpan, jadi ukuran file menjadi lebih kecil.",
+        a: "Klik atau ketuk ikon tempat sampah pada halaman. Ikon itu muncul saat kursor diarahkan ke halaman, dan selalu terlihat di ponsel atau tablet. Halaman itu dikeluarkan dari hasil. Halaman yang dihapus tidak ada sama sekali di file yang disimpan, jadi ukuran file menjadi lebih kecil.",
       },
       {
         q: "Bisakah saya mengubah urutan halaman di ponsel?",

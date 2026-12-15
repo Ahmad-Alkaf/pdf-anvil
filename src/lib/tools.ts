@@ -406,7 +406,7 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save rotated PDF",
     steps: [
       "Drop a PDF into the box, or click to choose it.",
-      "Rotate all pages with the top buttons, or hover a page and rotate only that one.",
+      "Rotate all pages with the top buttons, or use the buttons on a page to rotate only that one.",
       "Click Save rotated PDF. The file downloads at once.",
     ],
     faq: [
@@ -416,7 +416,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Can I rotate only one page?",
-        a: "Yes. Hover over a page thumbnail and use its rotate buttons. Each page can have its own rotation. The top buttons rotate every page at once.",
+        a: "Yes. Each page thumbnail has its own rotate buttons. They show when you hover over the page, and they are always visible on a phone or tablet. Each page can have its own rotation. The top buttons rotate every page at once.",
       },
       {
         q: "Does rotating reduce quality?",
@@ -450,13 +450,13 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save organized PDF",
     steps: [
       "Drop a PDF into the box, or click to choose it.",
-      "Drag pages into a new order. Hover a page to delete or rotate it.",
+      "Drag pages into a new order. Use the buttons on a page to delete or rotate it.",
       "Click Save organized PDF. The file downloads at once.",
     ],
     faq: [
       {
         q: "How do I delete pages from a PDF?",
-        a: "Hover over the page and click the trash icon. The page is removed from the output. Deleted pages are not in the saved file at all, so the file gets smaller.",
+        a: "Click or tap the trash icon on the page. It shows when you hover over the page, and it is always visible on a phone or tablet. The page is removed from the output. Deleted pages are not in the saved file at all, so the file gets smaller.",
       },
       {
         q: "Can I reorder pages on my phone?",

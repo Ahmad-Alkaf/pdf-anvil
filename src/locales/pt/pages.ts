@@ -332,7 +332,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salvar PDF girado",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
-      "Gire todas as páginas com os botões de cima, ou passe o mouse sobre uma página e gire só essa.",
+      "Gire todas as páginas com os botões de cima, ou use os botões de uma página para girar só essa.",
       "Clique em Salvar PDF girado. O arquivo é baixado na hora.",
     ],
     faq: [
@@ -342,7 +342,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Posso girar só uma página?",
-        a: "Sim. Passe o mouse sobre a miniatura de uma página e use os botões de girar dela. Cada página pode ter a sua própria rotação. Os botões de cima giram todas as páginas de uma vez.",
+        a: "Sim. A miniatura de cada página tem os seus próprios botões de girar. Eles aparecem quando você passa o mouse sobre a página e ficam sempre visíveis no celular ou tablet. Cada página pode ter a sua própria rotação. Os botões de cima giram todas as páginas de uma vez.",
       },
       {
         q: "Girar reduz a qualidade?",
@@ -374,13 +374,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salvar PDF organizado",
     steps: [
       "Solte um PDF na caixa, ou clique para escolher.",
-      "Arraste as páginas para uma nova ordem. Passe o mouse sobre uma página para excluir ou girar.",
+      "Arraste as páginas para uma nova ordem. Use os botões de uma página para excluir ou girar.",
       "Clique em Salvar PDF organizado. O arquivo é baixado na hora.",
     ],
     faq: [
       {
         q: "Como excluo páginas de um PDF?",
-        a: "Passe o mouse sobre a página e clique no ícone de lixeira. A página sai do resultado. As páginas excluídas não ficam no arquivo salvo, então o arquivo fica menor.",
+        a: "Clique ou toque no ícone de lixeira da página. Ele aparece quando você passa o mouse sobre a página e fica sempre visível no celular ou tablet. A página sai do resultado. As páginas excluídas não ficam no arquivo salvo, então o arquivo fica menor.",
       },
       {
         q: "Posso reordenar as páginas no celular?",
