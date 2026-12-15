@@ -3,21 +3,38 @@
 import {
   DndContext,
   KeyboardSensor,
-  MouseSensor,
+  PointerSensor,
   TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type PointerSensorOptions,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { PageThumb } from "./page-thumb";
 import type { PDFDocumentProxy } from "@/lib/pdf/pdfjs";
 import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import { cn } from "@/lib/utils";
+
+/**
+ * PointerSensor for mouse and pen input only. Touch input goes to TouchSensor, which starts a drag
+ * only after a short hold. The plain PointerSensor also takes touch input and starts a drag on the
+ * first move, so a swipe that starts on a page could not scroll the page list.
+ */
+class MouseAndPenSensor extends PointerSensor {
+  static activators = [
+    {
+      eventName: "onPointerDown" as const,
+      handler: (event: ReactPointerEvent, options: PointerSensorOptions) =>
+        event.nativeEvent.pointerType !== "touch" && PointerSensor.activators[0].handler(event, options),
+    },
+  ];
+}
 
 interface Props {
   doc: PDFDocumentProxy;
@@ -47,11 +64,9 @@ export function PageGrid({
   onToggle,
   disabled,
 }: Props) {
-  // Mouse and touch have their own sensors. A pointer sensor would also take touch input and start a
-  // drag on the first move, so a swipe that starts on a page could not scroll the page list. On a
-  // touch screen a drag starts only after a short hold; a quicker move scrolls.
+  // On a touch screen a drag starts only after a short hold; a quicker move scrolls the page.
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseAndPenSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
@@ -135,9 +150,11 @@ function Tile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "group relative rounded-xl border bg-card p-1.5 transition-shadow",
-        // touch-manipulation keeps the swipe scroll; no long-press text selection or image menu (iOS)
-        // during the hold that starts a drag.
-        sortable && "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing",
+        // On phones and tablets a swipe on a page scrolls (touch-manipulation). With a fine primary
+        // pointer (mouse, pen) the browser must not take the gesture, or a pen drag would scroll. No
+        // long-press text selection or image menu (iOS) during the hold that starts a drag.
+        sortable &&
+          "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing pointer-fine:touch-none",
         isDragging && "z-10 shadow-xl ring-2 ring-primary/50",
         selectable && selected && "ring-2 ring-primary",
         selectable && "cursor-pointer",
@@ -206,7 +223,7 @@ function IconBtn({
       aria-label={label}
       title={label}
       // Keep a press on a page button from starting a drag of the page.
-      onMouseDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
