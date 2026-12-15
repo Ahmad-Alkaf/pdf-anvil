@@ -23,8 +23,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * When the primary pointer is coarse (phones, tablets), this PointerSensor takes only mouse input.
- * Touch and stylus input (a stylus also sends touch events there) go to TouchSensor, which starts a
- * drag only after a short hold, so a swipe that starts on a page scrolls the page list. With a fine
+ * Touch input goes to TouchSensor, which starts a drag only after a short hold, so a swipe that
+ * starts on a page scrolls the page list. A stylus on iOS and Android also sends touch events, so it
+ * gets the same hold. A Windows pen sends no touch events, so on a Windows tablet with a coarse
+ * primary pointer a pen does not drag pages (touch and hold, or the keyboard, still do). With a fine
  * primary pointer the tiles keep touch-action: none, and this sensor takes every input, as before.
  */
 class PagePointerSensor extends PointerSensor {
