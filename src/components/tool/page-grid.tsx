@@ -22,16 +22,18 @@ import { format } from "@/locales/format";
 import { cn } from "@/lib/utils";
 
 /**
- * PointerSensor for mouse and pen input only. Touch input goes to TouchSensor, which starts a drag
- * only after a short hold. The plain PointerSensor also takes touch input and starts a drag on the
- * first move, so a swipe that starts on a page could not scroll the page list.
+ * When the primary pointer is coarse (phones, tablets), this PointerSensor takes only mouse input.
+ * Touch and stylus input (a stylus also sends touch events there) go to TouchSensor, which starts a
+ * drag only after a short hold, so a swipe that starts on a page scrolls the page list. With a fine
+ * primary pointer the tiles keep touch-action: none, and this sensor takes every input, as before.
  */
-class MouseAndPenSensor extends PointerSensor {
+class PagePointerSensor extends PointerSensor {
   static activators = [
     {
       eventName: "onPointerDown" as const,
       handler: (event: ReactPointerEvent, options: PointerSensorOptions) =>
-        event.nativeEvent.pointerType !== "touch" && PointerSensor.activators[0].handler(event, options),
+        (event.nativeEvent.pointerType === "mouse" || window.matchMedia("(pointer: fine)").matches) &&
+        PointerSensor.activators[0].handler(event, options),
     },
   ];
 }
@@ -64,9 +66,8 @@ export function PageGrid({
   onToggle,
   disabled,
 }: Props) {
-  // On a touch screen a drag starts only after a short hold; a quicker move scrolls the page.
   const sensors = useSensors(
-    useSensor(MouseAndPenSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(PagePointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
@@ -150,11 +151,12 @@ function Tile({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "group relative rounded-xl border bg-card p-1.5 transition-shadow",
-        // On phones and tablets a swipe on a page scrolls (touch-manipulation). With a fine primary
-        // pointer (mouse, pen) the browser must not take the gesture, or a pen drag would scroll. No
-        // long-press text selection or image menu (iOS) during the hold that starts a drag.
+        // Coarse primary pointer: a vertical swipe on a page scrolls, and a drag starts after a hold
+        // (PagePointerSensor). No horizontal pan, so a quick sideways move cannot start the browser's
+        // swipe-back navigation and lose the file. Fine primary pointer: touch-none, every input drags
+        // at once. No long-press text selection or image menu (iOS) during the hold.
         sortable &&
-          "cursor-grab touch-manipulation select-none [-webkit-touch-callout:none] active:cursor-grabbing pointer-fine:touch-none",
+          "cursor-grab touch-pan-y touch-pinch-zoom select-none [-webkit-touch-callout:none] active:cursor-grabbing pointer-fine:touch-none",
         isDragging && "z-10 shadow-xl ring-2 ring-primary/50",
         selectable && selected && "ring-2 ring-primary",
         selectable && "cursor-pointer",
