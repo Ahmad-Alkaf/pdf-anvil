@@ -83,8 +83,8 @@ describe("whenIdleAfterLoad", () => {
 describe("preloadPdfjs and loadPdfjs", () => {
   const BASE = "/pdfjs/6.3.289/";
   const ALL = [
-    "pdf.min.mjs",
-    "pdf.worker.min.mjs",
+    "legacy/pdf.min.mjs",
+    "legacy/pdf.worker.min.mjs",
     "wasm/jbig2.wasm",
     "wasm/openjpeg.wasm",
     "wasm/qcms_bg.wasm",
@@ -108,9 +108,13 @@ describe("preloadPdfjs and loadPdfjs", () => {
     const { PDFJS_VERSION, PAGE_FILES } = await import("@/lib/pdf/pdfjs");
     const pkg = new URL("../node_modules/pdfjs-dist/", import.meta.url);
     expect(PDFJS_VERSION).toBe(JSON.parse(readFileSync(new URL("package.json", pkg), "utf8")).version);
-    const worker = readFileSync(new URL("build/pdf.worker.min.mjs", pkg), "utf8");
+    const worker = readFileSync(new URL("legacy/build/pdf.worker.min.mjs", pkg), "utf8");
     const copy = readFileSync(new URL("../scripts/copy-pdf-assets.mjs", import.meta.url), "utf8");
-    for (const file of ["build/pdf.min.mjs", "build/pdf.worker.min.mjs"]) expect(copy).toContain(file);
+    // The legacy build (src/lib/pdf/pdfjs.ts, CORE_FILES), under the paths that pdfjs.ts loads.
+    for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs"]) {
+      expect(copy).toContain(`["legacy/build/${file}", "legacy/${file}"]`);
+    }
+    expect(copy).not.toMatch(/\["build\//);
     for (const file of PAGE_FILES) {
       const [folder, name] = file.split("/");
       expect(copy).toContain(`["${folder}", "${folder}"]`);
@@ -128,28 +132,28 @@ describe("preloadPdfjs and loadPdfjs", () => {
   });
 
   it("fetches a failed file again on the next call", async () => {
-    const fail = new Map([[BASE + "pdf.worker.min.mjs", 0]]);
+    const fail = new Map([[BASE + "legacy/pdf.worker.min.mjs", 0]]);
     const fetch = stubFetch(fail);
     const { preloadPdfjs } = await import("@/lib/pdf/pdfjs");
 
     await expect(preloadPdfjs()).rejects.toThrow("Failed to fetch");
     fail.clear();
     await preloadPdfjs();
-    const workerCalls = fetch.mock.calls.filter(([url]) => url === BASE + "pdf.worker.min.mjs");
+    const workerCalls = fetch.mock.calls.filter(([url]) => url === BASE + "legacy/pdf.worker.min.mjs");
     expect(workerCalls).toHaveLength(2);
   });
 
   it("replaces a stored error response one time, then gives a network error", async () => {
-    const fetch = stubFetch(new Map([[BASE + "pdf.min.mjs", 404]]));
+    const fetch = stubFetch(new Map([[BASE + "legacy/pdf.min.mjs", 404]]));
     const { preloadPdfjs } = await import("@/lib/pdf/pdfjs");
     await expect(preloadPdfjs()).rejects.toMatchObject({ code: "network" });
-    const calls = fetch.mock.calls.filter(([url]) => url === BASE + "pdf.min.mjs");
+    const calls = fetch.mock.calls.filter(([url]) => url === BASE + "legacy/pdf.min.mjs");
     expect(calls.map(([, init]) => init?.cache)).toEqual([undefined, "reload"]);
   });
 
   it("loadPdfjs does not import the module before the module and the worker are in the cache", async () => {
     vi.stubGlobal("window", { location: { href: "https://pdf-anvil.com/merge-pdf" } });
-    const fail = new Map([[BASE + "pdf.worker.min.mjs", 0]]);
+    const fail = new Map([[BASE + "legacy/pdf.worker.min.mjs", 0]]);
     const fetch = stubFetch(fail);
     const { loadPdfjs } = await import("@/lib/pdf/pdfjs");
 
@@ -159,7 +163,7 @@ describe("preloadPdfjs and loadPdfjs", () => {
     // with its own error: that shows that the import comes only after the fetch.)
     fail.clear();
     await expect(loadPdfjs()).rejects.not.toThrow("Failed to fetch");
-    expect(fetch.mock.calls.filter(([url]) => url === BASE + "pdf.worker.min.mjs")).toHaveLength(2);
+    expect(fetch.mock.calls.filter(([url]) => url === BASE + "legacy/pdf.worker.min.mjs")).toHaveLength(2);
   });
 });
 

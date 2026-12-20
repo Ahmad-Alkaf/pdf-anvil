@@ -1,5 +1,6 @@
 // Copies runtime assets that are loaded lazily by URL, not bundled:
-//   - pdf.js module, its worker, and the cmaps, standard fonts, wasm, icc
+//   - pdf.js module and its worker (the legacy build: see CORE_FILES in
+//     src/lib/pdf/pdfjs.ts), and the cmaps, standard fonts, wasm, icc
 //     profiles that the worker loads -> public/pdfjs/<version>/
 //     (used by src/lib/pdf/pdfjs.ts)
 //   - qpdf compiled to WebAssembly (glue + wasm from the pdfstudio package)
@@ -39,8 +40,8 @@ function copyPackageAssets(pkgName, outName, entries) {
 }
 
 copyPackageAssets("pdfjs-dist", "pdfjs", [
-  ["build/pdf.min.mjs", "pdf.min.mjs"],
-  ["build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
+  ["legacy/build/pdf.min.mjs", "legacy/pdf.min.mjs"],
+  ["legacy/build/pdf.worker.min.mjs", "legacy/pdf.worker.min.mjs"],
   ["cmaps", "cmaps"],
   ["standard_fonts", "standard_fonts"],
   ["wasm", "wasm"],
