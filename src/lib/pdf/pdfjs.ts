@@ -1,6 +1,6 @@
 // The only file that knows where pdf.js runtime assets live.
 // scripts/copy-pdf-assets.mjs writes them to public/pdfjs/<version>/: the
-// prebuilt module (pdf.min.mjs), its worker, and the files the worker loads.
+// prebuilt module (legacy/pdf.min.mjs), its worker, and the files the worker loads.
 // The module is not bundled: it is a static file at a known URL, so
 // preloadPdfjs() can put it in the browser cache without running it.
 // Client-only: pdf.js touches DOM globals at module scope, so it is loaded
@@ -15,8 +15,20 @@ type Pdfjs = typeof import("pdfjs-dist");
 export const PDFJS_VERSION = "6.3.289";
 const BASE = `/pdfjs/${PDFJS_VERSION}/`;
 
-/** The module and its worker: needed for each file. */
-const CORE_FILES = ["pdf.min.mjs", "pdf.worker.min.mjs"];
+/**
+ * The module and its worker: needed for each file. They are the legacy build
+ * of pdfjs-dist, which is the same code with polyfills. The modern build calls
+ * built-ins that only the newest browsers have (for example
+ * Uint8Array.prototype.toHex: Chrome 140, Safari 18.2;
+ * Map.prototype.getOrInsertComputed: Chrome 145, Safari 26.2;
+ * Math.sumPrecise: Chrome 147), so in an older browser that Next.js supports
+ * it cannot open a file, draws blank pages, or loses the embedded fonts.
+ * The folder name is part of the URL: browsers keep each file under
+ * /pdfjs/<version>/ for one year, so other content needs another path.
+ */
+const MODULE_FILE = "legacy/pdf.min.mjs";
+const WORKER_FILE = "legacy/pdf.worker.min.mjs";
+const CORE_FILES = [MODULE_FILE, WORKER_FILE];
 
 /**
  * Files that the worker loads by name only when a page needs them:
@@ -51,11 +63,11 @@ const tasks = new WeakMap<PDFDocumentProxy, PDFDocumentLoadingTask>();
 export function loadPdfjs(): Promise<Pdfjs> {
   pdfjsPromise ??= Promise.all(CORE_FILES.map((file) => preloadFile(BASE + file)))
     .then(() => {
-      const url = new URL(`${BASE}pdf.min.mjs`, window.location.href).href;
+      const url = new URL(BASE + MODULE_FILE, window.location.href).href;
       return import(/* webpackIgnore: true */ /* @vite-ignore */ url) as Promise<Pdfjs>;
     })
     .then((pdfjs) => {
-      pdfjs.GlobalWorkerOptions.workerSrc = `${BASE}pdf.worker.min.mjs`;
+      pdfjs.GlobalWorkerOptions.workerSrc = BASE + WORKER_FILE;
       return pdfjs;
     })
     .catch((err: unknown) => {
