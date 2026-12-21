@@ -17,9 +17,9 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# The current stable line of nginx (an even minor version). Docker Hub rebuilds this tag with the
-# nginx and Alpine fixes only while it is the current stable line. When the next stable line comes
-# out, Dependabot (.github/dependabot.yml) proposes the change to it.
+# The current stable line of nginx (an even minor version). Docker Hub rebuilds this tag for new nginx
+# releases and new Alpine base images only while it is the current stable line. After the next stable
+# line comes out, Dependabot (.github/dependabot.yml) proposes the change to it.
 FROM nginx:1.30-alpine
 # Add the Alpine package fixes that came out after Docker Hub built the base image. The nginx
 # packages do not change: the base image pins their versions in /etc/apk/world.
