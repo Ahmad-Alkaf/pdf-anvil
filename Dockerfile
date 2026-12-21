@@ -21,6 +21,9 @@ RUN npm run build
 # nginx and Alpine fixes only while it is the current stable line. When the next stable line comes
 # out, Dependabot (.github/dependabot.yml) proposes the change to it.
 FROM nginx:1.30-alpine
+# Add the Alpine package fixes that came out after Docker Hub built the base image. The nginx
+# packages do not change: the base image pins their versions in /etc/apk/world.
+RUN apk upgrade --no-cache
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # Remove the default pages of the base image (index.html, 50x.html).
 RUN rm -rf /usr/share/nginx/html/*
