@@ -17,7 +17,10 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM nginx:1.28-alpine
+# The current stable line of nginx (an even minor version). Docker Hub rebuilds this tag with the
+# nginx and Alpine fixes only while it is the current stable line. When the next stable line comes
+# out, Dependabot (.github/dependabot.yml) proposes the change to it.
+FROM nginx:1.30-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # Remove the default pages of the base image (index.html, 50x.html).
 RUN rm -rf /usr/share/nginx/html/*
