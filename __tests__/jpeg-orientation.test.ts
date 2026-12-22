@@ -35,6 +35,21 @@ describe("jpegOrientation", () => {
     for (let length = 0; length < 200; length++) expect([1, 6]).toContain(jpegOrientation(photo.slice(0, length)));
   });
 
+  it("ignores a tag that is not correct, as a browser does", async () => {
+    const photo = await phonePhoto(6);
+    const tiff = Buffer.from(photo).indexOf("Exif\0\0") + 6;
+    const little = photo[tiff] === 0x49;
+    const entry = Buffer.from(photo).indexOf(Buffer.from(little ? [0x12, 1, 3, 0] : [1, 0x12, 0, 3]), tiff);
+    const low = little ? 0 : 1; // the low byte of a number of 2 bytes
+    const cases = { order: [tiff, 0x58], magic: [tiff + 2 + low, 7], type: [entry + 2 + low, 4], count: [entry + 4 + (little ? 0 : 3), 2] };
+    for (const [at, value] of Object.values(cases)) {
+      const wrong = photo.slice();
+      wrong[at] = value;
+      expect(jpegOrientation(wrong)).toBe(1);
+      expect(withoutOrientation(wrong)).toBe(wrong);
+    }
+  });
+
   it("reads a view into a larger buffer", async () => {
     const photo = await phonePhoto(8);
     const larger = new Uint8Array(photo.length + 7);

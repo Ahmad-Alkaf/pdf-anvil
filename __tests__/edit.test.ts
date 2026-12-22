@@ -194,6 +194,16 @@ describe("rotated pages", () => {
     expect(pageSize(page)).toEqual({ width: 300, height: 400 });
   });
 
+  it("accepts page boxes that start at another corner", async () => {
+    const doc = await openPdf(await makePdf([[612, 792]]));
+    const page = doc.getPage(0);
+    page.node.set(PDFName.of("MediaBox"), doc.context.obj([0, 792, 612, 0]));
+    page.node.set(PDFName.of("CropBox"), doc.context.obj([300, 400, 50, 60]));
+    expect(pageSize(page)).toEqual({ width: 250, height: 340 });
+    const edits: EditOp[] = [{ type: "rect", page: 0, x: 10, y: 20, width: 5, height: 5, fill: "#ffffff" }];
+    expect(contentOf(await openPdf(await applyEdits(await doc.save(), edits)), 0)).toContain("1 0 0 1 60 80 cm");
+  });
+
   it("places a rect at the visual bottom-left of a /Rotate 90 page and rotates it", async () => {
     const input = await makePdf([[300, 400]], 90);
     const out = await openPdf(await applyEdits(input, [{ type: "rect", page: 0, x: 0, y: 0, width: 50, height: 10, fill: "#000000" }]));

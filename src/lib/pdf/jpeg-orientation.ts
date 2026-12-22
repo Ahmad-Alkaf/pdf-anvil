@@ -31,14 +31,19 @@ function findOrientation(bytes: Uint8Array): { at: number; littleEndian: boolean
     const end = at + 2 + view.getUint16(at + 2);
     const tiff = start + EXIF.length;
     if (bytes[at + 1] === 0xe1 && end <= bytes.length && tiff + 8 <= end && EXIF.every((b, i) => bytes[start + i] === b)) {
-      const littleEndian = view.getUint16(tiff) === 0x4949;
+      const byteOrder = view.getUint16(tiff);
+      const littleEndian = byteOrder === 0x4949;
+      // Browsers obey only a correct tag.
+      if ((!littleEndian && byteOrder !== 0x4d4d) || view.getUint16(tiff + 2, littleEndian) !== 42) return null;
       const ifd = tiff + view.getUint32(tiff + 4, littleEndian);
       if (ifd + 2 > end) return null;
       const count = view.getUint16(ifd, littleEndian);
       for (let i = 0; i < count; i++) {
         const entry = ifd + 2 + i * 12;
         if (entry + 12 > end) return null;
-        if (view.getUint16(entry, littleEndian) === ORIENTATION_TAG) return { at: entry + 8, littleEndian };
+        if (view.getUint16(entry, littleEndian) !== ORIENTATION_TAG) continue;
+        const isShort = view.getUint16(entry + 2, littleEndian) === 3 && view.getUint32(entry + 4, littleEndian) === 1;
+        return isShort ? { at: entry + 8, littleEndian } : null;
       }
       return null;
     }

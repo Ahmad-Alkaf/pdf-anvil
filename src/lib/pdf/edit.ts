@@ -121,10 +121,22 @@ export interface VisualFrame {
   oy: number;
 }
 
+interface Rectangle {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The same box from its bottom-left corner: a file can name any two opposite corners. */
+function upright({ x, y, width, height }: Rectangle): Rectangle {
+  return { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) };
+}
+
 /** The part of the page that a viewer shows: the crop box, cut at the media box. */
-function visibleBox(page: PDFPage) {
-  const media = page.getMediaBox();
-  const crop = page.getCropBox();
+function visibleBox(page: PDFPage): Rectangle {
+  const media = upright(page.getMediaBox());
+  const crop = upright(page.getCropBox());
   const x = Math.max(media.x, crop.x);
   const y = Math.max(media.y, crop.y);
   const width = Math.min(media.x + media.width, crop.x + crop.width) - x;
