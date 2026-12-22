@@ -11,7 +11,9 @@ import {
   PDFString,
   StandardFonts,
 } from "pdf-lib";
-import { describe, expect, it } from "vitest";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { describe, expect, it, vi } from "vitest";
+import { addCopiedPages, readPageSource } from "@/lib/pdf/copy-pages";
 import { mergePdfs } from "@/lib/pdf/merge";
 import { organizePdf } from "@/lib/pdf/organize";
 import { splitPdf } from "@/lib/pdf/split";
@@ -33,10 +35,19 @@ function allText(doc: PDFDocument): string {
   return doc.context
     .enumerateIndirectObjects()
     .map(([, object]) => {
-      const data = object instanceof PDFRawStream ? Buffer.from(decodePDFRawStream(object).decode()).toString("latin1") : "";
+      let data = "";
+      try {
+        if (object instanceof PDFRawStream) data = Buffer.from(decodePDFRawStream(object).decode()).toString("latin1");
+      } catch {
+        // a stream with a filter that pdf-lib does not know
+      }
       return hex(object.toString()) + hex(data);
     })
     .join("\n");
+}
+
+function refCount(doc: PDFDocument): number {
+  return doc.catalog.getAcroForm()?.dict.lookup(name("Fields"), PDFArray).size() ?? 0;
 }
 
 function pageObjects(doc: PDFDocument): number {
@@ -126,6 +137,45 @@ describe("links in copied pages", () => {
     const input = await doc.save();
     expect(linkTargets(await openPdf(await mergePdfs([input])), 0)).toEqual([2, 1, -1]);
     expect(pageObjects(await openPdf((await splitPdf(input, { mode: "each" }))[0].bytes))).toBe(1);
+  });
+
+  it("lead to a page, not to the structure of the source document", async () => {
+    const doc = await markedDoc(2);
+    const { context } = doc;
+    const root = context.nextRef();
+    const element = (page: number, text: string) =>
+      context.register(context.obj({ Type: "StructElem", S: "P", P: root, Pg: doc.getPage(page).ref, ActualText: PDFString.of(text) }));
+    const elements = [element(0, "TAG-1"), element(1, "TAG-2")];
+    context.assign(root, context.obj({ Type: "StructTreeRoot", K: elements }));
+    doc.catalog.set(name("StructTreeRoot"), root);
+    addLink(doc, 0, { Dest: [elements[0], "Fit"] });
+    addLink(doc, 0, { A: { S: "GoTo", D: [elements[1], "Fit"] } });
+    const input = await doc.save();
+    expect(linkTargets(await openPdf(await mergePdfs([input])), 0)).toEqual([0, 1]);
+    const one = await openPdf(await organizePdf(input, { order: [0] }));
+    expect(linkTargets(one, 0)).toEqual([0, -1]);
+    expect(allText(one)).not.toMatch(/TAG-|MARKER-2/);
+  });
+
+  it.each(["no type", "Template"])("do not bring back a deleted page object with %s", async (type) => {
+    const doc = await markedDoc(2);
+    if (type === "Template") doc.getPage(1).node.set(name("Type"), name(type));
+    else doc.getPage(1).node.delete(name("Type"));
+    addLink(doc, 0, { Dest: [doc.getPage(1).ref, "Fit"] });
+    const out = await openPdf(await organizePdf(await doc.save(), { order: [0] }));
+    expect(allText(out)).not.toContain("MARKER-2");
+  });
+
+  it("do not bring an article of the source document", async () => {
+    const doc = await markedDoc(2);
+    const { context } = doc;
+    const [thread, bead1, bead2] = [context.nextRef(), context.nextRef(), context.nextRef()];
+    context.assign(thread, context.obj({ F: bead1, I: { Title: PDFString.of("ARTICLE") } }));
+    context.assign(bead1, context.obj({ T: thread, N: bead2, V: bead2, P: doc.getPage(0).ref, R: [0, 0, 1, 1] }));
+    context.assign(bead2, context.obj({ T: thread, N: bead1, V: bead1, P: doc.getPage(1).ref, R: [0, 0, 1, 1] }));
+    doc.getPage(0).node.set(name("B"), context.obj([bead1]));
+    doc.getPage(1).node.set(name("B"), context.obj([bead2]));
+    expect(allText(await openPdf(await organizePdf(await doc.save(), { order: [0] })))).not.toContain("ARTICLE");
   });
 
   it("does not overflow the stack when each of many pages links to the next one", async () => {
@@ -224,8 +274,247 @@ describe("form fields in copied pages", () => {
     expect(allText(out)).not.toContain("SIGNED");
   });
 
+  it("drop a signature that is in the widget of the field", async () => {
+    const doc = await markedDoc(1);
+    const field = doc.context.nextRef();
+    const widget = doc.context.register(
+      doc.context.obj({ Subtype: "Widget", Parent: field, Rect: [0, 0, 9, 9], V: { Contents: PDFString.of("SIGNED") } }),
+    );
+    doc.context.assign(field, doc.context.obj({ FT: "Sig", T: PDFString.of("sign"), Kids: [widget] }));
+    doc.getPage(0).node.addAnnot(widget);
+    doc.catalog.getOrCreateAcroForm().addField(field);
+    expect(allText(await openPdf(await mergePdfs([await doc.save()])))).not.toContain("SIGNED");
+  });
+
+  /** Radio group or check boxes "yes", "no", "maybe" on pages 1 to 3. The names of the states are 0, 1, 2. */
+  const optionDoc = async (kind: "radio" | "check", selected: number) => {
+    const doc = await markedDoc(3);
+    const { context } = doc;
+    const field = context.nextRef();
+    const look = context.register(context.stream("", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9] }));
+    const kids = [0, 1, 2].map((i) => {
+      const states = { [i]: look, Off: look };
+      const state = i === selected ? String(i) : "Off";
+      const widget = context.register(
+        context.obj({ Type: "Annot", Subtype: "Widget", Parent: field, Rect: [0, 0, 9, 9], AS: state, AP: { N: states } }),
+      );
+      doc.getPage(i).node.addAnnot(widget);
+      return widget;
+    });
+    const Opt = ["yes", "no", "maybe"].map((s) => PDFString.of(s));
+    const Ff = kind === "radio" ? 1 << 15 : 0;
+    const value = name(String(selected));
+    context.assign(field, context.obj({ FT: "Btn", Ff, T: PDFString.of("pick"), Kids: kids, Opt, V: value, DV: value }));
+    doc.catalog.getOrCreateAcroForm().addField(field);
+    return doc.save();
+  };
+  /** The value of the field, and the value of each button that a viewer shows as selected. */
+  const shown = async (pdf: Uint8Array) => {
+    const task = getDocument({ data: pdf.slice(), verbosity: 0 });
+    const doc = await task.promise;
+    const selected: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      for (const a of await (await doc.getPage(i)).getAnnotations()) {
+        const value = a.radioButton ? a.buttonValue : a.exportValue;
+        if (a.fieldValue === value || a.defaultFieldValue === value) selected.push(value);
+      }
+    }
+    await task.destroy();
+    return selected;
+  };
+
+  it.each(["radio", "check"] as const)("show no other %s button as selected when the selected one is deleted", async (kind) => {
+    expect(await shown(await optionDoc(kind, 0))).toEqual(["yes"]);
+    expect(await shown(await organizePdf(await optionDoc(kind, 0), { order: [1, 2] }))).toEqual([]);
+    expect(await shown(await organizePdf(await optionDoc(kind, 2), { order: [0, 1] }))).toEqual([]);
+    expect(await shown(await organizePdf(await optionDoc(kind, 1), { order: [0, 2] }))).toEqual([]);
+  });
+
+  it.each(["radio", "check"] as const)("keep the selected %s button when another one is deleted", async (kind) => {
+    expect(await shown(await organizePdf(await optionDoc(kind, 1), { order: [1, 2] }))).toEqual(["no"]);
+    expect(await shown(await organizePdf(await optionDoc(kind, 2), { order: [2, 1] }))).toEqual(["maybe"]);
+    const parts = await splitPdf(await optionDoc(kind, 1), { mode: "each" });
+    expect(await Promise.all(parts.map((part) => shown(part.bytes)))).toEqual([[], ["no"], []]);
+  });
+
+  it("stay when the widget has an empty list of kids", async () => {
+    const doc = await markedDoc(1);
+    const field = doc.context.register(
+      doc.context.obj({ Subtype: "Widget", FT: "Tx", T: PDFString.of("x"), V: PDFString.of("Amina"), Rect: [0, 0, 9, 9], Kids: [] }),
+    );
+    doc.getPage(0).node.addAnnot(field);
+    doc.catalog.getOrCreateAcroForm().addField(field);
+    const out = await openPdf(await mergePdfs([await doc.save()]));
+    expect(out.getPage(0).node.Annots()!.lookup(0)).toBeInstanceOf(PDFDict);
+    expect(allText(out)).toContain("Amina");
+  });
+
+  it("stay with a widget that is written in the page itself", async () => {
+    const doc = await markedDoc(1);
+    const field = doc.context.register(doc.context.obj({ FT: "Tx", T: PDFString.of("x"), V: PDFString.of("Amina") }));
+    doc.getPage(0).node.set(name("Annots"), doc.context.obj([{ Subtype: "Widget", Rect: [0, 0, 9, 9], Parent: field }]));
+    doc.catalog.getOrCreateAcroForm().addField(field);
+    const out = await openPdf(await mergePdfs([await doc.save()]));
+    const widget = out.getPage(0).node.Annots()!.lookup(0, PDFDict);
+    expect(widget.lookup(name("Parent"), PDFDict).lookup(name("V"), PDFString).asString()).toBe("Amina");
+    expect(refCount(out)).toBe(1);
+  });
+
+  it("leave the file with their page when they are not separate objects", async () => {
+    const doc = await markedDoc(2);
+    const { context } = doc;
+    const parent = context.nextRef();
+    const last = { Subtype: "Widget", FT: "Tx", T: PDFString.of("last"), V: PDFString.of("SECRET-2"), Rect: [0, 0, 9, 9], Parent: parent };
+    const first = { Subtype: "Widget", FT: "Tx", T: PDFString.of("first"), Rect: [0, 0, 9, 9], Parent: parent };
+    context.assign(parent, context.obj({ T: PDFString.of("person"), Kids: [last] }));
+    doc.getPage(0).node.set(name("Annots"), context.obj([first]));
+    doc.getPage(1).node.set(name("Annots"), context.obj([last]));
+    expect(allText(await openPdf(await organizePdf(await doc.save(), { order: [0] })))).not.toContain("SECRET-2");
+  });
+
+  it("do not come back through an action that hides them", async () => {
+    const doc = await markedDoc(2);
+    const widget = doc.context.obj({ Subtype: "Widget", FT: "Tx", T: PDFString.of("x"), V: PDFString.of("SECRET-2") });
+    addLink(doc, 0, { A: { S: "Hide", T: doc.context.register(widget) } });
+    expect(allText(await openPdf(await organizePdf(await doc.save(), { order: [0] })))).not.toContain("SECRET-2");
+  });
+
+  it("keep one name when it is there two times in one file", async () => {
+    const doc = await markedDoc(2);
+    for (const page of doc.getPages()) {
+      const field = doc.context.register(
+        doc.context.obj({ Subtype: "Widget", FT: "Tx", T: PDFString.of("name"), V: PDFString.of("Amina"), Rect: [0, 0, 9, 9] }),
+      );
+      page.node.addAnnot(field);
+      doc.catalog.getOrCreateAcroForm().addField(field);
+    }
+    const input = await doc.save();
+    const names = (await openPdf(await mergePdfs([input, input]))).getForm().getFields().map((f) => f.getName());
+    expect(names).toEqual(["name", "name", "name_2", "name_2"]);
+  });
+
   it("adds no form to a file that has none", async () => {
     const out = await openPdf(await mergePdfs([await (await markedDoc(2)).save()]));
     expect(out.catalog.has(name("AcroForm"))).toBe(false);
   });
+});
+
+describe("resources of copied pages", () => {
+  /** Pages with the given contents that share one resource dictionary. Each form XObject has its name as its content. */
+  const shared = async (contents: string[], extra: (doc: PDFDocument, form: (text: string, entry?: object) => PDFRef) => object, inherit = false) => {
+    const doc = await PDFDocument.create();
+    const { context } = doc;
+    const form = (text: string, entry: object = {}) =>
+      context.register(context.stream(`% ${text}\n`, { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9], ...entry } as never));
+    const resources = context.register(context.obj(extra(doc, form) as never));
+    for (const content of contents) {
+      const page = doc.addPage([200, 200]);
+      page.node.set(name("Contents"), context.register(context.flateStream(content)));
+      if (inherit) page.node.delete(name("Resources"));
+      else page.node.set(name("Resources"), resources);
+    }
+    if (inherit) doc.catalog.Pages().set(name("Resources"), resources);
+    return doc.save();
+  };
+  const images = (_: PDFDocument, form: (text: string) => PDFRef) => ({
+    XObject: { Im1: form("IMAGE-1"), Im2: form("IMAGE-2"), "Im 3": form("IMAGE-3") },
+  });
+  const imagesIn = (doc: PDFDocument) => [...new Set(allText(doc).match(/IMAGE-\w+/g))].sort();
+  const keep = async (input: Uint8Array, order: number[]) => imagesIn(await openPdf(await organizePdf(input, { order })));
+
+  it.each([false, true])("leave the file with the deleted pages (inherited: %s)", async (inherit) => {
+    const input = await shared(["/Im1 Do", "q /Im2 Do Q", "/Im#203 Do"], images, inherit);
+    expect(await keep(input, [0, 1, 2])).toEqual(["IMAGE-1", "IMAGE-2", "IMAGE-3"]);
+    expect(await keep(input, [2, 0])).toEqual(["IMAGE-1", "IMAGE-3"]);
+    const parts = await splitPdf(input, { mode: "each" });
+    expect(await Promise.all(parts.map(async (part) => imagesIn(await openPdf(part.bytes))))).toEqual([["IMAGE-1"], ["IMAGE-2"], ["IMAGE-3"]]);
+  });
+
+  it("count only when an operator uses them", async () => {
+    const input = await shared(
+      ["% /Im2 Do\n(\\) /Im2 Do (a)) Tj <2F> Tj /F1 12Tf /Im2 gs [(/Im2)] TJ /Im1 Do", "/Im2 Do"],
+      images,
+    );
+    expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+  });
+
+  it("stay when a part of the content without its own resources uses them", async () => {
+    const input = await shared(["/Nested Do /GS1 gs /T3 9 Tf /Pattern cs /P1 scn", "/Im2 Do"], (doc, form) => {
+      const { context } = doc;
+      const content = (text: string, entry: object) => context.register(context.stream(text, entry as never));
+      const nested = { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9] };
+      return {
+        XObject: {
+          Nested: content("/A Do", nested),
+          ...Object.fromEntries("ABCDE".split("").map((c) => [c, form(`IMAGE-${c}`)])),
+          Im2: form("IMAGE-2"),
+        },
+        ExtGState: { GS1: { SMask: { S: "Alpha", G: content("/B Do", nested) } } },
+        Font: { T3: { Type: "Font", Subtype: "Type3", CharProcs: { a: content("9 0 d0 /C Do", {}) } } },
+        Pattern: { P1: content("/D Do", { PatternType: 1, BBox: [0, 0, 9, 9] }) },
+      };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-A", "IMAGE-B", "IMAGE-C", "IMAGE-D"]);
+  });
+
+  it("stay when a part of the content does not have them in its own resources", async () => {
+    const input = await shared(["/Nested Do", "/Im2 Do"], (doc, form) => {
+      const Resources = { XObject: { Im1: form("IMAGE-A") } };
+      const nested = doc.context.stream("/Im1 Do /Im3 Do", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9], Resources } as never);
+      return { XObject: { Nested: doc.context.register(nested), Im1: form("IMAGE-1"), Im2: form("IMAGE-2"), Im3: form("IMAGE-3") } };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-3", "IMAGE-A"]);
+  });
+
+  it("leave the glyphs of a font that has the shared resources too", async () => {
+    const input = await shared(["/T3 9 Tf", "/Im2 Do"], (doc, form) => {
+      const XObject = { Im1: form("IMAGE-1"), Im2: form("IMAGE-2") };
+      const a = doc.context.register(doc.context.stream("9 0 d0 /Im1 Do"));
+      return { XObject, Font: { T3: { Type: "Font", Subtype: "Type3", CharProcs: { a }, Resources: { XObject } } } };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+  });
+
+  it("stay when only an annotation uses them", async () => {
+    const doc = await PDFDocument.load(await shared(["", "/Im2 Do"], images));
+    const look = doc.context.register(doc.context.stream("/Im1 Do", { Subtype: "Form", BBox: [0, 0, 9, 9] } as never));
+    addLink(doc, 0, { AP: { N: look } });
+    expect(await keep(await doc.save(), [0])).toEqual(["IMAGE-1"]);
+  });
+
+  it("leave a form that has the shared resources too", async () => {
+    const input = await shared(["/Nested Do", "/Im2 Do"], (doc, form) => {
+      const all = doc.context.obj({ XObject: { Im1: form("IMAGE-1"), Im2: form("IMAGE-2") } });
+      const nested = doc.context.stream("/Im1 Do", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 9, 9], Resources: all } as never);
+      return { XObject: { Nested: doc.context.register(nested), Im2: form("IMAGE-2") } };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+  });
+
+  it("stay after an inline image, with the color space of that image", async () => {
+    const input = await shared(["BI /W 1 /H 1 /CS /CS0 /IM true ID \x01(\x02 EI Q\n/Im1 Do", "/Im2 Do"], (doc, form) => ({
+      ...images(doc, form),
+      ColorSpace: { CS0: ["Indexed", "DeviceRGB", 0, PDFString.of("IMAGE-CS0")], CS1: ["Indexed", "DeviceRGB", 0, PDFString.of("IMAGE-CS1")] },
+    }));
+    expect(await keep(input, [0])).toEqual(["IMAGE-1", "IMAGE-CS0"]);
+  });
+
+  it("stay when the content is not correct or cannot be read", async () => {
+    expect(await keep(await shared(["/Im1 Do (open /Im1 Do", "/Im2 Do"], images), [0])).toEqual(["IMAGE-1"]);
+    expect(await keep(await shared(["wrong /Im1 Do", "/Im2 Do"], images), [0])).toEqual(["IMAGE-1"]);
+    for (const entry of [{ Filter: "Unknown" }, { DecodeParms: { Predictor: 12 } }]) {
+      const doc = await PDFDocument.load(await shared(["/Im1 Do", "/Im2 Do"], images));
+      const contents = doc.getPage(0).node.lookup(name("Contents")) as PDFRawStream;
+      for (const [key, value] of Object.entries(entry)) contents.dict.set(name(key), doc.context.obj(value));
+      expect(await keep(await doc.save(), [0])).toEqual(["IMAGE-1", "IMAGE-2", "IMAGE-3"]);
+    }
+  });
+});
+
+it("reads the source one time for all parts of a split", async () => {
+  const doc = await markedDoc(3);
+  const source = readPageSource(doc);
+  const lookups = vi.spyOn(doc.getPage(2).node, "lookup");
+  for (const index of [0, 1]) addCopiedPages(await PDFDocument.create(), source, [index]);
+  expect(lookups).not.toHaveBeenCalled();
 });

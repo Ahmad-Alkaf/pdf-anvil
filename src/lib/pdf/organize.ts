@@ -1,5 +1,5 @@
 import { degrees } from "pdf-lib";
-import { addCopiedPages } from "./copy-pages";
+import { addCopiedPages, readPageSource } from "./copy-pages";
 import { createPdf, loadPdf, saveStamped } from "./load";
 import { PdfError } from "./errors";
 import type { RotationDelta } from "./rotate";
@@ -16,7 +16,7 @@ export async function organizePdf(input: Uint8Array, options: OrganizeOptions): 
   if (options.order.length === 0) throw new PdfError("no-pages");
   const src = await loadPdf(input);
   const out = await createPdf();
-  const pages = addCopiedPages(out, src, options.order);
+  const pages = addCopiedPages(out, readPageSource(src), options.order);
   pages.forEach((page, i) => {
     const delta = options.rotations?.[options.order[i]];
     if (delta) {

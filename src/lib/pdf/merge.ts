@@ -1,4 +1,4 @@
-import { addCopiedPages } from "./copy-pages";
+import { addCopiedPages, readPageSource } from "./copy-pages";
 import { createPdf, loadPdf, saveStamped } from "./load";
 import type { Progress } from "./progress";
 
@@ -10,7 +10,7 @@ export async function mergePdfs(inputs: Uint8Array[], onProgress?: Progress): Pr
   for (let i = 0; i < inputs.length; i++) {
     onProgress?.(i, inputs.length, { key: "reading-file", index: i + 1, total: inputs.length });
     const src = await loadPdf(inputs[i]);
-    addCopiedPages(out, src, src.getPageIndices());
+    addCopiedPages(out, readPageSource(src), src.getPageIndices());
   }
   onProgress?.(inputs.length, inputs.length, { key: "saving" });
   return saveStamped(out);
