@@ -290,7 +290,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Bagaimana cara menghapus halaman dari PDF?",
-        a: "Klik atau ketuk ikon tempat sampah pada halaman. Ikon itu muncul saat kursor diarahkan ke halaman, dan selalu terlihat di ponsel atau tablet. Halaman itu dikeluarkan dari hasil. Halaman yang dihapus tidak ada sama sekali di file yang disimpan, jadi ukuran file menjadi lebih kecil.",
+        a: "Klik atau ketuk ikon tempat sampah pada halaman. Ikon itu muncul saat kursor diarahkan ke halaman, dan selalu terlihat di ponsel atau tablet. Halaman itu dikeluarkan dari hasil. Halaman yang dihapus tidak ada di file yang disimpan, jadi ukuran file menjadi lebih kecil.",
       },
       {
         q: "Bisakah saya mengubah urutan halaman di ponsel?",

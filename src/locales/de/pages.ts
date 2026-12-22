@@ -406,7 +406,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Wie lösche ich Seiten aus einer PDF-Datei?",
-        a: "Klicken oder tippen Sie auf das Papierkorb-Symbol der Seite. Es erscheint, wenn Sie mit der Maus über die Seite fahren, und ist auf einem Handy oder Tablet immer sichtbar. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei gar nicht mehr enthalten, die Datei wird also kleiner.",
+        a: "Klicken oder tippen Sie auf das Papierkorb-Symbol der Seite. Es erscheint, wenn Sie mit der Maus über die Seite fahren, und ist auf einem Handy oder Tablet immer sichtbar. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei nicht mehr enthalten, die Datei wird also kleiner.",
       },
       {
         q: "Kann ich Seiten auf dem Handy sortieren?",

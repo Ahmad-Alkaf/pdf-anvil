@@ -456,7 +456,7 @@ export const TOOLS: readonly ToolDef[] = [
     faq: [
       {
         q: "How do I delete pages from a PDF?",
-        a: "Click or tap the trash icon on the page. It shows when you hover over the page, and it is always visible on a phone or tablet. The page is removed from the output. Deleted pages are not in the saved file at all, so the file gets smaller.",
+        a: "Click or tap the trash icon on the page. It shows when you hover over the page, and it is always visible on a phone or tablet. The page is removed from the output. Deleted pages are not in the saved file, so the file gets smaller.",
       },
       {
         q: "Can I reorder pages on my phone?",

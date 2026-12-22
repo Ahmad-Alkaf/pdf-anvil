@@ -345,7 +345,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Làm sao để xóa trang trong file PDF?",
-        a: "Nhấp hoặc chạm vào biểu tượng thùng rác trên trang. Biểu tượng hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Trang đó bị loại khỏi kết quả. Trang đã xóa hoàn toàn không có trong file được lưu, nên file nhỏ đi.",
+        a: "Nhấp hoặc chạm vào biểu tượng thùng rác trên trang. Biểu tượng hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Trang đó bị loại khỏi kết quả. Trang đã xóa không có trong file được lưu, nên file nhỏ đi.",
       },
       {
         q: "Tôi có thể đổi thứ tự trang trên điện thoại không?",

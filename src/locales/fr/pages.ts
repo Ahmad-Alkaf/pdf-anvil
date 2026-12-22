@@ -312,7 +312,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Comment supprimer des pages d'un PDF ?",
-        a: "Cliquez ou appuyez sur l'icône de corbeille de la page. Elle apparaît quand vous survolez la page, et elle reste toujours visible sur un téléphone ou une tablette. La page est retirée du résultat. Les pages supprimées ne sont plus du tout dans le fichier enregistré, qui devient donc plus léger.",
+        a: "Cliquez ou appuyez sur l'icône de corbeille de la page. Elle apparaît quand vous survolez la page, et elle reste toujours visible sur un téléphone ou une tablette. La page est retirée du résultat. Les pages supprimées ne sont plus dans le fichier enregistré, qui devient donc plus léger.",
       },
       {
         q: "Puis-je réordonner les pages sur mon téléphone ?",
