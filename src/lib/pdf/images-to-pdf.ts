@@ -1,6 +1,7 @@
 import { PageSizes, type PDFImage } from "pdf-lib";
 import { createPdf, saveStamped } from "./load";
 import { PdfError } from "./errors";
+import { drawUpright, jpegOrientation, type Orientation } from "./jpeg-orientation";
 import type { Progress } from "./progress";
 
 export type PageSizeOption = "fit" | "a4" | "letter";
@@ -34,7 +35,7 @@ function kind(file: File): "jpg" | "png" | "other" {
 /**
  * Convert images to one PDF. JPG and PNG embed directly. WebP (and anything
  * else the browser can decode) is re-encoded to PNG first.
- * Known v1 limit: EXIF-rotated JPEGs embed unrotated.
+ * A JPG keeps its bytes; its EXIF orientation becomes a transformation on the page.
  */
 export async function imagesToPdf(
   files: File[],
@@ -47,10 +48,14 @@ export async function imagesToPdf(
     const file = files[i];
     onProgress?.(i, files.length, { key: "adding", name: file.name });
     let image: PDFImage;
+    let orientation: Orientation = 1;
     try {
       const k = kind(file);
-      if (k === "jpg") image = await doc.embedJpg(new Uint8Array(await file.arrayBuffer()));
-      else if (k === "png") image = await doc.embedPng(new Uint8Array(await file.arrayBuffer()));
+      if (k === "jpg") {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        image = await doc.embedJpg(bytes);
+        orientation = jpegOrientation(bytes);
+      } else if (k === "png") image = await doc.embedPng(new Uint8Array(await file.arrayBuffer()));
       else image = await doc.embedPng(await decodeToPng(file));
     } catch (err) {
       // Some files lie about their type. Fall back to browser decoding once.
@@ -61,11 +66,13 @@ export async function imagesToPdf(
       }
     }
 
-    const { width: iw, height: ih } = image;
+    const swap = orientation >= 5;
+    const iw = swap ? image.height : image.width;
+    const ih = swap ? image.width : image.height;
 
     if (options.pageSize === "fit") {
       const page = doc.addPage([iw, ih]);
-      page.drawImage(image, { x: 0, y: 0, width: iw, height: ih });
+      drawUpright(page, image, orientation, { x: 0, y: 0, width: iw, height: ih });
       continue;
     }
 
@@ -80,7 +87,7 @@ export async function imagesToPdf(
     const w = iw * scale;
     const h = ih * scale;
     const page = doc.addPage([pw, ph]);
-    page.drawImage(image, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+    drawUpright(page, image, orientation, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
   }
 
   onProgress?.(files.length, files.length, { key: "saving" });

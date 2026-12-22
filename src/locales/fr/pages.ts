@@ -355,8 +355,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "La photo de mon téléphone sort de travers. Pourquoi ?",
-        a: "Certains téléphones enregistrent la rotation dans une balise cachée au lieu de tourner les pixels. Cette version ne lit pas encore cette balise. Ouvrez la photo dans n'importe quel éditeur, enregistrez-la une fois et ajoutez-la de nouveau.",
+        q: "Les photos de mon téléphone sont-elles dans le bon sens dans le PDF ?",
+        a: "Oui. Certains téléphones enregistrent la rotation dans une balise cachée au lieu de tourner les pixels. L'outil lit cette balise, donc la photo a la même orientation dans le PDF que sur votre téléphone.",
       },
       {
         q: "Puis-je mélanger des JPG avec des PNG ou des WebP ?",

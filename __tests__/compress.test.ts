@@ -134,6 +134,10 @@ describe("findCandidateImages", () => {
       true,
     );
     expect(findCandidateImages(doc, { minBytes: 0, minSide: 0 })).toEqual([]);
+    // pdf-lib writes a Decode array into the mask, most other programs do not.
+    // As an RGB JPEG the mask would not be valid.
+    for (const s of imageStreams(doc)) s.dict.delete(PDFName.of("Decode"));
+    expect(findCandidateImages(doc, { minBytes: 0, minSide: 0 })).toEqual([]);
   });
 });
 

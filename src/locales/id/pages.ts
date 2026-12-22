@@ -341,8 +341,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "Foto dari ponsel saya jadi miring. Mengapa?",
-        a: "Sebagian ponsel menyimpan rotasi sebagai tag tersembunyi, bukan memutar pikselnya. Versi ini belum membaca tag itu. Buka foto di aplikasi editor apa pun, simpan sekali, lalu tambahkan lagi.",
+        q: "Apakah foto dari ponsel saya tampil dengan arah yang benar di PDF?",
+        a: "Ya. Sebagian ponsel menyimpan rotasi sebagai tag tersembunyi, bukan memutar pikselnya. Alat ini membaca tag itu, jadi arah foto di PDF sama seperti di ponsel Anda.",
       },
       {
         q: "Bisakah saya mencampur JPG dengan file PNG atau WebP?",

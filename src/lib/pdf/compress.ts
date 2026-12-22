@@ -10,6 +10,7 @@ import {
   PDFRef,
   PDFStream,
 } from "pdf-lib";
+import { withoutOrientation } from "./jpeg-orientation";
 import { loadPdf, saveStamped } from "./load";
 import type { Progress } from "./progress";
 
@@ -130,7 +131,8 @@ function predictorOf(dict: PDFDict): number {
 
 /**
  * Image XObjects that are worth re-encoding: JPEG or raw Flate, Gray or RGB, 8 bits,
- * no transparency, no color key mask, no Decode array, and large enough to matter.
+ * no transparency, no color key mask, no Decode array, not the mask of another image,
+ * and large enough to matter.
  * Pure: reads the document, changes nothing.
  */
 export function findCandidateImages(
@@ -140,9 +142,17 @@ export function findCandidateImages(
   const minBytes = limits.minBytes ?? MIN_IMAGE_BYTES;
   const minSide = limits.minSide ?? MIN_IMAGE_SIDE;
   const found: ImageCandidate[] = [];
+  const objects = doc.context.enumerateIndirectObjects();
 
-  for (const [ref, object] of doc.context.enumerateIndirectObjects()) {
+  // The transparency of an image is a gray image of its own. As an RGB JPEG it is not valid as a mask.
+  const masks = new Set<PDFObject | undefined>();
+  for (const [, object] of objects) {
     if (!(object instanceof PDFRawStream)) continue;
+    masks.add(object.dict.get(name("SMask"))).add(object.dict.get(name("Mask")));
+  }
+
+  for (const [ref, object] of objects) {
+    if (!(object instanceof PDFRawStream) || masks.has(ref)) continue;
     const dict = object.dict;
     if (nameOf(dict, "Subtype") !== "Image") continue;
     if (dict.has(name("SMask")) || dict.has(name("Mask")) || dict.has(name("Decode"))) continue;
@@ -342,7 +352,9 @@ function toRgba(source: Extract<ImageSource, { kind: "raw" }>): Uint8ClampedArra
 
 async function decodeSource(source: ImageSource): Promise<ImageBitmap> {
   if (source.kind === "jpeg") {
-    return createImageBitmap(new Blob([source.data as BlobPart], { type: "image/jpeg" }));
+    // A PDF viewer ignores the EXIF orientation, so the page is laid out for the stored pixels.
+    const data = withoutOrientation(source.data);
+    return createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }));
   }
   const rgba = toRgba(source);
   return createImageBitmap(new ImageData(rgba as ImageData["data"], source.width, source.height));

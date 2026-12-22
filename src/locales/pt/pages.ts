@@ -469,8 +469,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "A foto do meu celular fica deitada. Por quê?",
-        a: "Alguns celulares guardam a rotação como uma etiqueta oculta em vez de girar os pixels. Esta versão ainda não lê essa etiqueta. Abra a foto em qualquer editor, salve uma vez e adicione de novo.",
+        q: "As fotos do meu celular ficam na posição certa no PDF?",
+        a: "Sim. Alguns celulares guardam a rotação como uma etiqueta oculta em vez de girar os pixels. A ferramenta lê essa etiqueta, então a foto fica no PDF com a mesma orientação que tem no celular.",
       },
       {
         q: "Posso misturar JPG com arquivos PNG ou WebP?",

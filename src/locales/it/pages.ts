@@ -402,8 +402,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "La foto del telefono esce girata. Perché?",
-        a: "Alcuni telefoni salvano la rotazione come etichetta nascosta invece di girare i pixel. Questa versione non legge ancora quell'etichetta. Apri la foto in un qualsiasi editor, salvala una volta e aggiungila di nuovo.",
+        q: "Le foto del telefono sono dritte nel PDF?",
+        a: "Sì. Alcuni telefoni salvano la rotazione come etichetta nascosta invece di girare i pixel. Lo strumento legge quell'etichetta, quindi nel PDF la foto ha lo stesso orientamento che ha sul telefono.",
       },
       {
         q: "Posso mescolare JPG con file PNG o WebP?",

@@ -30,6 +30,7 @@ import {
   StandardFonts,
   stroke,
 } from "pdf-lib";
+import { drawUpright, jpegOrientation } from "./jpeg-orientation";
 import { loadPdf, saveStamped } from "./load";
 import { PdfError } from "./errors";
 import type { Progress } from "./progress";
@@ -120,8 +121,19 @@ export interface VisualFrame {
   oy: number;
 }
 
+/** The part of the page that a viewer shows: the crop box, cut at the media box. */
+function visibleBox(page: PDFPage) {
+  const media = page.getMediaBox();
+  const crop = page.getCropBox();
+  const x = Math.max(media.x, crop.x);
+  const y = Math.max(media.y, crop.y);
+  const width = Math.min(media.x + media.width, crop.x + crop.width) - x;
+  const height = Math.min(media.y + media.height, crop.y + crop.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : media;
+}
+
 function frameOf(page: PDFPage): VisualFrame {
-  const box = page.getCropBox();
+  const box = visibleBox(page);
   const rotation = norm360(page.getRotation().angle);
   const swap = rotation === 90 || rotation === 270;
   return {
@@ -247,7 +259,9 @@ function drawRect(page: PDFPage, frame: VisualFrame, op: RectOp) {
 
 function drawImage(page: PDFPage, frame: VisualFrame, op: ImageOp, image: PDFImage) {
   const p = toPageSpace(frame, op.x, op.y);
-  page.drawImage(image, { x: p.x, y: p.y, width: op.width, height: op.height, rotate: degrees(frame.rotation) });
+  // The editor shows the photo upright, with the EXIF orientation of the file.
+  const orientation = op.mime === "image/jpeg" ? jpegOrientation(op.data) : 1;
+  drawUpright(page, image, orientation, { x: p.x, y: p.y, width: op.width, height: op.height, rotate: frame.rotation });
 }
 
 function drawPath(page: PDFPage, frame: VisualFrame, op: PathOp) {
