@@ -131,8 +131,10 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped ghcr.io/ahmad
 With Docker Compose and the `image:` line: `docker compose pull`, then `docker compose up -d`.
 
 A build from the Git URL uses the newest commit of `master`. To update, build again and replace the
-container. `--pull` also gets the newest builds of the nginx 1.28 and Node 22 base images. Add the
-same `--build-arg` options as in the first build.
+container. `--pull` also gets the newest builds of the base images: Node 22 and the nginx stable line
+that the `Dockerfile` names. Add the same `--build-arg` options as in the first build. If the base
+images did not change, Docker can use its build cache for the step that adds the Alpine package fixes;
+to also get the newest of these fixes, add `--no-cache`.
 
 ```
 docker build --pull -t pdf-anvil https://github.com/Ahmad-Alkaf/pdf-anvil.git
