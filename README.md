@@ -118,6 +118,12 @@ services:
 Then run `docker compose up -d --build`. To build your own changes, clone the repository and set
 `context` to the folder of the clone.
 
+### TrueNAS
+
+PDF Anvil is in the community train of the
+[TrueNAS app catalog](https://apps.truenas.com/catalog/pdf-anvil/). In TrueNAS, open Apps > Discover
+Apps, search for "PDF Anvil", and select Install. The default port is 30697.
+
 ### Update
 
 Prebuilt image: get the newest image and replace the container.
