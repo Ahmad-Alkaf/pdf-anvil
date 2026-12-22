@@ -337,6 +337,19 @@ describe("form fields in copied pages", () => {
     expect(await Promise.all(parts.map((part) => shown(part.bytes)))).toEqual([[], ["no"], []]);
   });
 
+  it.each([PDFString.of("no"), name("no")])("keep the selected button when the field has its value, not its state (%s)", async (value) => {
+    const doc = await PDFDocument.load(await optionDoc("radio", 1));
+    const field = doc.catalog.getAcroForm()!.dict.lookup(name("Fields"), PDFArray).lookup(0, PDFDict);
+    field.set(name("V"), value);
+    field.delete(name("DV"));
+    const input = await doc.save();
+    expect(await shown(input)).toEqual(["no"]);
+    expect(await shown(await organizePdf(input, { order: [1, 2] }))).toEqual(["no"]);
+    const without = await organizePdf(input, { order: [0, 2] });
+    expect(await shown(without)).toEqual([]);
+    expect(allText(await openPdf(without))).toMatch(/\/V \/Off/);
+  });
+
   it("stay when the widget has an empty list of kids", async () => {
     const doc = await markedDoc(1);
     const field = doc.context.register(
@@ -509,6 +522,138 @@ describe("resources of copied pages", () => {
       expect(await keep(await doc.save(), [0])).toEqual(["IMAGE-1", "IMAGE-2", "IMAGE-3"]);
     }
   });
+
+  it.each([
+    ["/Im#2e1 Do", "Im#2E1"],
+    ["/Im#2E1 Do", "Im.1"],
+    ["/Im.1 Do", "Im#2E1"],
+    ["/#49m1 Do", "Im1"],
+    ["/Im#c3 Do", "Im#C3"],
+  ])("stay when their name is written in another way: %s", async (content, key) => {
+    const input = await shared([content, "/Im2 Do"], (_, form) => ({ XObject: { [key]: form("IMAGE-1"), Im2: form("IMAGE-2") } }));
+    expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+  });
+
+  it("stay when their name starts in one stream and ends in the next one", async () => {
+    const cases = [["q /Im", "1 Do Q"], ["/I", "m1 Do"], ["/", "Im1 Do"], ["/Im1 D", "o"], ["/Im1", "Do"], ["/Im", "", "1 Do"]];
+    for (const parts of cases) {
+      const doc = await PDFDocument.load(await shared(["", "/Im2 Do"], images));
+      const streams = parts.map((part) => doc.context.register(doc.context.stream(part)));
+      doc.getPage(0).node.set(name("Contents"), doc.context.obj(streams));
+      expect(await keep(await doc.save(), [0]), parts.join("|")).toEqual(["IMAGE-1"]);
+    }
+  });
+
+  it.each(["0 EI 5%aaaaaaaaaaaaaaaaaaaa", "0 EI 5<222222222222222222", "0 EI (5222222222222222222"])(
+    "stay after inline image data that looks like content: %s",
+    async (data) => {
+      const input = await shared([`BI /W 5 /H 5 /BPC 8 /CS /G ID ${data} EI Q /Im1 Do <41> Tj`, "/Im2 Do"], images);
+      expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+    },
+  );
+
+  it("stay when an image, a shading, or another color space names them", async () => {
+    const input = await shared(["/Im1 Do /S1 sh /CI cs", "/Im2 Do"], (doc, form) => {
+      const space = (text: string) => ["Indexed", "DeviceRGB", 0, PDFString.of(`IMAGE-${text}`)];
+      const image = doc.context.stream("0", { Subtype: "Image", Width: 1, Height: 1, BitsPerComponent: 8, ColorSpace: "CA" } as never);
+      return {
+        XObject: { Im1: doc.context.register(image), Im2: form("IMAGE-2") },
+        Shading: { S1: { ShadingType: 2, ColorSpace: "CB" } },
+        ColorSpace: { CA: space("A"), CB: space("B"), CC: space("C"), CD: space("D"), CI: ["Indexed", "CC", 0, PDFString.of("x")] },
+      };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-A", "IMAGE-B", "IMAGE-C"]);
+  });
+
+  it("stay when a font of a graphics state uses them", async () => {
+    const input = await shared(["/G gs", "/Im2 Do"], (doc, form) => {
+      const a = doc.context.register(doc.context.stream("9 0 d0 /Im1 Do"));
+      const font = doc.context.register(doc.context.obj({ Type: "Font", Subtype: "Type3", CharProcs: { a } }));
+      return { ...images(doc, form), ExtGState: { G: { Font: [font, 9] } } };
+    });
+    expect(await keep(input, [0])).toEqual(["IMAGE-1"]);
+  });
+
+  // A program can give a resource any name: also one that has a meaning in another dictionary.
+  it.each(
+    ("V DV Dest D SD S A B P T Parent Kids Opt FT Fields Annots Type Subtype " +
+      "Resources CharProcs SMask Font Contents constructor __proto__").split(" "),
+  )("stay when their name is %s", async (key) => {
+    const doc = await PDFDocument.create();
+    const { context } = doc;
+    const values = {
+      Font: context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "KEEP-Font" }),
+      ExtGState: context.obj({ ca: 0.5, Name: "KEEP-ExtGState" }),
+      Pattern: context.obj({ PatternType: 2, Name: "KEEP-Pattern" }),
+      Shading: context.obj({ ShadingType: 2, Name: "KEEP-Shading" }),
+      Properties: context.obj({ Type: "OCG", Name: "KEEP-Properties" }),
+      ColorSpace: context.obj(["Separation", "KEEP-ColorSpace", "DeviceGray", {}]),
+      XObject: context.register(context.stream("", { Subtype: "Form", BBox: [0, 0, 9, 9], Name: "KEEP-XObject" } as never)),
+    };
+    const all = context.obj({});
+    for (const [kind, value] of Object.entries(values)) {
+      const entries = context.obj({});
+      entries.set(name(key), value);
+      all.set(name(kind), entries);
+    }
+    const content = ["9 Tf", "gs", "scn", "sh", "BDC EMC", "cs", "Do"].map((operator) => `/${key} ${operator}`).join("\n");
+    for (const text of [content, ""]) {
+      const page = doc.addPage([200, 200]);
+      page.node.set(name("Contents"), context.register(context.stream(text)));
+      page.node.set(name("Resources"), all);
+    }
+    const input = await doc.save();
+    for (const output of [await mergePdfs([input]), await organizePdf(input, { order: [0] })]) {
+      const copied = (await openPdf(output)).getPage(0).node.lookup(name("Resources"), PDFDict);
+      for (const kind of Object.keys(values)) {
+        expect(String(copied.lookup(name(kind), PDFDict).lookup(name(key))), kind).toContain(`KEEP-${kind}`);
+      }
+    }
+  });
+
+  /** Forms that draw each other and have one resource dictionary. */
+  const manyForms = (doc: PDFDocument, count: number, more = "") => {
+    const { context } = doc;
+    const forms = Array.from({ length: count }, () => context.nextRef());
+    const all = context.register(context.obj({ XObject: Object.fromEntries(forms.map((ref, i) => [`X${i}`, ref])) }));
+    forms.forEach((ref, i) => {
+      const content = Array.from({ length: 10 }, (_, j) => `/X${(i * 3 + j + 1) % count} Do`).join(" ");
+      context.assign(ref, context.stream(content + more, { Subtype: "Form", BBox: [0, 0, 9, 9], Resources: all } as never));
+    });
+    return forms[0];
+  };
+
+  it("are found fast in large contents and in many forms", async () => {
+    const drawing = "/X0 Do " + "1.25 2.5 m 3.75 4 l /G gs S\n".repeat(400_000);
+    const input = await shared([drawing, "/Im2 Do"], (doc, form) => ({ XObject: { X0: manyForms(doc, 1500), Im2: form("IMAGE-2") } }));
+    const start = performance.now();
+    expect(await keep(input, [0])).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(10_000);
+  }, 60_000);
+
+  it("all stay when the file is too complex", async () => {
+    // Each form needs a name that is only in the page, so the reader must look into all forms again for each form.
+    const input = await shared(["/X0 Do", "/Im2 Do"], (doc, form) => ({
+      XObject: { X0: manyForms(doc, 2500, " /Im1 Do"), Im1: form("IMAGE-1"), Im2: form("IMAGE-2") },
+    }));
+    const start = performance.now();
+    expect(await keep(input, [0])).toContain("IMAGE-1");
+    expect(performance.now() - start).toBeLessThan(20_000);
+  }, 60_000);
+});
+
+it("copies a very deep field tree", async () => {
+  const doc = await markedDoc(1);
+  const { context } = doc;
+  const refs = Array.from({ length: 5000 }, () => context.nextRef());
+  refs.forEach((ref, i) => {
+    const up = i > 0 ? { Parent: refs[i - 1] } : {};
+    const down = i + 1 < refs.length ? { Kids: [refs[i + 1]] } : { FT: "Tx", Subtype: "Widget", Rect: [0, 0, 9, 9], V: PDFString.of("DEEP") };
+    context.assign(ref, context.obj({ T: PDFString.of("t"), ...up, ...down } as never));
+  });
+  doc.getPage(0).node.addAnnot(refs[refs.length - 1]);
+  doc.catalog.getOrCreateAcroForm().addField(refs[0]);
+  expect(allText(await openPdf(await mergePdfs([await doc.save()])))).toContain("DEEP");
 });
 
 it("reads the source one time for all parts of a split", async () => {

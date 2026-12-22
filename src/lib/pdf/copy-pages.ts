@@ -22,7 +22,7 @@ import {
   PDFStream,
   PDFString,
 } from "pdf-lib";
-import { streamsIn, usedResources, withUsedResources } from "./used-resources";
+import { ResourceReader, streamsIn } from "./used-resources";
 
 const name = (s: string) => PDFName.of(s);
 
@@ -109,8 +109,8 @@ export interface PageSource {
   /** Page -> the positions in `formFields` of the fields with a part on it. */
   formFieldsOf: Map<PDFRef, number[]>;
   destinations: () => Map<string, PDFArray>;
-  /** A page, form, pattern, or font with only the resources that it uses. */
-  trimmed: <T extends PDFObject>(object: T, trim: (object: T) => T) => T;
+  /** A page, form, pattern, or font with only the resources that it uses. Another object stays as it is. */
+  trimmed: <T extends PDFObject>(object: T) => T;
 }
 
 export function readPageSource(doc: PDFDocument): PageSource {
@@ -163,6 +163,7 @@ export function readPageSource(doc: PDFDocument): PageSource {
   });
 
   let destinations: Map<string, PDFArray> | undefined;
+  const reader = new ResourceReader();
   const trimmed = new Map<PDFObject, PDFObject>();
   return {
     doc,
@@ -171,8 +172,8 @@ export function readPageSource(doc: PDFDocument): PageSource {
     formFields,
     formFieldsOf,
     destinations: () => (destinations ??= namedDestinations(doc)),
-    trimmed: <T extends PDFObject>(object: T, trim: (object: T) => T) => {
-      if (!trimmed.has(object)) trimmed.set(object, trim(object));
+    trimmed: <T extends PDFObject>(object: T) => {
+      if (!trimmed.has(object)) trimmed.set(object, object instanceof PDFPageLeaf ? trimPage(object, reader) : reader.trim(object));
       return trimmed.get(object) as T;
     },
   };
@@ -186,7 +187,7 @@ function withoutArticles(leaf: PDFPageLeaf): PDFPageLeaf {
 }
 
 /** The same with only the resources that the content of the page uses. */
-function trimPage(leaf: PDFPageLeaf): PDFPageLeaf {
+function trimPage(leaf: PDFPageLeaf, reader: ResourceReader): PDFPageLeaf {
   const page = withoutArticles(leaf);
   const inheritedResources = page.getInheritableAttribute(name("Resources"));
   const resources = inheritedResources instanceof PDFRef ? page.context.lookup(inheritedResources) : inheritedResources;
@@ -195,7 +196,7 @@ function trimPage(leaf: PDFPageLeaf): PDFPageLeaf {
     const streams = contents instanceof PDFArray ? contents.asArray().map((_, i) => contents.lookup(i)) : contents ? [contents] : [];
     // Some viewers draw an annotation with the resources of the page when it has none.
     const looks = dictsIn(arrayOf(page, "Annots")).flatMap((annotation) => streamsIn(annotation.lookup(name("AP"))));
-    page.set(name("Resources"), usedResources(resources, streams, looks));
+    page.set(name("Resources"), reader.used(resources, streams, looks));
   }
   return page;
 }
@@ -215,7 +216,7 @@ function statesOf(button: PDFDict, isCopied: (dict: PDFDict) => boolean, seen = 
 }
 
 /** Register the copied top-level fields in the form of `out`, so that they stay fields. */
-function addFields(out: PDFDocument, src: PDFDocument, copier: PDFObjectCopier, fields: PDFRef[]) {
+function addFields(out: PDFDocument, src: PDFDocument, copy: <T extends PDFObject>(object: T) => T, fields: PDFRef[]) {
   const from = dictOf(src.catalog, "AcroForm");
   if (!from || fields.length === 0) return;
   const form = out.catalog.getOrCreateAcroForm();
@@ -228,7 +229,7 @@ function addFields(out: PDFDocument, src: PDFDocument, copier: PDFObjectCopier, 
   const names = new Map<string, string>();
 
   for (const srcRef of fields) {
-    const ref = copier.copy(srcRef);
+    const ref = copy(srcRef);
     const field = out.context.lookup(ref);
     if (!(field instanceof PDFDict)) continue;
     // Two fields with one name are one field for a viewer: they would show the same value.
@@ -244,7 +245,7 @@ function addFields(out: PDFDocument, src: PDFDocument, copier: PDFObjectCopier, 
     // Defaults of the source form that the field inherits.
     for (const key of ["DA", "Q"]) {
       const value = from.lookup(name(key));
-      if (value && !field.has(name(key))) field.set(name(key), copier.copy(value));
+      if (value && !field.has(name(key))) field.set(name(key), copy(value));
     }
     form.addField(ref);
   }
@@ -262,7 +263,7 @@ function addFields(out: PDFDocument, src: PDFDocument, copier: PDFObjectCopier, 
     if (!(targetEntries instanceof PDFDict)) continue;
     target.set(kind, targetEntries);
     for (const [key, value] of entries.entries()) {
-      if (!targetEntries.has(key)) targetEntries.set(key, copier.copy(value));
+      if (!targetEntries.has(key)) targetEntries.set(key, copy(value));
     }
   }
 }
@@ -315,14 +316,18 @@ export function addCopiedPages(out: PDFDocument, source: PageSource, indices: nu
     return clone;
   };
 
-  /** A changed clone of a dictionary that cannot be copied as it is. */
+  /**
+   * A changed clone of a dictionary that cannot be copied as it is. Check what a dictionary is before
+   * you look at its keys: in a resource dictionary, a key is a name that a program selected, for example /V.
+   */
   const prepare = (dict: PDFDict): PDFDict => {
     let clone: PDFDict | undefined;
     const set = (key: string, value: PDFObject) => (clone ??= dict.clone()).set(name(key), value);
     const remove = (key: string) => (clone ??= dict.clone()).delete(name(key));
 
     const isGoTo = dict.lookup(name("S")) === name("GoTo");
-    for (const key of isGoTo ? ["Dest", "D"] : ["Dest"]) {
+    const isLink = source.pagesOf.has(dict) || dict.lookup(name("Subtype")) === name("Link");
+    for (const key of isGoTo ? ["D"] : isLink ? ["Dest"] : []) {
       const value = dict.lookup(name(key));
       const target = pageTarget(value);
       if (target && target !== value) set(key, target);
@@ -344,35 +349,57 @@ export function addCopiedPages(out: PDFDocument, source: PageSource, indices: nu
         // The selected button is on another page. Its state is often a number, which a viewer
         // would use to find a value in the shorter list: it would show a different button as selected.
         const states = statesOf(dict, isCopied);
+        const isOther = (state: string) => statesOf(dict, isLeftOut)?.includes(state);
+        // Some files have the value of the button there, not its state.
+        const copiedValues = arrayOf(clone ?? dict, "Opt");
+        const isValue = (state: string) => copiedValues?.asArray().some((_, i) => textOf(copiedValues.lookup(i)) === state);
         for (const key of ["V", "DV"]) {
           const state = textOf(dict.lookup(name(key)));
-          if (state !== undefined && states && !states.includes(state)) set(key, name("Off"));
+          if (state === undefined || !states || states.includes(state)) continue;
+          if (isOther(state) || !isValue(state)) set(key, name("Off"));
         }
       }
     }
     // A signature covers the bytes of the whole source file. It cannot be valid in another file.
     // It is the only field value that is a dictionary.
-    if (dictOf(dict, "V")) remove("V");
+    if (source.fields.has(dict) && dictOf(dict, "V")) remove("V");
     return clone ?? dict;
   };
 
   const copier = PDFObjectCopier.for(src.context, out.context);
-  const copy = copier.copy;
-  // The copier calls its own `copy` for each nested object.
+  const copyWithParts = copier.copy;
+  const copiedRefs = new Map<PDFRef, PDFRef>();
+  const waiting: PDFRef[] = [];
+  // The copier calls its own `copy` for each nested object. An object that is there by reference
+  // waits: a long chain of objects would overflow the stack.
   copier.copy = <T extends PDFObject>(object: T): T => {
-    const target = object instanceof PDFRef ? targets.get(object) : undefined;
+    const target = object instanceof PDFRef ? (targets.get(object) ?? copiedRefs.get(object)) : undefined;
     if (target) return target as PDFObject as T;
     const value = object instanceof PDFRef ? src.context.lookup(object) : object;
     if (value instanceof PDFDict && isLeftOut(value)) return PDFNull as PDFObject as T;
+    if (object instanceof PDFRef) {
+      const ref = out.context.nextRef();
+      copiedRefs.set(object, ref);
+      waiting.push(object);
+      return ref as PDFObject as T;
+    }
     // All pages: all resources belong to a copied page.
-    const trimmed = !isComplete && (object instanceof PDFDict || object instanceof PDFStream) ? source.trimmed(object, withUsedResources) : object;
-    return copy(object instanceof PDFDict ? (prepare(trimmed as PDFObject as PDFDict) as PDFObject as T) : trimmed);
+    const trimmed = !isComplete && (object instanceof PDFDict || object instanceof PDFStream) ? source.trimmed(object) : object;
+    return copyWithParts(trimmed instanceof PDFDict ? (prepare(trimmed) as PDFObject as T) : trimmed);
+  };
+  const copy = <T extends PDFObject>(object: T): T => {
+    const result = object instanceof PDFPageLeaf ? copyWithParts(object) : copier.copy(object);
+    for (let ref = waiting.pop(); ref; ref = waiting.pop()) {
+      const value = src.context.lookup(ref);
+      if (value) out.context.assign(copiedRefs.get(ref)!, copier.copy(value));
+    }
+    return result as T;
   };
 
   const used = new Set<PDFRef>();
   const pages = indices.map((index) => {
     const { ref: srcRef, node } = srcPages[index];
-    const leaf = copy(isComplete ? withoutArticles(node) : source.trimmed(node, trimPage));
+    const leaf = copy(isComplete ? withoutArticles(node) : source.trimmed(node));
     // Links lead to the first copy when a page is there more than one time.
     const ref = used.has(srcRef) ? out.context.nextRef() : targets.get(srcRef)!;
     used.add(srcRef);
@@ -381,6 +408,6 @@ export function addCopiedPages(out: PDFDocument, source: PageSource, indices: nu
   });
   const positions = new Set([...targets.keys()].flatMap((page) => source.formFieldsOf.get(page) ?? []));
   const fields = [...positions].sort((a, b) => a - b).map((i) => source.formFields[i]);
-  addFields(out, src, copier, fields);
+  addFields(out, src, copy, fields);
   return pages;
 }
