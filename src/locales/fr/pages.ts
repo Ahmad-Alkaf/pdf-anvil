@@ -312,7 +312,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Comment supprimer des pages d'un PDF ?",
-        a: "Cliquez ou appuyez sur l'icône de corbeille de la page. Elle apparaît quand vous survolez la page, et elle reste toujours visible sur un téléphone ou une tablette. La page est retirée du résultat. Les pages supprimées ne sont plus du tout dans le fichier enregistré, qui devient donc plus léger.",
+        a: "Cliquez ou appuyez sur l'icône de corbeille de la page. Elle apparaît quand vous survolez la page, et elle reste toujours visible sur un téléphone ou une tablette. La page est retirée du résultat. Les pages supprimées ne sont plus dans le fichier enregistré, qui devient donc plus léger.",
       },
       {
         q: "Puis-je réordonner les pages sur mon téléphone ?",
@@ -355,8 +355,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "La photo de mon téléphone sort de travers. Pourquoi ?",
-        a: "Certains téléphones enregistrent la rotation dans une balise cachée au lieu de tourner les pixels. Cette version ne lit pas encore cette balise. Ouvrez la photo dans n'importe quel éditeur, enregistrez-la une fois et ajoutez-la de nouveau.",
+        q: "Les photos de mon téléphone sont-elles dans le bon sens dans le PDF ?",
+        a: "Oui. Certains téléphones enregistrent la rotation dans une balise cachée au lieu de tourner les pixels. L'outil lit cette balise, donc la photo a la même orientation dans le PDF que sur votre téléphone.",
       },
       {
         q: "Puis-je mélanger des JPG avec des PNG ou des WebP ?",

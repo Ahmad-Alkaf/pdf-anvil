@@ -345,7 +345,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Làm sao để xóa trang trong file PDF?",
-        a: "Nhấp hoặc chạm vào biểu tượng thùng rác trên trang. Biểu tượng hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Trang đó bị loại khỏi kết quả. Trang đã xóa hoàn toàn không có trong file được lưu, nên file nhỏ đi.",
+        a: "Nhấp hoặc chạm vào biểu tượng thùng rác trên trang. Biểu tượng hiện ra khi bạn di chuột lên trang và luôn hiển thị trên điện thoại hoặc máy tính bảng. Trang đó bị loại khỏi kết quả. Trang đã xóa không có trong file được lưu, nên file nhỏ đi.",
       },
       {
         q: "Tôi có thể đổi thứ tự trang trên điện thoại không?",
@@ -396,8 +396,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "Ảnh chụp bằng điện thoại bị xoay ngang. Vì sao?",
-        a: "Một số điện thoại lưu hướng xoay dưới dạng thẻ ẩn thay vì xoay điểm ảnh. Phiên bản này chưa đọc thẻ đó. Hãy mở ảnh trong một ứng dụng sửa ảnh bất kỳ, lưu lại một lần, rồi thêm lại.",
+        q: "Ảnh chụp bằng điện thoại có đúng chiều trong PDF không?",
+        a: "Có. Một số điện thoại lưu hướng xoay dưới dạng thẻ ẩn thay vì xoay điểm ảnh. Công cụ đọc thẻ đó, nên ảnh trong PDF có cùng chiều như trên điện thoại.",
       },
       {
         q: "Tôi có thể trộn JPG với file PNG hoặc WebP không?",

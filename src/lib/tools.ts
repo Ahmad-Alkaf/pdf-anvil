@@ -456,7 +456,7 @@ export const TOOLS: readonly ToolDef[] = [
     faq: [
       {
         q: "How do I delete pages from a PDF?",
-        a: "Click or tap the trash icon on the page. It shows when you hover over the page, and it is always visible on a phone or tablet. The page is removed from the output. Deleted pages are not in the saved file at all, so the file gets smaller.",
+        a: "Click or tap the trash icon on the page. It shows when you hover over the page, and it is always visible on a phone or tablet. The page is removed from the output. Deleted pages are not in the saved file, so the file gets smaller.",
       },
       {
         q: "Can I reorder pages on my phone?",
@@ -503,8 +503,8 @@ export const TOOLS: readonly ToolDef[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "My phone photo comes out sideways. Why?",
-        a: "Some phones store the rotation as a hidden tag instead of rotating the pixels. This version does not read that tag yet. Open the photo in any editor, save it once, and add it again.",
+        q: "Are my phone photos the right way up in the PDF?",
+        a: "Yes. Some phones store the rotation as a hidden tag instead of rotating the pixels. The tool reads that tag, so the photo has the same orientation in the PDF as on your phone.",
       },
       {
         q: "Can I mix JPG with PNG or WebP files?",

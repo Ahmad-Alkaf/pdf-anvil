@@ -406,7 +406,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Wie lösche ich Seiten aus einer PDF-Datei?",
-        a: "Klicken oder tippen Sie auf das Papierkorb-Symbol der Seite. Es erscheint, wenn Sie mit der Maus über die Seite fahren, und ist auf einem Handy oder Tablet immer sichtbar. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei gar nicht mehr enthalten, die Datei wird also kleiner.",
+        a: "Klicken oder tippen Sie auf das Papierkorb-Symbol der Seite. Es erscheint, wenn Sie mit der Maus über die Seite fahren, und ist auf einem Handy oder Tablet immer sichtbar. Die Seite wird aus dem Ergebnis entfernt. Gelöschte Seiten sind in der gespeicherten Datei nicht mehr enthalten, die Datei wird also kleiner.",
       },
       {
         q: "Kann ich Seiten auf dem Handy sortieren?",
@@ -457,8 +457,8 @@ export const pages: readonly LocalePage[] = [
       IMAGE_MANY_FAQ,
       IMAGE_FIT_FAQ,
       {
-        q: "Mein Handyfoto liegt auf der Seite. Warum?",
-        a: "Manche Handys speichern die Drehung als versteckte Markierung, statt die Pixel zu drehen. Diese Version liest diese Markierung noch nicht. Öffnen Sie das Foto in einem beliebigen Bildprogramm, speichern Sie es einmal und fügen Sie es erneut hinzu.",
+        q: "Sind meine Handyfotos im PDF richtig herum?",
+        a: "Ja. Manche Handys speichern die Drehung als versteckte Markierung, statt die Pixel zu drehen. Das Tool liest diese Markierung, daher hat das Foto im PDF dieselbe Ausrichtung wie auf Ihrem Handy.",
       },
       {
         q: "Kann ich JPG mit PNG- oder WebP-Dateien mischen?",

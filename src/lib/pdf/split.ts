@@ -1,3 +1,4 @@
+import { addCopiedPages, readPageSource } from "./copy-pages";
 import { createPdf, loadPdf, saveStamped } from "./load";
 import { parseRanges, rangeIndices, rangeLabel } from "./ranges";
 import type { Progress } from "./progress";
@@ -30,12 +31,12 @@ export async function splitPdf(
           indices: rangeIndices(r),
         }));
 
+  const source = readPageSource(src);
   const results: SplitResult[] = [];
   for (let i = 0; i < groups.length; i++) {
     onProgress?.(i, groups.length, { key: "writing", label: groups[i].label });
     const out = await createPdf();
-    const pages = await out.copyPages(src, groups[i].indices);
-    for (const page of pages) out.addPage(page);
+    addCopiedPages(out, source, groups[i].indices);
     results.push({ label: groups[i].label, bytes: await saveStamped(out) });
   }
   onProgress?.(groups.length, groups.length);
