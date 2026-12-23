@@ -429,7 +429,7 @@ export const messages: Messages = {
     cancel: "Annulla",
     missing: "I font di questo strumento non hanno questi caratteri: {chars}.",
     missingFix: "Rimuovili prima di salvare:",
-    tooLong: "Il testo è troppo lungo per il campo. Gli altri programmi ne mostrano solo una parte:",
+    tooLong: "Il testo è troppo lungo per il campo. Gli altri programmi ne mostrano solo una parte.",
     place: "Pagina {page}: {name}",
     loadingFont: "Caricamento delle lettere del tuo testo…",
     fontFailed: "Non è stato possibile caricare le lettere del tuo testo. Controlla la connessione e riprova.",

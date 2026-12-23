@@ -428,7 +428,7 @@ export const messages: Messages = {
     cancel: "Cancelar",
     missing: "Las fuentes de esta herramienta no tienen estos caracteres: {chars}.",
     missingFix: "Quítalos antes de guardar:",
-    tooLong: "El texto es demasiado largo para el campo. Otros programas muestran solo una parte:",
+    tooLong: "El texto es demasiado largo para el campo. Otros programas muestran solo una parte.",
     place: "Página {page}: {name}",
     loadingFont: "Cargando las letras de tu texto…",
     fontFailed: "No se pudieron cargar las letras de tu texto. Revisa tu conexión e inténtalo de nuevo.",

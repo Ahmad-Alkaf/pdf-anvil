@@ -11,6 +11,7 @@ import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
 import { cleanText, type LoadedFont } from "@/lib/text/layout";
 import { useMessages } from "@/locales/context";
 import { cn } from "@/lib/utils";
+import type { Box, EditObj } from "./model";
 import { cssFont } from "./text-lines";
 
 /** Smallest side of the touch area of a check box, in CSS pixels. */
@@ -37,7 +38,15 @@ interface Props {
   looks: ReadonlyMap<string, ButtonLooks>;
   /** Fields with a character that no font can write. */
   invalid: ReadonlySet<string>;
+  /** The objects of the page: a signature field with a signature on it has no label. */
+  objects: readonly EditObj[];
   actions: FieldActions;
+}
+
+/** Is the middle of the object in the field? */
+function holds(widget: FormWidget, { x, y, w, h }: Box): boolean {
+  const [dx, dy] = [x + w / 2 - widget.x, y + h / 2 - widget.y];
+  return dx >= 0 && dy >= 0 && dx <= widget.w && dy <= widget.h;
 }
 
 /** A locked field is a part of the picture of the page. pdf.js leaves out only the lists. */
@@ -46,7 +55,7 @@ function isShown(form: PdfForm, widget: FormWidget): boolean {
 }
 
 /** The fields of a form on the current page, as inputs over the picture of the page. */
-export function FieldLayer({ form, page, values, scale, active, fonts, looks, invalid, actions }: Props) {
+export function FieldLayer({ form, page, values, scale, active, fonts, looks, invalid, objects, actions }: Props) {
   const m = useMessages().edit;
   const widgets = useMemo(() => form.widgets.filter((w) => w.page === page && isShown(form, w)), [form, page]);
   const room = useMemo(() => touchRoom(widgets), [widgets]);
@@ -79,6 +88,7 @@ export function FieldLayer({ form, page, values, scale, active, fonts, looks, in
           looks={looks.get(widget.id)}
           room={room.get(widget.id) ?? 0}
           invalid={invalid.has(widget.field)}
+          signed={widget.type === "signature" && objects.some((o) => (o.type === "path" || o.type === "image") && holds(widget, o))}
           actions={actions}
         />
       ))}
@@ -132,6 +142,8 @@ interface ViewProps<W extends FormWidget> {
   looks: ButtonLooks | undefined;
   room: number;
   invalid: boolean;
+  /** There is a signature on the field. */
+  signed: boolean;
   actions: FieldActions;
 }
 
@@ -341,7 +353,7 @@ function ChoiceField(props: ViewProps<ChoiceWidget>) {
 
 function SignatureField(props: ViewProps<SignatureWidget>) {
   const m = useMessages().edit;
-  const { widget, scale, actions } = props;
+  const { widget, scale, signed, actions } = props;
   return (
     <button
       {...common(props, null)}
@@ -350,8 +362,8 @@ function SignatureField(props: ViewProps<SignatureWidget>) {
       className={cn(FIELD, "flex cursor-pointer items-center justify-center gap-1 overflow-hidden text-xs font-medium text-slate-600")}
       aria-label={`${m.signature}: ${fieldTitle(widget)}`}
     >
-      <PenLine className="size-3.5 shrink-0" aria-hidden="true" />
-      {widget.w * scale > 90 && <span className="truncate">{m.signature}</span>}
+      {!signed && <PenLine className="size-3.5 shrink-0" aria-hidden="true" />}
+      {!signed && widget.w * scale > 90 && <span className="truncate">{m.signature}</span>}
     </button>
   );
 }

@@ -427,7 +427,7 @@ export const messages: Messages = {
     cancel: "Hủy",
     missing: "Phông chữ của công cụ này không có các ký tự: {chars}.",
     missingFix: "Hãy xóa chúng trước khi lưu:",
-    tooLong: "Văn bản quá dài so với ô. Các chương trình khác chỉ hiển thị một phần:",
+    tooLong: "Văn bản quá dài so với ô. Các chương trình khác chỉ hiển thị một phần.",
     place: "Trang {page}: {name}",
     loadingFont: "Đang tải chữ cho văn bản của bạn…",
     fontFailed: "Không tải được chữ cho văn bản của bạn. Hãy kiểm tra kết nối và thử lại.",

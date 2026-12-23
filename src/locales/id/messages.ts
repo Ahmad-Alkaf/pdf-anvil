@@ -426,7 +426,7 @@ export const messages: Messages = {
     cancel: "Batal",
     missing: "Font alat ini tidak memiliki karakter berikut: {chars}.",
     missingFix: "Hapus karakter itu sebelum menyimpan:",
-    tooLong: "Teks terlalu panjang untuk kolomnya. Program lain hanya menampilkan sebagian:",
+    tooLong: "Teks terlalu panjang untuk kolomnya. Program lain hanya menampilkan sebagian.",
     place: "Halaman {page}: {name}",
     loadingFont: "Memuat huruf untuk teks Anda…",
     fontFailed: "Huruf untuk teks Anda gagal dimuat. Periksa koneksi Anda dan coba lagi.",

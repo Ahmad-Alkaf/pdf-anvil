@@ -392,7 +392,7 @@ export interface Messages {
     missing: string;
     /** Follows `missing`, before the buttons with `place`. */
     missingFix: string;
-    /** Before the buttons with `place`: the fields whose text does not fit. */
+    /** For fields whose text does not fit. Buttons with `place` can follow. */
     tooLong: string;
     place: string;
     loadingFont: string;

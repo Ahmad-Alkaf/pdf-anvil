@@ -430,7 +430,7 @@ export const messages: Messages = {
     cancel: "Abbrechen",
     missing: "Die Schriften dieses Tools haben diese Zeichen nicht: {chars}.",
     missingFix: "Entfernen Sie sie vor dem Speichern:",
-    tooLong: "Der Text ist zu lang für das Feld. Andere Programme zeigen nur einen Teil davon:",
+    tooLong: "Der Text ist zu lang für das Feld. Andere Programme zeigen nur einen Teil davon.",
     place: "Seite {page}: {name}",
     loadingFont: "Die Buchstaben für Ihren Text werden geladen…",
     fontFailed: "Die Buchstaben für Ihren Text konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",

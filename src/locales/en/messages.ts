@@ -406,7 +406,7 @@ export const messages: Messages = {
     cancel: "Cancel",
     missing: "The fonts of this tool cannot write: {chars}.",
     missingFix: "Remove these characters before you save:",
-    tooLong: "The text is too long for its field. Other programs show only a part of it:",
+    tooLong: "The text is too long for its field. Other programs show only a part of it.",
     place: "Page {page}: {name}",
     loadingFont: "Loading the letters for your text…",
     fontFailed: "The letters for your text did not load. Check your connection and try again.",

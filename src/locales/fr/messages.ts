@@ -431,7 +431,7 @@ export const messages: Messages = {
     cancel: "Annuler",
     missing: "Les polices de cet outil n'ont pas ces caractères : {chars}.",
     missingFix: "Retirez-les avant d'enregistrer :",
-    tooLong: "Le texte est trop long pour le champ. Les autres programmes n'en affichent qu'une partie :",
+    tooLong: "Le texte est trop long pour le champ. Les autres programmes n'en affichent qu'une partie.",
     place: "Page {page} : {name}",
     loadingFont: "Chargement des lettres de votre texte…",
     fontFailed: "Les lettres de votre texte n'ont pas pu être chargées. Vérifiez votre connexion et réessayez.",

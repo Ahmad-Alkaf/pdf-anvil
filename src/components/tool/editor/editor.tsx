@@ -407,10 +407,11 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
   const missing = format(m.missing, { chars: [...new Set(problems.flatMap((p) => missingIn(p.text)))].join(" ") });
   const cannotLock = lock && tooLong.length > 0;
   let saveHint = summary.length > 0 ? summary.join(" · ") : m.addSomething;
-  // Why the button is off. On a phone the bar with the button covers the notices.
+  // Why the button is off, or what to know before the save. On a phone the bar with the button covers the notices.
   if (problems.length > 0) saveHint = missing;
   else if (cannotLock) saveHint = messages.errors["field-too-long"];
   else if (fontStatus !== "ready") saveHint = fontStatus === "loading" ? m.loadingFont : m.fontFailed;
+  else if (tooLong.length > 0) saveHint = m.tooLong;
 
   const changeText = (style: Partial<TextStyle>) => {
     setTextStyle((s) => ({ ...s, ...style }));
@@ -492,7 +493,7 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
                 onClick={onPageClick}
               >
                 {form.widgets.length > 0 && (
-                  <FieldLayer key={current} form={form} page={current} values={values} scale={scale} active={ready && !DRAG_MODES.has(mode)} fonts={fonts} looks={looks} invalid={invalidFields} actions={fieldActions} />
+                  <FieldLayer key={current} form={form} page={current} values={values} scale={scale} active={ready && !DRAG_MODES.has(mode)} fonts={fonts} looks={looks} invalid={invalidFields} objects={pageObjects} actions={fieldActions} />
                 )}
                 {pageObjects.map((o) => (
                   <ObjectView
