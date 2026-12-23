@@ -271,6 +271,13 @@ describe("the look of a field", () => {
       if (turn === 180) expect(area.x + area.w - (ink.x + ink.w)).toBeLessThan(5);
       if (turn === 90) expect(area.y + area.h - (ink.y + ink.h)).toBeLessThan(5);
       if (turn === 270) expect(ink.y - area.y).toBeLessThan(5);
+      // The letters are turned and not mirrored: the matrix of the text on the page.
+      const doc = await openPdfjs(await save(bytes, { total: "Hello" }, { lock: true }));
+      const items = (await (await doc.getPage(2)).getTextContent()).items as { str: string; transform: number[]; height: number }[];
+      await closePdf(doc);
+      const [cos, sin] = { 90: [0, 1], 180: [-1, 0], 270: [0, -1] }[turn]!;
+      const { transform, height } = items.find((item) => item.str === "Hello")!;
+      [cos, sin, -sin, cos].forEach((n, i) => expect(transform[i] / height).toBeCloseTo(n, 2));
     });
   }
 
@@ -331,6 +338,24 @@ describe("values", () => {
     const doc = await openPdf(out);
     expect(acroForm(doc).lookup(N("NeedAppearances"))).toBe(PDFBool.True);
     expect(dictsOf(doc).name[0].has(N("AP"))).toBe(false);
+  });
+
+  it("refuses a form where some readers show the old value and others the new one", async () => {
+    // With the order to draw all looks again, Chrome shows no Arabic. Without it, nobody shows the emoji.
+    const bytes = await FILES["values with no look"]();
+    await expect(save(bytes, { total: "سارة" })).rejects.toMatchObject({ code: "unsupported-characters", message: expect.stringMatching(/Full name.*😀/) });
+    const out = await openPdf(await save(bytes, { total: "سارة", "person.name": "" }));
+    expect(acroForm(out).has(N("NeedAppearances"))).toBe(false);
+  });
+
+  it("does not leave an Arabic text to the readers because of a button with no look", async () => {
+    const bytes = await formWith(({ agree }, doc) => {
+      fieldOf(agree[0]).set(N("Ff"), PDFNumber.of(1 << 16));
+      agree[0].delete(N("AP"));
+      acroForm(doc).set(N("NeedAppearances"), PDFBool.True);
+    });
+    const flag = async (total: string) => acroForm(await openPdf(await save(bytes, { total }))).has(N("NeedAppearances"));
+    expect([await flag("Sara"), await flag("سارة")]).toEqual([true, false]);
   });
 
   it("writes a default value that the page shows as a value", async () => {

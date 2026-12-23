@@ -141,13 +141,14 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   const foreign = texts.filter((t) => !isWinAnsi(t.text));
   if (foreign.length > 0) await engine.prepare(foreign.map((t) => t.text).join("\n"));
   const drawn = new Map<FormWidget, NewLook>();
-  let open = false; // a look that only another program can draw
+  const unwritable: string[] = []; // fields that only another program can draw
   for (const { dict, widget, text } of texts) {
     const missing = isWinAnsi(text) ? [] : engine.missing(text);
     if (missing.length > 0) {
       // The value was in the file already. It stays there, as it is, but a page cannot get it.
-      if (lock.has(dict)) throw new PdfError("unsupported-characters", `${fieldTitle(widget)}: ${missing.join(" ")}`);
-      open = true;
+      const place = `${fieldTitle(widget)}: ${missing.join(" ")}`;
+      if (lock.has(dict)) throw new PdfError("unsupported-characters", place);
+      unwritable.push(place);
       continue;
     }
     const look = looks.drawText(dict, text);
@@ -161,12 +162,15 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
     if (isOn ? !currentLook(dict) : stale && !dict.has(N("AP"))) looks.drawButton(dict, isOn ? state : N(widget.on));
   }
 
-  // 3. The form as a whole.
-  if (all.length < found.length || dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict))) open = true;
-  if (stale && !open) acroForm.delete(N("NeedAppearances"));
+  // 3. The form as a whole. A reader that draws the looks again uses simple fonts: an Arabic text would not be there.
+  const needsOurLooks = changed.size > 0 && [...drawn.values()].some(({ text }) => !isWinAnsi(text));
+  if (stale && needsOurLooks && unwritable.length > 0) throw new PdfError("unsupported-characters", unwritable[0]);
+  const noLook = dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict));
+  const redraw = stale && !needsOurLooks && (all.length < found.length || unwritable.length > 0 || noLook);
+  if (stale && !redraw) acroForm.delete(N("NeedAppearances"));
   // The second copy of the form for Adobe programs. Adobe Reader shows it first, with the old values.
   if (changed.size > 0) acroForm.delete(N("XFA"));
   const locked = dicts.filter(({ dict }) => lock.has(dict));
   if (locked.length > 0) flattenFields(doc, locked);
-  return { drawn, redraw: stale && open, locked: new Set(all.filter(({ dict }) => lock.has(dict)).map((p) => p.widget)) };
+  return { drawn, redraw, locked: new Set(all.filter(({ dict }) => lock.has(dict)).map((p) => p.widget)) };
 }
