@@ -204,6 +204,7 @@ export interface Messages {
       starting: string;
       reading: string;
       saving: string;
+      checking: string;
       readingFile: string;
       image: string;
       placing: string;
@@ -391,6 +392,8 @@ export interface Messages {
     missing: string;
     /** Follows `missing`, before the buttons with `place`. */
     missingFix: string;
+    /** Before the buttons with `place`: the fields whose text does not fit. */
+    tooLong: string;
     place: string;
     loadingFont: string;
     fontFailed: string;

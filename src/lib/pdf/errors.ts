@@ -10,6 +10,8 @@ export type PdfErrorCode =
   | "unsupported-image"
   | "unsupported-characters"
   | "not-permitted"
+  | "field-too-long"
+  | "field-lost"
   | "network"
   | "unknown";
 
@@ -40,6 +42,8 @@ export const MESSAGES: Record<PdfErrorCode, string> = {
   "unsupported-image": "This image format is not supported. Use JPG, PNG, or WebP.",
   "unsupported-characters": "The fonts of this tool do not have these characters. Remove them and save again.",
   "not-permitted": "This PDF is protected, and its permissions do not allow this change.",
+  "field-too-long": "The text is too long for this field, so a part of it would be lost in a locked form. Make the text shorter, or do not lock the fields.",
+  "field-lost": "The tool could not write this field correctly, so it made no file. Your original file did not change.",
   network:
     "Part of the tool could not be loaded. Reload the page when you are online. If the problem stays, update your browser to the latest version.",
   unknown: "Something went wrong while processing the file.",

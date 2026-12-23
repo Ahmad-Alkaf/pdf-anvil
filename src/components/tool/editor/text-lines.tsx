@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import type { StandardFonts } from "pdf-lib";
 import type { EditFont, TextBoxLayout } from "@/lib/pdf/text-box";
 import { textEngine } from "@/lib/text/browser-engine";
 import type { PlacedGlyph } from "@/lib/text/layout";
@@ -11,6 +12,12 @@ export const CSS_FONTS: Record<EditFont, string> = {
   Times: "'Times New Roman', Times, serif",
   Courier: "'Courier New', Courier, monospace",
 };
+
+/** CSS for a standard font of PDF. */
+export function cssFont(font: StandardFonts): { fontFamily: string; fontWeight?: number } {
+  const family = (Object.keys(CSS_FONTS) as EditFont[]).find((name) => font.startsWith(name)) ?? "Helvetica";
+  return { fontFamily: CSS_FONTS[family], fontWeight: font.includes("Bold") ? 700 : undefined };
+}
 
 const outlines = new Map<string, string>();
 

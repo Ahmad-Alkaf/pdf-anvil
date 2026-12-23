@@ -1,8 +1,6 @@
-// The look (appearance stream) of form fields, written with pdf-lib. pdf.js
-// writes the values of a form and the look of a field that needs only the
-// letters of the font of the form. This file writes each other look: text in
-// other scripts, text that is too long for its field, and check marks of a
-// form that has none. Without a look, some readers show an empty field.
+// The look (appearance stream) of form fields, written with pdf-lib. Each look
+// has its own fonts and needs nothing else from the form, so each reader shows
+// the same. The fonts that a form names are not always in the file.
 
 import {
   beginText,
@@ -20,21 +18,27 @@ import {
   PDFString,
   popGraphicsState,
   pushGraphicsState,
+  setFontAndSize,
+  setTextMatrix,
+  showText,
   type PDFDocument,
+  type PDFFont,
   type PDFOperatorNames,
   type PDFPage,
+  type StandardFonts,
 } from "pdf-lib";
-import { cleanText, layoutText } from "@/lib/text/layout";
+import { cleanText } from "@/lib/text/layout";
 import type { TextEngine } from "@/lib/text/engine";
 import type { TextPainter } from "../draw-text";
-import { FIELD_LINE_HEIGHT, layoutFieldText, PAD_X, PAD_Y } from "./text-field";
+import { NOT_SHOWN, rectKey } from "./model";
+import { FIELD_LINE_HEIGHT, layoutFieldText, PAD_X, PAD_Y, standardFont, type FieldLine } from "./text-field";
 
 const N = PDFName.of;
-const FLAG_HIDDEN = 0x02;
-const FLAG_PRINT = 0x04;
-const FLAG_NO_VIEW = 0x20;
+const PRINT = 0x04;
 // Field flags (/Ff).
 const MULTILINE = 1 << 12;
+const PASSWORD = 1 << 13;
+const RADIO = 1 << 15;
 const COMB = 1 << 24;
 const PUSH_BUTTON = 1 << 16;
 const COMBO = 1 << 17;
@@ -42,37 +46,68 @@ const COMBO = 1 << 17;
 /** One field widget on a page, with its dictionary. */
 export interface WidgetDict {
   page: PDFPage;
-  ref: PDFRef | null;
+  /** 0-based. */
+  pageIndex: number;
   dict: PDFDict;
 }
 
 export function widgetsOf(doc: PDFDocument): WidgetDict[] {
-  return doc.getPages().flatMap((page) => {
+  return doc.getPages().flatMap((page, pageIndex) => {
     const annots = page.node.Annots();
     if (!annots) return [];
     return annots.asArray().flatMap((entry): WidgetDict[] => {
       const dict = doc.context.lookup(entry);
-      if (!(dict instanceof PDFDict) || dict.lookup(N("Subtype")) !== N("Widget")) return [];
-      return [{ page, ref: entry instanceof PDFRef ? entry : null, dict }];
+      return dict instanceof PDFDict && dict.lookup(N("Subtype")) === N("Widget") && dict.lookup(N("Rect")) instanceof PDFArray ? [{ page, pageIndex, dict }] : [];
     });
   });
 }
 
+export function rectOf(dict: PDFDict): { x1: number; y1: number; x2: number; y2: number } {
+  const { x, y, width, height } = dict.lookup(N("Rect"), PDFArray).asRectangle();
+  return { x1: Math.min(x, x + width), y1: Math.min(y, y + height), x2: Math.max(x, x + width), y2: Math.max(y, y + height) };
+}
+
+/** The same key as `key` of a FormWidget. */
+export function placeKey({ dict }: WidgetDict): string {
+  const { x1, y1, x2, y2 } = rectOf(dict);
+  return rectKey(x1, y1, x2, y2);
+}
+
+/** The dictionaries from the widget up to the top of the field tree. */
+function ancestry(dict: PDFDict): PDFDict[] {
+  const chain: PDFDict[] = [];
+  for (let at: PDFDict | undefined = dict; at && chain.length < 32; at = at.lookupMaybe(N("Parent"), PDFDict)) chain.push(at);
+  return chain;
+}
+
 /** An entry that a field can take from its parents. */
 export function inherited(dict: PDFDict, key: string) {
-  let at: PDFDict | undefined = dict;
-  for (let depth = 0; at && depth < 32; depth++) {
+  for (const at of ancestry(dict)) {
     const value = at.lookup(N(key));
     if (value !== undefined) return value;
-    at = at.lookupMaybe(N("Parent"), PDFDict);
   }
   return undefined;
 }
 
+/** The dictionary that holds the value of the field: the widget, or its parent when several widgets are one field. */
+export const holderOf = (dict: PDFDict): PDFDict => ancestry(dict).find((at) => at.has(N("T"))) ?? dict;
+
 const numberOf = (value: unknown, fallback = 0) => (value instanceof PDFNumber ? value.asNumber() : fallback);
-const textOf = (value: unknown) => (value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : null);
-export const flagsOf = (dict: PDFDict) => numberOf(inherited(dict, "Ff"));
-export const fieldType = (dict: PDFDict) => (inherited(dict, "FT") as PDFName | undefined)?.decodeText?.() ?? "";
+const textOf = (value: unknown) => (value instanceof PDFString || value instanceof PDFHexString || value instanceof PDFName ? value.decodeText() : null);
+
+/** Name of the field of a widget: the names of its parents and its own, with dots. */
+export function fieldName(dict: PDFDict): string {
+  return ancestry(dict)
+    .flatMap((at) => textOf(at.lookup(N("T"))) ?? [])
+    .reverse()
+    .join(".");
+}
+
+const flagsOf = (dict: PDFDict) => numberOf(inherited(dict, "Ff"));
+export const fieldType = (dict: PDFDict) => textOf(inherited(dict, "FT")) ?? "";
+export const isPushButton = (dict: PDFDict) => fieldType(dict) === "Btn" && Boolean(flagsOf(dict) & PUSH_BUTTON);
+/** False for a widget that no viewer shows. */
+export const isVisible = (dict: PDFDict) => !(numberOf(dict.lookup(N("F"))) & NOT_SHOWN);
 
 /** The stream that a reader draws for the widget now, or null. */
 export function currentLook(dict: PDFDict): { ref: PDFRef; stream: PDFStream } | null {
@@ -92,15 +127,21 @@ export function currentLook(dict: PDFDict): { ref: PDFRef; stream: PDFStream } |
   return look instanceof PDFDict ? null : look;
 }
 
-/** Text that a widget without a look must show, or null. */
-export function textToDraw(dict: PDFDict): string | null {
-  const type = fieldType(dict);
-  if (type !== "Tx" && type !== "Ch") return null;
+/** The text that the look of a text field or a list must show, or null when the value is of another kind. */
+export function textToShow(dict: PDFDict): string | null {
   const value = inherited(dict, "V");
-  const values = value instanceof PDFArray ? value.asArray().map((v) => textOf(dict.context.lookup(v)) ?? "") : [textOf(value) ?? ""];
-  if (type === "Ch" && !(flagsOf(dict) & COMBO)) return optionsOf(dict).map((o) => o.label).join("\n"); // an open list shows all options
-  const text = type === "Ch" ? values.map((v) => optionsOf(dict).find((o) => o.value === v)?.label ?? v).join(", ") : values.join("\n");
-  return cleanText(text) || null;
+  const parts = value === undefined ? [] : (value instanceof PDFArray ? value.asArray().map((v) => dict.context.lookup(v)) : [value]).map(textOf);
+  if (!parts.every((part) => part !== null)) return null;
+  if (fieldType(dict) === "Tx") return flagsOf(dict) & PASSWORD ? "*".repeat(parts.join("").length) : cleanText(parts.join("\n"));
+  const options = optionsOf(dict);
+  if (!(flagsOf(dict) & COMBO)) return options.map((o) => o.label).join("\n"); // an open list shows all options
+  return parts.map((v) => options.find((o) => o.value === v)?.label ?? cleanText(v)).join(", ");
+}
+
+/** The states of a check box or a radio button that have a look, without "Off". */
+export function onStates(dict: PDFDict): PDFName[] {
+  const normal = dict.lookupMaybe(N("AP"), PDFDict)?.lookup(N("N"));
+  return normal instanceof PDFDict ? normal.keys().filter((key) => key !== N("Off")) : [];
 }
 
 function optionsOf(dict: PDFDict): { value: string; label: string }[] {
@@ -125,13 +166,21 @@ function colorOf(mk: PDFDict | undefined, key: "BG" | "BC"): PDFOperator | null 
   return raw(`${color.asArray().map((n) => numberOf(n)).join(" ")} ${names[key === "BG" ? 0 : 1]}`);
 }
 
-/** Font size and color operator of the default appearance of a field ("/Helv 9 Tf 0 g"). */
-function defaultAppearance(doc: PDFDocument, dict: PDFDict): { size: number; color: string } {
+/** Font, size, and color operator of the default appearance of a field ("/Helv 9 Tf 0 g"). */
+function defaultAppearance(doc: PDFDocument, dict: PDFDict): { font: StandardFonts; size: number; color: string } {
   const form = doc.catalog.lookup(N("AcroForm"));
   const text = textOf(inherited(dict, "DA")) ?? (form instanceof PDFDict ? textOf(form.lookup(N("DA"))) : null) ?? "";
-  const size = Number(/([-\d.]+)\s+Tf/.exec(text)?.[1] ?? 0);
+  const [, name = "", number = "0"] = /\/(\S*)\s+([-\d.]+)\s+Tf/.exec(text) ?? [];
+  const size = Number(number);
   const color = /(?:[-\d.]+\s+){3}rg|(?:[-\d.]+\s+){4}k|[-\d.]+\s+g(?![a-z])/.exec(text)?.[0] ?? "0 g";
-  return { size: Number.isFinite(size) ? Math.abs(size) : 0, color };
+  return { font: standardFont(name), size: Number.isFinite(size) ? Math.abs(size) : 0, color };
+}
+
+/** What a new look shows. */
+export interface DrawnText {
+  text: string;
+  /** False: a part of the text is outside of the field. */
+  fits: boolean;
 }
 
 export class FieldLooks {
@@ -139,6 +188,7 @@ export class FieldLooks {
     private readonly doc: PDFDocument,
     private readonly engine: TextEngine,
     private readonly painter: TextPainter,
+    private readonly fontFor: (name: StandardFonts) => PDFFont,
   ) {}
 
   /** Size of the content of a widget and the matrix that turns it (/MK /R). */
@@ -171,10 +221,18 @@ export class FieldLooks {
     return context.register(context.formXObject(operators, { BBox: context.obj([0, 0, width, height]), Matrix: context.obj(matrix), Resources: { Font: names } }));
   }
 
+  /** Operators that show a line. `keyOf` gives the name of a font in the resources of the look. */
+  private line(line: FieldLine, size: number, font: StandardFonts, keyOf: (ref: PDFRef) => PDFName): PDFOperator[] {
+    if ("glyphs" in line) return this.painter.line(line.glyphs, line.x, line.y, size, keyOf);
+    if (!line.text) return [];
+    const standard = this.fontFor(font);
+    return [setFontAndSize(keyOf(standard.ref), +size.toFixed(3)), setTextMatrix(1, 0, 0, 1, +line.x.toFixed(3), +line.y.toFixed(3)), showText(standard.encodeText(line.text))];
+  }
+
   /** Write the look of a text field or a list. The engine must have the fonts for the text. */
-  drawText(dict: PDFDict, text: string) {
+  drawText(dict: PDFDict, text: string): DrawnText {
     const { width, height, matrix, mk } = this.frame(dict);
-    const { size: fontSize, color } = defaultAppearance(this.doc, dict);
+    const { font, size: fontSize, color } = defaultAppearance(this.doc, dict);
     const flags = flagsOf(dict);
     const isText = fieldType(dict) === "Tx";
     const alignment = numberOf(inherited(dict, "Q"));
@@ -184,32 +242,28 @@ export class FieldLooks {
       if (!key) fonts.set(ref, (key = N(`F${fonts.size + 1}`)));
       return key;
     };
+    const box = { width, height, multiline: isText && Boolean(flags & MULTILINE), comb: 0, align: "start" as const, fontSize, font };
     const content: PDFOperator[] = [];
     let marked: PDFOperator[] = [];
+    let drawn: DrawnText = { text, fits: true };
 
     if (!isText && !(flags & COMBO)) {
-      ({ content: marked } = this.selectedRows(dict, width, height, fontSize || 12));
       const size = fontSize || 12;
-      const top = numberOf(inherited(dict, "TI"));
-      optionsOf(dict).slice(top).forEach((option, i) => {
-        const [line] = layoutText(option.label.replace(/\n/g, " "), this.engine.fonts, { maxWidth: Infinity, direction: "ltr" });
-        const x = line.direction === "rtl" ? width - PAD_X - line.width * size : PAD_X;
-        content.push(...this.painter.line(line, x, height - PAD_Y - size - i * size * FIELD_LINE_HEIGHT, size, keyOf));
+      const row = size * FIELD_LINE_HEIGHT;
+      const options = optionsOf(dict).slice(numberOf(inherited(dict, "TI")));
+      marked = this.selectedRows(dict, options, width, height, row);
+      options.forEach((option, i) => {
+        const [line] = layoutFieldText(option.label.replace(/\n/g, " "), { ...box, fontSize: size, width: Infinity }, this.engine.fonts).lines;
+        const rtl = "glyphs" in line && line.glyphs.direction === "rtl";
+        content.push(...this.line({ ...line, x: rtl ? width - PAD_X - line.glyphs.width * size : PAD_X, y: height - PAD_Y - size - i * row }, size, font, keyOf));
       });
+      drawn = { text: options.map((o) => o.label).join("\n"), fits: true };
     } else {
-      const { size, lines } = layoutFieldText(
-        text,
-        {
-          width,
-          height,
-          multiline: isText && Boolean(flags & MULTILINE),
-          comb: isText && flags & COMB ? numberOf(inherited(dict, "MaxLen")) : 0,
-          align: alignment === 1 ? "center" : alignment === 2 ? "end" : "start",
-          fontSize,
-        },
-        this.engine.fonts,
-      );
-      for (const { line, x, y } of lines) content.push(...this.painter.line(line, x, y, size, keyOf));
+      const comb = isText && flags & COMB ? numberOf(inherited(dict, "MaxLen")) : 0;
+      const align = !isText || alignment === 0 ? "start" : alignment === 1 ? "center" : "end";
+      const { size, fits, lines } = layoutFieldText(text, { ...box, comb, align }, this.engine.fonts);
+      for (const line of lines) content.push(...this.line(line, size, font, keyOf));
+      drawn = { text: lines.map((line) => ("glyphs" in line ? line.glyphs.glyphs.map((g) => g.text).join("") : line.text)).join("\n"), fits };
     }
 
     const operators = [
@@ -217,7 +271,6 @@ export class FieldLooks {
       pushGraphicsState(),
       ...this.box(dict, width, height, mk),
       ...marked,
-      raw(`${PAD_Y} ${PAD_Y} ${Math.max(0, width - 2 * PAD_Y)} ${Math.max(0, height - 2 * PAD_Y)} re W n`),
       beginText(),
       raw(color),
       ...content,
@@ -226,28 +279,25 @@ export class FieldLooks {
       raw("EMC"),
     ];
     dict.set(N("AP"), this.doc.context.obj({ N: this.form(operators, width, height, matrix, fonts) }));
+    return drawn;
   }
 
   /** Blue bars behind the selected options of an open list, in the color that pdf.js and Acrobat use. */
-  private selectedRows(dict: PDFDict, width: number, height: number, size: number): { content: PDFOperator[] } {
+  private selectedRows(dict: PDFDict, options: readonly { value: string }[], width: number, height: number, row: number): PDFOperator[] {
     const value = inherited(dict, "V");
     const values = (value instanceof PDFArray ? value.asArray().map((v) => dict.context.lookup(v)) : [value]).map(textOf);
-    const top = numberOf(inherited(dict, "TI"));
-    const row = size * FIELD_LINE_HEIGHT;
-    const bars = optionsOf(dict)
-      .slice(top)
-      .flatMap((option, i) => (values.includes(option.value) ? [raw(`${PAD_Y} ${height - PAD_Y - (i + 1) * row} ${width - 2 * PAD_Y} ${row} re f`)] : []));
-    return { content: bars.length > 0 ? [raw("0.600006 0.756866 0.854904 rg"), ...bars] : [] };
+    const bars = options.flatMap((option, i) => (values.includes(option.value) ? [raw(`${PAD_Y} ${height - PAD_Y - (i + 1) * row} ${width - 2 * PAD_Y} ${row} re f`)] : []));
+    return bars.length > 0 ? [raw("0.600006 0.756866 0.854904 rg"), ...bars] : [];
   }
 
-  /** Write the "on" look of a check box or a radio button that has none: two lines, or a disc. */
-  drawButton(dict: PDFDict, state: PDFName, radio: boolean) {
+  /** Write the looks of a check box or a radio button that has none: two lines, or a disc, for `state`. */
+  drawButton(dict: PDFDict, state: PDFName) {
     const { width, height, matrix, mk } = this.frame(dict);
     const { context } = this.doc;
     const s = Math.min(width, height);
     const at = (x: number, y: number) => `${(width / 2 + x * s).toFixed(2)} ${(height / 2 + y * s).toFixed(2)}`;
     const k = 0.2 * 0.5523;
-    const mark = radio
+    const mark = flagsOf(dict) & RADIO
       ? `${at(0.2, 0)} m ${at(0.2, k)} ${at(k, 0.2)} ${at(0, 0.2)} c ${at(-k, 0.2)} ${at(-0.2, k)} ${at(-0.2, 0)} c ${at(-0.2, -k)} ${at(-k, -0.2)} ${at(0, -0.2)} c ${at(k, -0.2)} ${at(0.2, -k)} ${at(0.2, 0)} c f`
       : `${(0.12 * s).toFixed(2)} w 1 J 1 j ${at(-0.28, 0)} m ${at(-0.08, -0.24)} l ${at(0.3, 0.28)} l S`;
     const look = (operators: PDFOperator[]) => this.form([pushGraphicsState(), ...this.box(dict, width, height, mk), ...operators, popGraphicsState()], width, height, matrix, new Map());
@@ -271,15 +321,13 @@ function multiply(m: number[], n: number[]): number[] {
 }
 
 /**
- * Lock the form: draw each field on its page, as a reader shows it (PDF
- * 32000-1, 12.5.5), and remove the fields. Buttons that are not for print,
- * for example "Reset", go away.
+ * Make fields a part of their page: draw each one there, as a reader shows it
+ * (PDF 32000-1, 12.5.5), and remove it from the form. Buttons that are not
+ * for print, for example "Reset", go away.
  */
-export function flattenForm(doc: PDFDocument, widgets: readonly WidgetDict[]) {
+export function flattenFields(doc: PDFDocument, widgets: readonly WidgetDict[]) {
   for (const { page, dict } of widgets) {
-    const flags = numberOf(dict.lookup(N("F")));
-    const isButton = fieldType(dict) === "Btn" && Boolean(flagsOf(dict) & PUSH_BUTTON);
-    const look = flags & (FLAG_HIDDEN | FLAG_NO_VIEW) || (isButton && !(flags & FLAG_PRINT)) ? null : currentLook(dict);
+    const look = !isVisible(dict) || (isPushButton(dict) && !(numberOf(dict.lookup(N("F"))) & PRINT)) ? null : currentLook(dict);
     if (!look) continue;
     const numbers = (key: string, fallback: number[]) => {
       const array = look.stream.dict.lookup(N(key));
@@ -293,21 +341,38 @@ export function flattenForm(doc: PDFDocument, widgets: readonly WidgetDict[]) {
     const width = Math.max(...corners.map((c) => c[0])) - left;
     const height = Math.max(...corners.map((c) => c[1])) - bottom;
     if (width === 0 || height === 0) continue;
-    const rect = dict.lookup(N("Rect"), PDFArray).asRectangle();
+    const rect = rectOf(dict);
     // The reader fits the box of the look into the rectangle of the widget. The matrix of the look itself applies when it is drawn.
-    const fit = multiply([1, 0, 0, 1, -left, -bottom], [Math.abs(rect.width) / width, 0, 0, Math.abs(rect.height) / height, Math.min(rect.x, rect.x + rect.width), Math.min(rect.y, rect.y + rect.height)]);
+    const fit = multiply([1, 0, 0, 1, -left, -bottom], [(rect.x2 - rect.x1) / width, 0, 0, (rect.y2 - rect.y1) / height, rect.x1, rect.y1]);
     look.stream.dict.set(N("Type"), N("XObject"));
     look.stream.dict.set(N("Subtype"), N("Form"));
     const name = page.node.newXObject("Field", look.ref);
     page.pushOperators(pushGraphicsState(), concatTransformationMatrix(fit[0], fit[1], fit[2], fit[3], fit[4], fit[5]), drawObject(name), popGraphicsState());
   }
-  const fields = new Set(widgets.map((w) => w.dict));
+
+  const gone = new Set(widgets.map((w) => w.dict));
+  const rest = (list: PDFArray) => list.asArray().filter((entry) => !gone.has(doc.context.lookup(entry) as PDFDict));
   for (const page of new Set(widgets.map((w) => w.page))) {
-    const annots = page.node.Annots();
-    const rest = annots?.asArray().filter((entry) => !fields.has(doc.context.lookup(entry) as PDFDict)) ?? [];
-    if (rest.length > 0) page.node.set(N("Annots"), doc.context.obj(rest));
+    const annots = rest(page.node.Annots()!);
+    if (annots.length > 0) page.node.set(N("Annots"), doc.context.obj(annots));
     else page.node.delete(N("Annots"));
   }
-  doc.catalog.delete(N("AcroForm"));
+  // A field with no widget left goes away too, and so on up to the form.
+  const form = doc.catalog.lookupMaybe(N("AcroForm"), PDFDict);
+  const owners: [PDFDict, string][] = [...parentsOf(widgets).map((dict): [PDFDict, string] => [dict, "Kids"]), ...(form ? [[form, "Fields"] as [PDFDict, string]] : [])];
+  for (const [owner, key] of owners) {
+    const list = owner.lookup(N(key));
+    if (!(list instanceof PDFArray)) continue;
+    const left = rest(list);
+    if (left.length > 0) owner.set(N(key), doc.context.obj(left));
+    else if (owner === form) doc.catalog.delete(N("AcroForm"));
+    else gone.add(owner);
+  }
 }
 
+/** The parents of the widgets, each one before its own parent. */
+function parentsOf(widgets: readonly WidgetDict[]): PDFDict[] {
+  const depths = new Map<PDFDict, number>();
+  for (const { dict } of widgets) ancestry(dict).slice(1).forEach((at, i, all) => depths.set(at, all.length - i));
+  return [...depths].sort((a, b) => b[1] - a[1]).map(([dict]) => dict);
+}

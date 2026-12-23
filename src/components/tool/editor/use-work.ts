@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { EditObj, Work } from "./model";
 
-const EMPTY: Work = { objects: [], values: {} };
+const EMPTY: Work = { objects: [], values: new Map() };
 const MAX_STEPS = 50;
 
 interface History {

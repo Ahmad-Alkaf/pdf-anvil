@@ -1,5 +1,7 @@
 // The fields of a PDF form as the editor needs them. read.ts makes this model
-// with pdf.js, and save.ts writes the values back.
+// with pdf.js, and write.ts writes the values back.
+
+import type { StandardFonts } from "pdf-lib";
 
 /**
  * Value of a field. Text: the text. Check box and radio button: the export
@@ -8,7 +10,7 @@
  */
 export type FieldValue = string | string[];
 /** Values by field name. Widgets with the same name show the same value. */
-export type FieldValues = Readonly<Record<string, FieldValue>>;
+export type FieldValues = ReadonlyMap<string, FieldValue>;
 
 interface WidgetBase {
   /** Id of the annotation in pdf.js. */
@@ -17,6 +19,8 @@ interface WidgetBase {
   field: string;
   /** 0-based page index. */
   page: number;
+  /** Place in the file (rectKey). save.ts finds the widget with it, because qpdf changes the object numbers. */
+  key: string;
   /** Place on the page as the viewer shows it: points, origin at the top left corner. */
   x: number;
   y: number;
@@ -40,6 +44,8 @@ export interface TextWidget extends WidgetBase {
   align: "start" | "center" | "end";
   /** 0: the size follows from the height of the field and the text. */
   fontSize: number;
+  /** For text that a standard font can write. */
+  font: StandardFonts;
   color: string;
   /** Date format of the field, for example "mm/dd/yyyy", or "". */
   hint: string;
@@ -60,6 +66,7 @@ export interface ChoiceWidget extends WidgetBase {
   editable: boolean;
   multiple: boolean;
   fontSize: number;
+  font: StandardFonts;
   color: string;
 }
 
@@ -104,14 +111,32 @@ export interface PdfForm {
   signed: boolean;
 }
 
+/** Annotation flags (/F) of a widget that no viewer shows: Hidden and NoView. */
+export const NOT_SHOWN = 0x02 | 0x20;
+
+/** Name for a place in the file: the rectangle of a widget, with any two opposite corners. */
+export function rectKey(x1: number, y1: number, x2: number, y2: number): string {
+  return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)].map((n) => n.toFixed(1)).join(" ");
+}
+
+const listOf = (value: FieldValue | undefined) => ([] as string[]).concat(value ?? []).filter((v) => v !== "");
+
+/** No value, "", and an empty list are the same. */
 export function sameValue(a: FieldValue | undefined, b: FieldValue | undefined): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => v === b[i]);
-  return a === b;
+  const [x, y] = [listOf(a), listOf(b)];
+  return x.length === y.length && x.every((v, i) => v === y[i]);
+}
+
+export const isEmpty = (value: FieldValue | undefined) => listOf(value).length === 0;
+
+/** The value that the page shows for a field. */
+export function shownValue(form: PdfForm, values: FieldValues, field: string): FieldValue {
+  return values.get(field) ?? form.initial.get(field) ?? "";
 }
 
 /** The fields with another value than in the file. */
 export function changedFields(form: PdfForm, values: FieldValues): string[] {
-  return Object.keys(values).filter((name) => !sameValue(values[name], form.initial[name]));
+  return [...values.keys()].filter((name) => !sameValue(values.get(name), form.initial.get(name)));
 }
 
 /** Can the user change this widget? */
@@ -124,7 +149,7 @@ export function typedTexts(form: PdfForm, values: FieldValues): Map<string, stri
   const changed = new Set(changedFields(form, values));
   const texts = new Map<string, string>();
   for (const w of form.widgets) {
-    if (changed.has(w.field) && (w.type === "text" || (w.type === "choice" && w.editable))) texts.set(w.field, String(values[w.field]));
+    if (changed.has(w.field) && (w.type === "text" || (w.type === "choice" && w.editable))) texts.set(w.field, String(values.get(w.field)));
   }
   return texts;
 }

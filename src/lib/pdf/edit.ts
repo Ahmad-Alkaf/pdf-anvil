@@ -26,6 +26,7 @@ import {
   type PDFName,
   type PDFPage,
   type PDFRef,
+  type StandardFonts,
   popGraphicsState,
   pushGraphicsState,
   rgb,
@@ -146,7 +147,7 @@ function visibleBox(page: PDFPage): Rectangle {
   return width > 0 && height > 0 ? { x, y, width, height } : media;
 }
 
-function frameOf(page: PDFPage): VisualFrame {
+export function frameOf(page: PDFPage): VisualFrame {
   const box = visibleBox(page);
   const rotation = norm360(page.getRotation().angle);
   const swap = rotation === 90 || rotation === 270;
@@ -190,14 +191,14 @@ export function hexToRgb(hex: string) {
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-function drawText(page: PDFPage, frame: VisualFrame, op: TextOp, engine: TextEngine, painter: TextPainter, fontFor: (font: EditFont) => PDFFont, keyOf: (page: PDFPage, ref: PDFRef) => PDFName) {
+function drawText(page: PDFPage, frame: VisualFrame, op: TextOp, engine: TextEngine, painter: TextPainter, fontFor: (font: StandardFonts) => PDFFont, keyOf: (page: PDFPage, ref: PDFRef) => PDFName) {
   const size = Math.max(1, op.size);
   const box = layoutTextBox({ ...op, size, width: Math.max(size, op.width) }, engine.fonts);
   const color = hexToRgb(op.color);
   for (const line of box.lines) {
     const p = toPageSpace(frame, op.x + line.x, op.y - line.baseline);
     if ("text" in line) {
-      if (line.text) page.drawText(line.text, { x: p.x, y: p.y, size, font: fontFor(op.font), color, rotate: degrees(frame.rotation) });
+      if (line.text) page.drawText(line.text, { x: p.x, y: p.y, size, font: fontFor(FONT_NAMES[op.font]), color, rotate: degrees(frame.rotation) });
       continue;
     }
     if (line.glyphs.glyphs.length === 0) continue;
@@ -265,20 +266,11 @@ function drawPath(page: PDFPage, frame: VisualFrame, op: PathOp) {
  * Draw every op on its page. Ops on pages that do not exist are skipped.
  * The caller calls `painter.finish()` after the last text of the document.
  */
-export async function drawEdits(doc: PDFDocument, edits: readonly EditOp[], engine: TextEngine, painter: TextPainter, onProgress?: Progress): Promise<void> {
+export async function drawEdits(doc: PDFDocument, edits: readonly EditOp[], engine: TextEngine, painter: TextPainter, fontFor: (font: StandardFonts) => PDFFont, onProgress?: Progress): Promise<void> {
   const pages = doc.getPages();
-  const standardFonts = new Map<EditFont, PDFFont>();
   const fontKeys = new Map<PDFPage, Map<PDFRef, PDFName>>();
   const images = new Map<Uint8Array, PDFImage>();
 
-  const fontFor = (name: EditFont) => {
-    let font = standardFonts.get(name);
-    if (!font) {
-      font = doc.embedStandardFont(FONT_NAMES[name]);
-      standardFonts.set(name, font);
-    }
-    return font;
-  };
   const keyOf = (page: PDFPage, ref: PDFRef) => {
     let keys = fontKeys.get(page);
     if (!keys) fontKeys.set(page, (keys = new Map()));

@@ -8,6 +8,7 @@ import { PointerText } from "@/components/ui/pointer-text";
 import type { Point } from "@/lib/pdf/edit";
 import { changedFields, fieldTitle, isFillable, typedTexts, type FormWidget, type SignatureWidget } from "@/lib/pdf/form/model";
 import type { SaveJob } from "@/lib/pdf/form/save";
+import { shownText } from "@/lib/pdf/form/text-field";
 import type { ButtonLooks } from "@/lib/pdf/render-page";
 import { useLocale } from "@/locales/context";
 import { format, plural } from "@/locales/format";
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { ActionBar } from "../action-bar";
 import { FieldLayer, fieldStops, type FieldActions } from "./field-layer";
 import { DRAG_MODES, fitPath, markPath, moveObject, newId, pathBounds, toEditOps, type Box, type EditObj, type ImageObj, type MarkShape, type Mode, type PathObj, type TextObj } from "./model";
-import { formNotices, Notice } from "./notices";
+import { formNotices, Notice, Places, type Problem } from "./notices";
 import { ObjectView } from "./object-view";
 import { PageCanvas } from "./page-canvas";
 import { PageStrip } from "./page-strip";
@@ -126,14 +127,24 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
   const problems = useMemo(() => {
     // `fonts` is a dependency: missingIn reads the loaded fonts.
     if (fonts.length === 0) return [];
-    const inObjects = objects.flatMap((o) => (o.type === "text" ? [{ obj: o as TextObj | null, widget: null as FormWidget | null, page: o.page, name: format(m.textBox, { text: o.text.slice(0, 24) }), chars: missingIn(o.text) }] : []));
+    const inObjects = objects.flatMap((o) => (o.type === "text" && missingIn(o.text).length > 0 ? [{ obj: o as TextObj | null, widget: null as FormWidget | null, page: o.page, name: format(m.textBox, { text: o.text.slice(0, 24) }), text: o.text }] : []));
     const inFields = [...fieldTexts].flatMap(([field, text]) => {
-      const widget = form.widgets.find((w) => w.field === field);
-      return widget ? [{ obj: null, widget, page: widget.page, name: fieldTitle(widget), chars: missingIn(text) }] : [];
+      const widget = missingIn(text).length > 0 && form.widgets.find((w) => w.field === field);
+      return widget ? [{ obj: null, widget, page: widget.page, name: fieldTitle(widget), text }] : [];
     });
-    return [...inObjects, ...inFields].filter((p) => p.chars.length > 0);
+    return [...inObjects, ...inFields];
   }, [objects, fieldTexts, fonts, form, m]);
   const invalidFields = useMemo(() => new Set(problems.flatMap((p) => (p.widget ? [p.widget.field] : []))), [problems]);
+
+  /** Fields that are too small for their text. */
+  const tooLong = useMemo(
+    () =>
+      [...fieldTexts].flatMap(([field, text]) => {
+        const widget = !invalidFields.has(field) && form.widgets.find((w) => w.field === field && (w.type === "text" || w.type === "choice") && !shownText(w, text, fonts).fits);
+        return widget ? [{ obj: null, widget, page: widget.page, name: fieldTitle(widget) }] : [];
+      }),
+    [fieldTexts, invalidFields, form, fonts],
+  );
 
   // ---- selection and pages -------------------------------------------------
 
@@ -180,7 +191,7 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
     setEditingId(id);
   };
 
-  const showProblem = (problem: (typeof problems)[number]) => {
+  const showProblem = (problem: Problem) => {
     goTo(problem.page);
     if (problem.obj) {
       setMode("select");
@@ -208,7 +219,7 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
 
   const fieldActions = useMemo<FieldActions>(
     () => ({
-      onChange: (widget, value) => (widget.type === "text" ? change : commit)((work) => ({ ...work, values: { ...work.values, [widget.field]: value } })),
+      onChange: (widget, value) => (widget.type === "text" ? change : commit)((work) => ({ ...work, values: new Map(work.values).set(widget.field, value) })),
       onFocus: (element, size) => {
         select(null);
         begin();
@@ -393,10 +404,12 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
     objects.length > 0 && format(m.summary, { items: plural(messages.common.itemCount, objects.length), pages: plural(messages.common.pageCount, counts.size) }),
   ].filter(Boolean);
 
-  const missing = format(m.missing, { chars: [...new Set(problems.flatMap((p) => p.chars))].join(" ") });
+  const missing = format(m.missing, { chars: [...new Set(problems.flatMap((p) => missingIn(p.text)))].join(" ") });
+  const cannotLock = lock && tooLong.length > 0;
   let saveHint = summary.length > 0 ? summary.join(" · ") : m.addSomething;
   // Why the button is off. On a phone the bar with the button covers the notices.
   if (problems.length > 0) saveHint = missing;
+  else if (cannotLock) saveHint = messages.errors["field-too-long"];
   else if (fontStatus !== "ready") saveHint = fontStatus === "loading" ? m.loadingFont : m.fontFailed;
 
   const changeText = (style: Partial<TextStyle>) => {
@@ -530,15 +543,13 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
           <p>
             {missing} {m.missingFix}
           </p>
-          <ul className="mt-1 flex flex-wrap gap-2">
-            {problems.map((p) => (
-              <li key={p.obj?.id ?? p.widget!.id}>
-                <Button variant="outline" size="sm" className="h-auto min-h-8 py-1 whitespace-normal" onClick={() => showProblem(p)}>
-                  {format(m.place, { page: p.page + 1, name: p.name })}
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <Places problems={problems} onShow={showProblem} />
+        </Notice>
+      )}
+      {tooLong.length > 0 && (
+        <Notice tone="warning">
+          <p>{cannotLock ? messages.errors["field-too-long"] : m.tooLong}</p>
+          <Places problems={tooLong} onShow={showProblem} />
         </Notice>
       )}
       {fontStatus === "failed" && (
@@ -566,7 +577,7 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
           onSave({ form, values, lock, edits: toEditOps(history.current().objects, sizes, direction, boxOf) });
         }}
         onReset={onReset}
-        disabled={!ready || fontStatus !== "ready" || problems.length > 0 || (summary.length === 0 && !lock)}
+        disabled={!ready || fontStatus !== "ready" || problems.length > 0 || cannotLock || (summary.length === 0 && !lock)}
         busy={busy}
         progress={progress}
         hint={saveHint}

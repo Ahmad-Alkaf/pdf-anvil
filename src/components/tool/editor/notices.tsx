@@ -2,9 +2,13 @@
 
 import type { ReactNode } from "react";
 import { Info, TriangleAlert } from "lucide-react";
-import type { PdfForm } from "@/lib/pdf/form/model";
+import { Button } from "@/components/ui/button";
+import type { FormWidget, PdfForm } from "@/lib/pdf/form/model";
+import { useMessages } from "@/locales/context";
+import { format } from "@/locales/format";
 import type { Messages } from "@/locales/types";
 import { cn } from "@/lib/utils";
+import type { TextObj } from "./model";
 
 /** Why the tool cannot change this file, or null. */
 export function blockedReason(m: Messages["edit"], form: PdfForm): string | null {
@@ -43,5 +47,30 @@ export function Notice({ tone = "info", children }: Props) {
       <Icon className={cn("mt-0.5 size-4 shrink-0", tone === "info" && "text-primary")} aria-hidden="true" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
+  );
+}
+
+/** A text that the user must change: in a text box or in a field. */
+export interface Problem {
+  obj: TextObj | null;
+  widget: FormWidget | null;
+  /** 0-based page index. */
+  page: number;
+  name: string;
+}
+
+/** Buttons that go to the texts with a problem. */
+export function Places({ problems, onShow }: { problems: readonly Problem[]; onShow: (problem: Problem) => void }) {
+  const m = useMessages().edit;
+  return (
+    <ul className="mt-1 flex flex-wrap gap-2">
+      {problems.map((p) => (
+        <li key={p.obj?.id ?? p.widget!.id}>
+          <Button variant="outline" size="sm" className="h-auto min-h-8 py-1 whitespace-normal" onClick={() => onShow(p)}>
+            {format(m.place, { page: p.page + 1, name: p.name })}
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }

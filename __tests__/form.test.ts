@@ -1,15 +1,16 @@
 // Forms: read the fields, save the values, and read the saved file with pdf.js
 // again. The form is our own (helpers/form.ts). pdf.js, qpdf, and HarfBuzz are
 // the real ones.
-import { decodePDFRawStream, PDFArray, PDFDict, PDFName, PDFRawStream, PDFStream, type PDFDocument } from "pdf-lib";
+import { decodePDFRawStream, PDFArray, PDFDict, PDFName, PDFRawStream, PDFStream, StandardFonts, type PDFDocument } from "pdf-lib";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { QPDF_IN, QPDF_OUT } from "@/lib/pdf/qpdf-args";
 import { restoreEncryptionWith, unlockWith, type RunQpdf } from "@/lib/pdf/qpdf-core";
-import { changedFields, fieldTitle, innerSize, isFillable, typedTexts, type FieldValues, type FormWidget, type PdfForm, type TextWidget } from "@/lib/pdf/form/model";
+import { changedFields, fieldTitle, innerSize, isFillable, typedTexts, type FieldValue, type FormWidget, type PdfForm, type TextWidget } from "@/lib/pdf/form/model";
 import { hasDigitalSignature, readForm } from "@/lib/pdf/form/read";
 import { saveEditor, type SaveJob } from "@/lib/pdf/form/save";
-import { fieldFontSize, layoutFieldText, needsOwnLook, type FieldBox } from "@/lib/pdf/form/text-field";
-import { lineExtent } from "@/lib/text/layout";
+import { layoutFieldText, standardFont, type FieldBox, type FieldLine } from "@/lib/pdf/form/text-field";
+import { metricsOf } from "@/lib/pdf/text-box";
+import { lineExtent, type TextLine } from "@/lib/text/layout";
 import { makeEngine } from "./helpers/engine";
 import { openPdf } from "./helpers/fixtures";
 import { makeForm, type FormOptions } from "./helpers/form";
@@ -32,14 +33,18 @@ async function read(bytes: Uint8Array): Promise<PdfForm> {
   return form;
 }
 
-const save = (bytes: Uint8Array, form: PdfForm, values: FieldValues, more: Partial<SaveJob> = {}) =>
-  saveEditor({ bytes, form, values: { ...form.initial, ...values }, edits: [], lock: false, ...more }, engine, {
+type Values = Record<string, FieldValue>;
+/** The values of the file as a plain object, for toMatchObject. */
+const initialOf = (form: PdfForm): Values => Object.fromEntries(form.initial);
+
+const save = (bytes: Uint8Array, form: PdfForm, values: Values, more: Partial<SaveJob> = {}) =>
+  saveEditor({ bytes, form, values: new Map(Object.entries(values)), edits: [], lock: false, ...more }, engine, {
     decrypt: (data) => unlockWith(qpdf, data, ""),
     restore: (data, original) => restoreEncryptionWith(qpdf, data, original),
   });
 
 /** Fill in the form and read the result. */
-async function fill(values: FieldValues, options?: FormOptions, more?: Partial<SaveJob>) {
+async function fill(values: Values, options?: FormOptions, more?: Partial<SaveJob>) {
   const bytes = await makeForm(options);
   const out = await save(bytes, await read(bytes), values, more);
   return { bytes, out, form: await read(out), doc: await openPdf(out) };
@@ -95,7 +100,7 @@ describe("read", () => {
     // The place on the page as shown, from its top left corner. pdf-lib adds half of the border (1 pt) on each side.
     expect(byName(form, "person.name")).toMatchObject({ x: 119.5, y: 19.5, w: 241, h: 21 });
     expect(form).toMatchObject({ dynamicXfa: false, calculates: false, signed: false, permissions: { encrypted: false, fill: true, modify: true } });
-    expect(form.initial).toMatchObject({ locked: "Number 7", agree: "", size: "", "person.name": "" });
+    expect(initialOf(form)).toMatchObject({ locked: "Number 7", agree: "", size: "", "person.name": "" });
   });
 
   it("names a field by its tooltip or by the last part of its name", async () => {
@@ -132,7 +137,7 @@ describe("read", () => {
 });
 
 describe("save", () => {
-  const values: Record<string, FieldValues> = {
+  const values: Record<string, Values> = {
     English: { "person.name": "Jane Smith", notes: "First\nSecond", code: "AB12", other: ["Grey"] },
     Arabic: { "person.name": "سارة Smith (12)", notes: "السطر الأول\nالسطر الثاني", code: "سعد١٢", other: ["بنفسجي"] },
     Vietnamese: { "person.name": "Nguyễn Thị Ánh", notes: "Đường số 5", code: "ĐƯỜNG", other: ["Tím"] },
@@ -143,8 +148,8 @@ describe("save", () => {
     it(`writes each kind of field: ${language}`, async () => {
       const all = { ...texts, agree: "Yes", size: "large", city: ["Oslo"], colors: ["Red", "Blue"], total: "100" };
       const { form, doc } = await fill(all);
-      expect(form.initial).toMatchObject(all);
-      expect(form.initial.locked).toBe("Number 7");
+      expect(initialOf(form)).toMatchObject(all);
+      expect(form.initial.get("locked")).toBe("Number 7");
       // Each field that the user filled in has a look that draws text or a mark, and no reader has to make it.
       const widgets = widgetDicts(doc);
       for (const field of ["name", "notes", "code", "other", "city", "colors", "total"]) expect(look(widgets.get(field)![0]), field).toMatch(/T[jJ]/);
@@ -154,7 +159,7 @@ describe("save", () => {
 
   it("turns on the one button of a group that the user selected, and the group has its value", async () => {
     const { doc, form } = await fill({ size: "large" });
-    expect(form.initial.size).toBe("large");
+    expect(form.initial.get("size")).toBe("large");
     // pdf-lib names the states 0 and 1, and keeps the words in /Opt.
     const buttons = widgetDicts(doc).get("size")!;
     expect(buttons.map((b) => String(b.lookup(N("AS"))))).toEqual(["/Off", "/1"]);
@@ -164,12 +169,12 @@ describe("save", () => {
   it("changes a value that is in the form, also back to nothing", async () => {
     const first = await fill({ "person.name": "منى", agree: "Yes", city: ["Lima"] });
     const again = await read(await save(first.out, first.form, { "person.name": "", agree: "", city: ["Rome"] }));
-    expect(again.initial).toMatchObject({ "person.name": "", agree: "", city: ["Rome"] });
+    expect(initialOf(again)).toMatchObject({ "person.name": "", agree: "", city: ["Rome"] });
   });
 
   it("changes nothing in the fields when the user only draws", async () => {
     const { form, doc } = await fill({}, {}, { edits: [{ type: "rect", page: 0, x: 0, y: 0, width: 9, height: 9, fill: "#ffffff" }] });
-    expect(form.initial.locked).toBe("Number 7");
+    expect(form.initial.get("locked")).toBe("Number 7");
     expect(form.widgets).toHaveLength(13);
     expect(doc.getPage(0).node.Contents()).toBeInstanceOf(PDFArray);
   });
@@ -209,7 +214,7 @@ describe("encrypted forms", () => {
     expect(form.permissions).toEqual({ encrypted: true, fill: true, modify: false });
     const out = await save(bytes, form, { "person.name": "Łucja منى", agree: "Yes" });
     const after = await read(out);
-    expect(after.initial).toMatchObject({ "person.name": "Łucja منى", agree: "Yes" });
+    expect(initialOf(after)).toMatchObject({ "person.name": "Łucja منى", agree: "Yes" });
     expect(after.permissions).toEqual(form.permissions);
     expect(await info(out)).toBe(await info(bytes));
   });
@@ -232,16 +237,34 @@ describe("encrypted forms", () => {
 });
 
 describe("text in a field", () => {
-  const box: FieldBox = { width: 120, height: 20, multiline: false, comb: 0, align: "start", fontSize: 0 };
+  const box: FieldBox = { width: 120, height: 20, multiline: false, comb: 0, align: "start", fontSize: 0, font: StandardFonts.Helvetica };
+  const widthOf = (line: FieldLine) => ("glyphs" in line ? line.glyphs.width : metricsOf(StandardFonts.Helvetica).widthOfTextAtSize(line.text, 1));
 
   it("gets smaller when it does not fit, and never larger than the size of the field", async () => {
     await engine.prepare("س");
-    const long = "اسم طويل جدا لا يدخل في هذا الحقل الصغير";
-    const { size, lines } = layoutFieldText(long, box, engine.fonts);
-    expect(size).toBeLessThan(10);
-    expect(lines[0].line.width * size).toBeLessThanOrEqual(116.01);
-    expect(fieldFontSize("اسم", { ...box, fontSize: 9 }, engine.fonts)).toBe(9);
-    expect(fieldFontSize("Jane", { ...box, fontSize: 9 }, [])).toBe(9);
+    for (const long of ["اسم طويل جدا لا يدخل في هذا الحقل الصغير", "A long name that does not fit into this small field"]) {
+      const { size, fits, lines } = layoutFieldText(long, box, engine.fonts);
+      expect(size).toBeLessThan(10);
+      expect(widthOf(lines[0]) * size).toBeLessThanOrEqual(116.01);
+      expect(fits).toBe(true);
+    }
+    expect(layoutFieldText("اسم", { ...box, fontSize: 9 }, engine.fonts).size).toBe(9);
+    expect(layoutFieldText("Jane", { ...box, fontSize: 9 }, []).size).toBe(9);
+  });
+
+  it("knows when a field is too small, also with the smallest letters", async () => {
+    await engine.prepare("س山");
+    const notes = { ...box, multiline: true, height: 60, fontSize: 10 };
+    for (const word of ["word ", "كلمة ", "山田太郎"]) {
+      expect(layoutFieldText(word.repeat(3).trim(), box, engine.fonts).fits, word).toBe(true);
+      expect(layoutFieldText(word.repeat(100).trim(), box, engine.fonts), word).toMatchObject({ size: 4, fits: false });
+      const some = layoutFieldText(word.repeat(30).trim(), notes, engine.fonts);
+      expect(some.fits, word).toBe(true);
+      expect(some.lines.length * some.size * 1.35, word).toBeLessThanOrEqual(58.01);
+      // The next larger size does not fit: the letters are not smaller than necessary.
+      if (some.size < 10) expect(layoutFieldText(word.repeat(30).trim(), { ...notes, height: 1000, fontSize: some.size + 0.5 }, engine.fonts).lines.length * (some.size + 0.5) * 1.35, word).toBeGreaterThan(58);
+      expect(layoutFieldText(word.repeat(2000).trim(), notes, engine.fonts), word).toMatchObject({ size: 4, fits: false });
+    }
   });
 
   it("stays inside of the field with its lowest and highest letters", async () => {
@@ -249,7 +272,7 @@ describe("text in a field", () => {
     for (const text of ["بنفسجي", "ẤẬ", "gjpqy ł"]) {
       for (const fontSize of [0, 16]) {
         const { size, lines } = layoutFieldText(text, { ...box, fontSize }, engine.fonts);
-        const [low, high] = lineExtent(lines[0].line, engine.fonts);
+        const [low, high] = lineExtent((lines[0] as { glyphs: TextLine }).glyphs, engine.fonts);
         expect(lines[0].y + low * size, text).toBeGreaterThanOrEqual(1 - 1e-6);
         expect(lines[0].y + high * size, text).toBeLessThanOrEqual(19 + 1e-6);
       }
@@ -257,26 +280,25 @@ describe("text in a field", () => {
   });
 
   it("puts one letter in the middle of each cell, from the right for Arabic", () => {
-    const comb = { ...box, comb: 6 };
     const middles = (text: string) => {
-      const { size, lines } = layoutFieldText(text, comb, engine.fonts);
-      return lines.map(({ line, x }) => Math.round(x + (line.width * size) / 2));
+      const { size, lines } = layoutFieldText(text, { ...box, comb: 6 }, engine.fonts);
+      return lines.map((line) => Math.round(line.x + (widthOf(line) * size) / 2));
     };
     expect(middles("AB1")).toEqual([10, 30, 50]);
     expect(middles("سعد")).toEqual([110, 90, 70]);
   });
 
-  it("writes the look itself where pdf.js does not do it well", () => {
-    expect(needsOwnLook("Jane", box)).toBe(false);
-    expect(needsOwnLook("A long text that does not fit", { ...box, fontSize: 12 })).toBe(true);
-    expect(needsOwnLook("AB", { ...box, comb: 6 })).toBe(true);
+  it("takes the standard font that is nearest to the font of the form", () => {
+    expect(["Helv", "HelveticaLTStd-Bold", "ArialMT", "TiRo", "TimesNewRomanPS-BoldMT", "Cour", "CoBo", "OpenSans-Regular", "F1"].map(standardFont)).toEqual([
+      StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.Helvetica, StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.Helvetica, StandardFonts.Helvetica,
+    ]);
   });
 });
 
 describe("values", () => {
   it("lists the changed fields and the typed texts", async () => {
     const form = await read(await makeForm());
-    const values = { ...form.initial, "person.name": "A", agree: "Yes", city: ["Rome"], notes: "" };
+    const values = new Map<string, FieldValue>([...form.initial, ["person.name", "A"], ["agree", "Yes"], ["city", ["Rome"]], ["notes", ""]]);
     expect(changedFields(form, values).sort()).toEqual(["agree", "city", "person.name"]);
     expect([...typedTexts(form, values).values()]).toContain("A");
     expect((byName(form, "code") as TextWidget).hint).toBe("");

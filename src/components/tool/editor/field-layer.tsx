@@ -2,15 +2,16 @@
 
 import { memo, useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
-import { fieldTitle, innerSize, isFillable, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm, type SignatureWidget, type TextWidget } from "@/lib/pdf/form/model";
-import { FIELD_LINE_HEIGHT, fieldFontSize, PAD_X, PAD_Y } from "@/lib/pdf/form/text-field";
+import { StandardFonts } from "pdf-lib";
+import { fieldTitle, innerSize, isFillable, shownValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm, type SignatureWidget, type TextWidget } from "@/lib/pdf/form/model";
+import { FIELD_LINE_HEIGHT, PAD_X, PAD_Y, shownText } from "@/lib/pdf/form/text-field";
 import type { ButtonLooks } from "@/lib/pdf/render-page";
 import { isWinAnsi } from "@/lib/pdf/text-box";
 import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
 import { cleanText, type LoadedFont } from "@/lib/text/layout";
 import { useMessages } from "@/locales/context";
 import { cn } from "@/lib/utils";
-import { CSS_FONTS } from "./text-lines";
+import { cssFont } from "./text-lines";
 
 /** Smallest side of the touch area of a check box, in CSS pixels. */
 const TOUCH_SIZE = 28;
@@ -70,7 +71,7 @@ export function FieldLayer({ form, page, values, scale, active, fonts, looks, in
         <WidgetView
           key={widget.id}
           widget={widget}
-          value={values[widget.field] ?? form.initial[widget.field] ?? ""}
+          value={shownValue(form, values, widget.field)}
           enabled={!widget.readOnly}
           active={active}
           scale={scale}
@@ -187,12 +188,14 @@ function common({ widget, enabled, invalid, actions }: ViewProps<FormWidget>, si
   };
 }
 
+/** The font that the saved field will have. */
+const letters = ({ font }: TextWidget | ChoiceWidget, text: string): CSSProperties => (isWinAnsi(cleanText(text)) ? cssFont(font) : { fontFamily: CSS_ENGINE_FONTS });
+
 function TextField(props: ViewProps<TextWidget>) {
   const { widget, scale, fonts, invalid, actions } = props;
   const value = String(props.value);
-  const { width, height } = innerSize(widget);
-  const size = useMemo(() => fieldFontSize(value, { ...widget, width, height }, fonts), [value, widget, width, height, fonts]);
-  const cell = widget.comb ? width / widget.comb : 0;
+  const { size } = shownText(widget, value, fonts);
+  const cell = widget.comb ? innerSize(widget).width / widget.comb : 0;
   const shared = {
     ...common(props, size),
     value,
@@ -205,7 +208,7 @@ function TextField(props: ViewProps<TextWidget>) {
     className: cn(FIELD, "resize-none text-start placeholder:text-slate-500", widget.required && !value && REQUIRED, invalid && INVALID),
     style: {
       padding: `0 ${PAD_X * scale}px`,
-      fontFamily: isWinAnsi(cleanText(value)) ? CSS_FONTS.Helvetica : CSS_ENGINE_FONTS,
+      ...letters(widget, value),
       fontSize: size * scale,
       color: widget.color,
       textAlign: widget.align === "start" ? undefined : widget.align,
@@ -217,7 +220,7 @@ function TextField(props: ViewProps<TextWidget>) {
   if (cell > 0) {
     // One letter in the middle of each cell: a font with equal widths (0.6 em) and space between the letters.
     const gap = cell * scale - 0.6 * size * scale;
-    return <input {...shared} type="text" enterKeyHint="next" style={{ ...shared.style, fontFamily: CSS_FONTS.Courier, letterSpacing: gap, padding: 0, paddingInlineStart: gap / 2 }} />;
+    return <input {...shared} type="text" enterKeyHint="next" style={{ ...shared.style, fontFamily: cssFont(StandardFonts.Courier).fontFamily, letterSpacing: gap, padding: 0, paddingInlineStart: gap / 2 }} />;
   }
   return <input {...shared} type="text" enterKeyHint="next" />;
 }
@@ -270,19 +273,15 @@ function ButtonField(props: ViewProps<ButtonWidget>) {
 function ChoiceField(props: ViewProps<ChoiceWidget>) {
   const { widget, scale, fonts, actions } = props;
   const values = ([] as string[]).concat(props.value);
-  const { width, height } = innerSize(widget);
   const labelOf = (v: string) => widget.options.find((o) => o.value === v)?.label ?? v;
   const text = values.map(labelOf).join(", ");
-  const size = useMemo(
-    () => (widget.open ? widget.fontSize || 12 : fieldFontSize(text, { ...widget, width, height, multiline: false, comb: 0, align: "start" }, fonts)),
-    [text, widget, width, height, fonts],
-  );
+  const size = widget.open ? widget.fontSize || 12 : shownText(widget, text, fonts).size;
   const shared = {
     ...common(props, size),
     className: cn(FIELD, widget.required && !text && REQUIRED),
     style: {
       padding: `0 ${PAD_X * scale}px`,
-      fontFamily: isWinAnsi(cleanText(text)) ? CSS_FONTS.Helvetica : CSS_ENGINE_FONTS,
+      ...letters(widget, text),
       fontSize: size * scale,
       color: widget.color,
     } as CSSProperties,

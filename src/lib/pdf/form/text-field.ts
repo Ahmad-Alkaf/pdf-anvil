@@ -1,22 +1,41 @@
 // Place of the text inside a field. The editor uses the font size, and
-// look.ts writes the text at these places into the file. The numbers are those
-// of pdf.js, which writes the fields that have only the letters of the font of
-// the form, so both kinds of field look the same.
+// look.ts writes the text at these places into the file. The numbers are
+// those of pdf.js and Acrobat, so a filled field looks as in other programs.
+//
+// As in a text box (text-box.ts), text with only WinAnsi letters uses a
+// standard PDF font, and other text the fonts of the text engine.
 
-import { directionOf, type Direction } from "@/lib/text/bidi";
+import { StandardFonts } from "pdf-lib";
+import { directionOf } from "@/lib/text/bidi";
 import { splitGraphemes } from "@/lib/text/breaks";
 import { cleanText, layoutText, lineExtent, wrapParagraph, type LoadedFont, type TextLine } from "@/lib/text/layout";
-import { helveticaWidth, isWinAnsi } from "../text-box";
+import { isWinAnsi, metricsOf } from "../text-box";
+import { innerSize, type ChoiceWidget, type TextWidget } from "./model";
 
 export const PAD_X = 2;
 export const PAD_Y = 1;
 /** Line height as a multiple of the font size. */
 export const FIELD_LINE_HEIGHT = 1.35;
-/** Largest and smallest size when the size follows from the text. */
+/** Size when the size follows from the text, and the smallest size that a person can read. */
 const MULTILINE_SIZE = 12;
 const MIN_SIZE = 4;
+const SIZE_STEP = 0.5;
 /** From the baseline to the middle of a capital letter, in em. */
 const HALF_CAPITAL = 0.36;
+/** Lowest and highest point of the letters of a standard font with no accents, in em. */
+const STANDARD_EXTENT = [-0.21, 0.73] as const;
+
+/**
+ * The standard font that is nearest to a font name of a form ("HelveticaLTStd-Bold",
+ * "TiRo", "CoBo"). The font of the form itself can miss letters, or the
+ * whole font can miss in the file: then some readers show an empty field.
+ */
+export function standardFont(name: string): StandardFonts {
+  const bold = /bold|black|heavy|^(he|ti|co)b[oi]$/i.test(name);
+  if (/cour|mono|typewriter|^co(bo|ob|bi)$/i.test(name)) return bold ? StandardFonts.CourierBold : StandardFonts.Courier;
+  if (!/sans/i.test(name) && /times|roman|serif|georgia|garamond|minion|palatino|cambria|^ti(ro|bo|it|bi)$/i.test(name)) return bold ? StandardFonts.TimesRomanBold : StandardFonts.TimesRoman;
+  return bold ? StandardFonts.HelveticaBold : StandardFonts.Helvetica;
+}
 
 export interface FieldBox {
   width: number;
@@ -27,101 +46,145 @@ export interface FieldBox {
   align: "start" | "center" | "end";
   /** 0: from the height and the text. */
   fontSize: number;
+  font: StandardFonts;
 }
 
-export interface FieldLine {
-  line: TextLine;
+/** The text of one line: in a standard font, or as the glyphs of the text engine. */
+export type LineContent = { text: string } | { glyphs: TextLine };
+
+export type FieldLine = {
   /** Left end and baseline, from the bottom left corner of the field. */
   x: number;
   y: number;
+} & LineContent;
+
+export interface FieldText {
+  size: number;
+  /** False: the field is too small for the text, also with the smallest letters. */
+  fits: boolean;
+  lines: FieldLine[];
 }
 
-/** Size of the text in a field: its own size, or one that follows from the height, and smaller when the text does not fit. */
-function fittingSize(box: FieldBox, lineWidths: (maxWidth: number) => number[]): number {
+/** A line with no place yet. Lengths in em. */
+interface Line {
+  width: number;
+  rtl: boolean;
+  low: number;
+  high: number;
+  content: LineContent;
+}
+
+/** Breaks a text into lines that are not wider than `maxWidth` em. */
+type Typesetter = (text: string, maxWidth: number) => Line[];
+
+function standardLines(font: StandardFonts): Typesetter {
+  const width = (text: string) => metricsOf(font).widthOfTextAtSize(text, 1);
+  const [low, high] = STANDARD_EXTENT;
+  return (text, maxWidth) =>
+    text.split("\n").flatMap((paragraph) =>
+      wrapParagraph(paragraph, maxWidth, (start, end) => width(paragraph.slice(start, end))).map(([start, end]) => {
+        const line = paragraph.slice(start, end);
+        return { width: width(line), rtl: false, low, high, content: { text: line } };
+      }),
+    );
+}
+
+function engineLines(fonts: readonly LoadedFont[]): Typesetter {
+  return (text, maxWidth) =>
+    layoutText(text, fonts, { maxWidth, direction: "ltr" }).map((glyphs) => {
+      const [low, high] = lineExtent(glyphs, fonts);
+      return { width: glyphs.width, rtl: glyphs.direction === "rtl", low, high, content: { glyphs } };
+    });
+}
+
+/** Place the text in the field. The text must be clean (cleanText), and the fonts must have its letters. */
+export function layoutFieldText(text: string, box: FieldBox, fonts: readonly LoadedFont[]): FieldText {
+  const lay = isWinAnsi(text) ? standardLines(box.font) : engineLines(fonts);
+  if (box.comb > 0) return cells(text.replace(/\n/g, " "), box, lay);
+  return box.multiline ? paragraphs(text, box, lay) : oneLine(text.replace(/\n/g, " "), box, lay);
+}
+
+const ownSize = (box: FieldBox) => box.fontSize || Math.max(MIN_SIZE, (box.height - 2 * PAD_Y) / FIELD_LINE_HEIGHT);
+
+/** The size and the baseline for one row: capital letters in the middle, but nothing outside of the field (the dots of Arabic letters stand low). */
+function row(lines: readonly Line[], size: number, box: FieldBox): { size: number; y: number } {
+  const low = Math.min(0, ...lines.map((line) => line.low));
+  const high = Math.max(0, ...lines.map((line) => line.high));
+  const fitting = Math.min(size, Math.max(MIN_SIZE, (box.height - 2 * PAD_Y) / Math.max(high - low, 0.1)));
+  const middle = box.height / 2 - HALF_CAPITAL * fitting;
+  return { size: fitting, y: Math.max(PAD_Y - low * fitting, Math.min(middle, box.height - PAD_Y - high * fitting)) };
+}
+
+function place(line: Line, size: number, box: FieldBox): number {
+  const free = box.width - line.width * size;
+  if (box.align === "center") return free / 2;
+  // "start" is the right side for a right-to-left line.
+  return box.align === "end" || line.rtl ? free - PAD_X : PAD_X;
+}
+
+function oneLine(text: string, box: FieldBox, lay: Typesetter): FieldText {
+  const [line] = lay(text, Infinity);
   const inner = box.width - 2 * PAD_X;
+  const own = ownSize(box);
+  const { size, y } = row([line], line.width * own > inner ? Math.max(Math.min(MIN_SIZE, own), inner / line.width) : own, box);
+  return { size, fits: line.width * size <= inner + 0.01, lines: [{ ...line.content, x: place(line, size, box), y }] };
+}
+
+function paragraphs(text: string, box: FieldBox, lay: Typesetter): FieldText {
+  const largest = box.fontSize || MULTILINE_SIZE;
   const height = box.height - 2 * PAD_Y;
-  if (box.comb > 0) return Math.min(box.fontSize || Math.max(MIN_SIZE, height / FIELD_LINE_HEIGHT), (box.width / box.comb) * 1.2);
-  if (!box.multiline) {
-    const size = box.fontSize || Math.max(MIN_SIZE, height / FIELD_LINE_HEIGHT);
-    const [width] = lineWidths(Infinity);
-    return width * size > inner ? Math.max(MIN_SIZE, inner / width) : size;
-  }
-  let size = box.fontSize || MULTILINE_SIZE;
-  while (size > MIN_SIZE && lineWidths(inner / size).length * size * FIELD_LINE_HEIGHT > height) size = Math.max(MIN_SIZE, size - 0.5);
-  return size;
-}
-
-function helveticaLines(text: string, box: FieldBox) {
-  return (maxWidth: number) =>
-    (box.multiline ? text : text.replace(/\n/g, " ")).split("\n").flatMap((paragraph) => {
-      const measure = (start: number, end: number) => helveticaWidth(paragraph.slice(start, end));
-      return wrapParagraph(paragraph, maxWidth, measure).map(([start, end]) => measure(start, end));
-    });
-}
-
-/** Font size that the saved field has. For text that the loaded fonts cannot write yet, the size of an empty field. */
-export function fieldFontSize(value: string, box: FieldBox, fonts: readonly LoadedFont[]): number {
-  const text = cleanText(value);
-  if (isWinAnsi(text)) return fittingSize(box, helveticaLines(text, box));
-  return fonts.length > 0 ? layoutFieldText(text, box, fonts).size : fittingSize(box, () => [0]);
-}
-
-/**
- * True when pdf.js writes a text of the letters of the form, but not well, so
- * look.ts has to write it: pdf.js keeps the size of a field that is too small
- * for the text, and in a field with cells it does not put the letters in the
- * middle and can cut them.
- */
-export function needsOwnLook(value: string, box: FieldBox): boolean {
-  const text = cleanText(value);
-  if (!isWinAnsi(text)) return false; // pdf.js writes no look for it
-  if (box.comb > 0) return text !== "";
-  return box.fontSize > 0 && fittingSize(box, helveticaLines(text, box)) < box.fontSize;
-}
-
-/** The text must be clean (cleanText). `direction` is for a line with no letters. */
-export function layoutFieldText(text: string, box: FieldBox, fonts: readonly LoadedFont[], direction: Direction = "ltr"): { size: number; lines: FieldLine[] } {
-  const lay = (value: string, maxWidth: number) => layoutText(value, fonts, { maxWidth, direction });
-  const content = box.multiline ? text : text.replace(/\n/g, " ");
-  const size = fittingSize(box, (maxWidth) => lay(content, maxWidth).map((line) => line.width));
-  const height = box.height - 2 * PAD_Y;
-
-  /** The size and the baseline for one row: capital letters in the middle, but nothing outside of the field (the dots of Arabic letters stand low). */
-  const row = (lines: TextLine[]) => {
-    const extents = lines.map((line) => lineExtent(line, fonts));
-    const low = Math.min(...extents.map((e) => e[0]));
-    const high = Math.max(...extents.map((e) => e[1]));
-    const fitting = Math.min(size, Math.max(MIN_SIZE, height / Math.max(high - low, 0.1)));
-    const middle = box.height / 2 - HALF_CAPITAL * fitting;
-    return { size: fitting, y: Math.max(PAD_Y - low * fitting, Math.min(middle, box.height - PAD_Y - high * fitting)) };
+  const at = (step: number) => {
+    const size = Math.max(Math.min(MIN_SIZE, largest), largest - step * SIZE_STEP);
+    const lines = lay(text, (box.width - 2 * PAD_X) / size);
+    return { size, lines, fits: lines.length * size * FIELD_LINE_HEIGHT <= height + 0.01 };
   };
-
-  if (box.comb > 0) {
-    const cell = box.width / box.comb;
-    const letters = splitGraphemes(content).slice(0, box.comb);
-    const rtl = directionOf(text, "ltr") === "rtl";
-    const first = box.align === "center" ? Math.floor((box.comb - letters.length) / 2) : box.align === "end" && !rtl ? box.comb - letters.length : 0;
-    const shaped = letters.map((letter) => lay(letter, Infinity)[0]);
-    const { size, y } = row(shaped);
-    const lines = shaped.map((line, i) => {
-      const place = rtl ? box.comb - 1 - first - i : first + i;
-      return { line, x: (place + 0.5) * cell - (line.width * size) / 2, y };
-    });
-    return { size, lines };
+  // Find the first step that fits: smaller letters never need more room.
+  let result = at(0);
+  let low = 1;
+  let high = Math.max(0, Math.ceil((largest - MIN_SIZE) / SIZE_STEP));
+  if (!result.fits && high > 0) {
+    result = at(high);
+    while (result.fits && low < high) {
+      const middle = Math.floor((low + high) / 2);
+      const next = at(middle);
+      if (next.fits) {
+        result = next;
+        high = middle;
+      } else low = middle + 1;
+    }
   }
+  const { size, lines, fits } = result;
+  // One line always has room in a field that is a little lower than its letters.
+  return { size, fits: fits || lines.length === 1, lines: lines.map((line, i) => ({ ...line.content, x: place(line, size, box), y: box.height - PAD_Y - size - i * size * FIELD_LINE_HEIGHT })) };
+}
 
-  const place = (line: TextLine, size: number) => {
-    const free = box.width - line.width * size;
-    if (box.align === "center") return free / 2;
-    // "start" is the right side for a right-to-left line.
-    return box.align === "end" || line.direction === "rtl" ? free - PAD_X : PAD_X;
+/** One letter in the middle of each cell, from the right for a right-to-left text. */
+function cells(text: string, box: FieldBox, lay: Typesetter): FieldText {
+  const cell = box.width / box.comb;
+  const letters = splitGraphemes(text);
+  const shown = letters.slice(0, box.comb);
+  const rtl = directionOf(text, "ltr") === "rtl";
+  const free = box.comb - shown.length;
+  const first = box.align === "center" ? Math.floor(free / 2) : box.align === "end" && !rtl ? free : 0;
+  const lines = shown.map((letter) => lay(letter, Infinity)[0]);
+  const { size, y } = row(lines, Math.min(ownSize(box), cell * 1.2), box);
+  return {
+    size,
+    fits: letters.length <= box.comb,
+    lines: lines.map((line, i) => ({ ...line.content, x: ((rtl ? box.comb - 1 - first - i : first + i) + 0.5) * cell - (line.width * size) / 2, y })),
   };
+}
 
-  if (!box.multiline) {
-    const [line] = lay(content, Infinity);
-    const { size, y } = row([line]);
-    return { size, lines: [{ line, x: place(line, size), y }] };
-  }
-  const lines = lay(content, (box.width - 2 * PAD_X) / size);
-  return { size, lines: lines.map((line, i) => ({ line, x: place(line, size), y: box.height - PAD_Y - size - i * size * FIELD_LINE_HEIGHT })) };
+const latest = new WeakMap<TextWidget | ChoiceWidget, { text: string; fonts: readonly LoadedFont[]; result: FieldText }>();
+
+/** The layout that the saved field will have. For text that the loaded fonts cannot write yet: that of an empty field. */
+export function shownText(widget: TextWidget | ChoiceWidget, value: string, fonts: readonly LoadedFont[]): FieldText {
+  const text = cleanText(value);
+  const last = latest.get(widget);
+  if (last?.text === text && last.fonts === fonts) return last.result;
+  const ready = isWinAnsi(text) || fonts.length > 0;
+  const box: FieldBox = { ...(widget.type === "text" ? widget : { ...widget, multiline: false, comb: 0, align: "start" }), ...innerSize(widget) };
+  const result = layoutFieldText(ready ? text : "", box, fonts);
+  latest.set(widget, { text, fonts, result });
+  return result;
 }

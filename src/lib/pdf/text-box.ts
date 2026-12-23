@@ -25,13 +25,14 @@ export const TALL_LINE_HEIGHT = 1.45;
 /** The first baseline below the top of the box, in em. The same for each font, so the text does not jump while the user types. */
 export const FIRST_BASELINE = 0.86;
 
-const embedders = new Map<EditFont, StandardFontEmbedder>();
+const embedders = new Map<StandardFonts, StandardFontEmbedder>();
 
-function metricsOf(font: EditFont): StandardFontEmbedder {
+/** Letter widths of a standard font. */
+export function metricsOf(font: StandardFonts): StandardFontEmbedder {
   let embedder = embedders.get(font);
   if (!embedder) {
     // FontNames of @pdf-lib/standard-fonts has the same values as StandardFonts.
-    embedder = StandardFontEmbedder.for(FONT_NAMES[font] as unknown as Parameters<typeof StandardFontEmbedder.for>[0]);
+    embedder = StandardFontEmbedder.for(font as unknown as Parameters<typeof StandardFontEmbedder.for>[0]);
     embedders.set(font, embedder);
   }
   return embedder;
@@ -44,14 +45,9 @@ let winAnsi: Set<number> | null = null;
 
 /** True when a standard PDF font has all characters of the text. The text must be clean (cleanText). */
 export function isWinAnsi(text: string): boolean {
-  winAnsi ??= new Set(metricsOf("Helvetica").encoding.supportedCodePoints);
+  winAnsi ??= new Set(metricsOf(StandardFonts.Helvetica).encoding.supportedCodePoints);
   for (const char of text) if (char !== "\n" && !winAnsi.has(char.codePointAt(0)!)) return false;
   return true;
-}
-
-/** Width of a WinAnsi text in Helvetica, in em. */
-export function helveticaWidth(text: string): number {
-  return metricsOf("Helvetica").widthOfTextAtSize(text, 1);
 }
 
 export type BoxLine = {
@@ -87,7 +83,7 @@ export function layoutTextBox({ text: input, size, width, font, direction }: Tex
     lines.push({ x: rtl ? width - lineWidth : 0, baseline: size * FIRST_BASELINE + lines.length * lineHeight, width: lineWidth, ...content });
 
   if (standard) {
-    const metrics = metricsOf(standard);
+    const metrics = metricsOf(FONT_NAMES[standard]);
     const measure = (s: string) => metrics.widthOfTextAtSize(s, size);
     for (const paragraph of text.split("\n")) {
       const rtl = directionOf(paragraph, direction) === "rtl";

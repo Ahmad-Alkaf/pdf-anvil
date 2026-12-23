@@ -1,5 +1,6 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "../pdfjs";
-import type { ButtonWidget, ChoiceWidget, FieldValue, FormWidget, PdfForm, Permissions, TextWidget } from "./model";
+import { isEmpty, NOT_SHOWN, rectKey, type ButtonWidget, type ChoiceWidget, type FieldValue, type FormWidget, type PdfForm, type Permissions, type TextWidget } from "./model";
+import { standardFont } from "./text-field";
 
 // Permission bits of the encryption dictionary (PDF 32000-1, table 22), as in PermissionFlag of pdf.js.
 const MODIFY_CONTENTS = 0x08;
@@ -28,7 +29,7 @@ interface Annotation {
   maxLen?: number;
   textAlignment?: number;
   datetimeFormat?: string;
-  defaultAppearanceData?: { fontSize: number; fontColor: ArrayLike<number> };
+  defaultAppearanceData?: { fontName: string; fontSize: number; fontColor: ArrayLike<number> };
   checkBox?: boolean;
   radioButton?: boolean;
   exportValue?: string;
@@ -38,8 +39,6 @@ interface Annotation {
   multiSelect?: boolean;
 }
 
-const HIDDEN = 0x02;
-const NO_VIEW = 0x20;
 /** Field flag of a drop-down list with a text box. */
 const EDIT = 1 << 18;
 
@@ -49,7 +48,7 @@ function hex(color: ArrayLike<number> | undefined): string {
 }
 
 function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated: ReadonlySet<string>, signedFile: boolean): FormWidget | null {
-  if (a.subtype !== "Widget" || a.hidden || a.annotationFlags & (HIDDEN | NO_VIEW)) return null;
+  if (a.subtype !== "Widget" || a.hidden || a.annotationFlags & NOT_SHOWN) return null;
   const viewport = page.getViewport({ scale: 1 });
   const [x1, y1] = viewport.convertToViewportPoint(a.rect[0], a.rect[1]) as number[];
   const [x2, y2] = viewport.convertToViewportPoint(a.rect[2], a.rect[3]) as number[];
@@ -60,6 +59,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
     id: a.id,
     field: a.fieldName || a.id,
     page: index,
+    key: rectKey(...a.rect),
     x: Math.min(x1, x2),
     y: Math.min(y1, y2),
     w,
@@ -72,6 +72,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
     required: a.required,
   };
   const fontSize = a.defaultAppearanceData?.fontSize ?? 0;
+  const font = standardFont(a.defaultAppearanceData?.fontName ?? "");
   const color = hex(a.defaultAppearanceData?.fontColor);
 
   switch (a.fieldType) {
@@ -85,6 +86,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
         maxLength,
         align: a.textAlignment === 1 ? "center" : a.textAlignment === 2 ? "end" : "start",
         fontSize,
+        font,
         color,
         hint: a.datetimeFormat ?? "",
       };
@@ -105,6 +107,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
         editable: a.combo === true && Boolean(a.fieldFlags & EDIT),
         multiple: a.multiSelect === true,
         fontSize,
+        font,
         color,
       };
       return widget;
@@ -154,7 +157,7 @@ export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, signal?
   const signed = Boolean(facts.IsSignaturesPresent) && hasDigitalSignature(bytes);
   const calculated = new Set(calculationOrder ?? []);
   const widgets: FormWidget[] = [];
-  const initial: Record<string, FieldValue> = {};
+  const initial = new Map<string, FieldValue>();
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
     const page = await doc.getPage(n);
@@ -162,7 +165,7 @@ export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, signal?
       const widget = readWidget(annotation, page, n - 1, calculated, signed);
       if (!widget) continue;
       widgets.push(widget);
-      if (widget.type !== "signature" && !initial[widget.field]?.length) initial[widget.field] = readValue(widget, annotation);
+      if (widget.type !== "signature" && isEmpty(initial.get(widget.field))) initial.set(widget.field, readValue(widget, annotation));
     }
   }
   return {
