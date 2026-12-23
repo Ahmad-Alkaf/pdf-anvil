@@ -15,36 +15,33 @@ function letters(text: string): Map<string, number> {
 
 const contains = (all: Map<string, number>, part: string) => [...letters(part)].every(([letter, n]) => (all.get(letter) ?? 0) >= n);
 
-/** The text of a widget as pdf.js reads it from the look. Lists have none. */
-interface FieldText {
-  id: string;
-  textContent?: string[];
-}
-
 /** The widgets whose value or text is not in the saved file. Call it after the document of `written` is saved: then its fonts are complete. */
 export async function lostWidgets(file: Uint8Array, form: PdfForm, values: FieldValues, { drawn, redraw, locked }: WrittenForm): Promise<FormWidget[]> {
   const doc = await openPdf(file.slice());
   try {
-    const saved = await readForm(doc, file);
+    const texts = new Map<FormWidget, string>();
+    const saved = await readForm(doc, file, { texts });
     const lost = new Set(form.widgets.filter((w) => w.type !== "signature" && !locked.has(w) && !sameValue(saved.initial.get(w.field), shownValue(form, values, w.field))));
     // pdf.js takes another font when a look has none, but other readers show nothing.
     for (const [w, { dict, text }] of drawn) if (text.trim() !== "" && !showsText(dict)) lost.add(w);
 
-    for (const pageIndex of new Set([...drawn.keys()].map((w) => w.page))) {
-      const page = await doc.getPage(pageIndex + 1);
-      const looks = [...drawn].filter(([w]) => w.page === pageIndex);
-      const inFields = new Map(((await page.getAnnotations()) as FieldText[]).map((a) => [a.id, a.textContent?.join(" ") ?? ""]));
-      const here = saved.widgets.filter((w) => w.page === pageIndex);
-      for (const [w, { text }] of looks) {
-        if (w.type !== "text" || redraw || locked.has(w)) continue;
-        const again = here.find((other) => other.field === w.field && samePlace(other.rect, w.rect));
-        if (!contains(letters(inFields.get(again?.id ?? "") ?? ""), text)) lost.add(w);
+    const fields = new Map<string, FormWidget[]>();
+    for (const w of saved.widgets) fields.set(w.field, [...(fields.get(w.field) ?? []), w]);
+    const onPages = new Map<number, [FormWidget, string][]>();
+    for (const [w, { text }] of drawn) {
+      if (locked.has(w)) onPages.set(w.page, [...(onPages.get(w.page) ?? []), [w, text]]);
+      else if (w.type === "text" && !redraw) {
+        // pdf.js gives no text for a list.
+        const again = fields.get(w.field)?.find((other) => other.page === w.page && samePlace(other.rect, w.rect));
+        if (!contains(letters((again && texts.get(again)) ?? ""), text)) lost.add(w);
       }
-
-      const onPage = looks.filter(([w]) => locked.has(w));
-      if (onPage.length === 0) continue;
+    }
+    for (const [pageIndex, looks] of onPages) {
+      const page = await doc.getPage(pageIndex + 1);
       const all = letters((await page.getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" "));
-      if (!contains(all, onPage.map(([, { text }]) => text).join(" "))) for (const [w, { text }] of onPage) if (!contains(all, text) || onPage.length === 1) lost.add(w);
+      if (contains(all, looks.map(([, text]) => text).join(" "))) continue;
+      const missing = looks.filter(([, text]) => !contains(all, text));
+      for (const [w] of missing.length > 0 ? missing : looks) lost.add(w);
     }
     return [...lost];
   } finally {

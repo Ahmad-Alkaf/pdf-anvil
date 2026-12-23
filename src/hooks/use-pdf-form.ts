@@ -29,7 +29,7 @@ export function usePdfForm(file: File | null, doc: PDFDocumentProxy | null): { o
     const ac = new AbortController();
     (async () => {
       const [sizes, bytes] = await Promise.all([readPageSizes(doc, ac.signal), file.arrayBuffer()]);
-      const form = await readForm(doc, new Uint8Array(bytes), ac.signal);
+      const form = await readForm(doc, new Uint8Array(bytes), { signal: ac.signal });
       if (!ac.signal.aborted) setState({ of: doc, opened: { doc, sizes, form }, failure: null });
     })().catch((err: unknown) => {
       if (!ac.signal.aborted) setState({ of: doc, opened: null, failure: toPdfError(err) });

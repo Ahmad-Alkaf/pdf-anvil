@@ -1,6 +1,6 @@
 // What a saved form shows in a reader. pdf.js draws the pages, and the tests
 // compare the pictures: a value that is in the file but not on the page is lost.
-import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString } from "pdf-lib";
+import { decodePDFRawStream, PDFArray, PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString } from "pdf-lib";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { EditOp } from "@/lib/pdf/edit";
 import { lostWidgets } from "@/lib/pdf/form/check";
@@ -152,22 +152,27 @@ describe("a drawing on a field", () => {
     expect(acroForm(doc).lookup(N("Fields"), PDFArray).asArray().map((ref) => doc.context.lookup(ref, PDFDict).lookup(N("T"))).some((t) => (t as PDFString).decodeText() === "sign")).toBe(false);
   });
 
-  it("covers an old value with a white box", async () => {
-    const bytes = await makeForm();
-    const { x, y, w, h } = place(await read(bytes), "locked");
-    const out = await save(bytes, {}, { edits: [{ type: "rect", page: 0, x: x - 2, y: 500 - y - h - 2, width: w + 4, height: h + 4, fill: "#ffffff" }] });
-    expect((await drawPage(bytes)).ink({ x, y, w, h })).not.toBeNull();
-    expect((await drawPage(out)).ink({ x, y, w, h })).toBeNull();
-    expect((await read(out)).widgets.map((f) => f.field)).not.toContain("locked");
-  });
-
-  it("does not remove a field that has only letters: they do not hide a line", async () => {
-    const bytes = await formWith(({ locked }, doc) => {
-      const [old] = [currentLook(locked[0])!.stream.dict.lookup(N("Resources"), PDFDict)];
-      const look = doc.context.stream("BT /Helvetica 10 Tf 2 6 Td (Number 7) Tj ET", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 121, 21], Resources: old });
+  /** The read-only field has only letters: no background and no border. */
+  const withLetters = () =>
+    formWith(({ locked }, doc) => {
+      const fonts = currentLook(locked[0])!.stream.dict.lookup(N("Resources"), PDFDict);
+      const look = doc.context.stream("BT /Helvetica 10 Tf 2 6 Td (Number 7) Tj ET", { Type: "XObject", Subtype: "Form", BBox: [0, 0, 121, 21], Resources: fonts });
       locked[0].set(N("AP"), doc.context.obj({ N: doc.context.register(look) }));
     });
-    const out = await save(bytes, {}, { edits: [stroke(150)] });
+
+  for (const [kind, make] of [["a background", makeForm], ["only letters", withLetters]] as const) {
+    it(`covers an old value with a white box: field with ${kind}`, async () => {
+      const bytes = await make();
+      const { x, y, w, h } = place(await read(bytes), "locked");
+      const out = await save(bytes, {}, { edits: [{ type: "rect", page: 0, x: x - 2, y: 500 - y - h - 2, width: w + 4, height: h + 4, fill: "#ffffff" }] });
+      expect((await drawPage(bytes)).ink({ x, y, w, h })).not.toBeNull();
+      expect((await drawPage(out)).ink({ x, y, w, h })).toBeNull();
+      expect((await read(out)).widgets.map((f) => f.field)).not.toContain("locked");
+    });
+  }
+
+  it("does not remove a field that has only letters: they do not hide a line", async () => {
+    const out = await save(await withLetters(), {}, { edits: [stroke(150)] });
     expect((await read(out)).widgets).toHaveLength(13);
   });
 
@@ -466,6 +471,10 @@ describe("values", () => {
     const before = await drawPage(bytes);
     const out = await save(bytes, { agree: on });
     expect((await drawPage(out)).ink(place(form, "agree"), before)).not.toBeNull();
+    // pdf.js can draw a mark itself. Other readers need the look: with a mark for "on", and without one for "off".
+    const [box] = dictsOf(await openPdf(out)).agree;
+    expect(new TextDecoder().decode(decodePDFRawStream(currentLook(box)!.stream as PDFRawStream).decode())).toMatch(/ l S/);
+    expect(box.lookup(N("AP"), PDFDict).lookup(N("N"), PDFDict).has(N("Off"))).toBe(true);
     expect((await read(out)).initial.get("agree")).toBe(on);
   });
 

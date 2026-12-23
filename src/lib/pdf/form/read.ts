@@ -30,6 +30,7 @@ interface Annotation {
   textAlignment?: number;
   datetimeFormat?: string;
   defaultAppearanceData?: { fontName: string; fontSize: number; fontColor: ArrayLike<number> };
+  textContent?: string[];
   checkBox?: boolean;
   radioButton?: boolean;
   exportValue?: string;
@@ -150,8 +151,8 @@ export function hasDigitalSignature(bytes: Uint8Array): boolean {
   return count(bytes, "/ByteRange") > count(bytes, "/TransformMethod/UR3") + count(bytes, "/TransformMethod /UR3");
 }
 
-/** Read the fields of a document that is open in pdf.js. `bytes` is the same file. */
-export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, signal?: AbortSignal): Promise<PdfForm> {
+/** Read the fields of a document that is open in pdf.js. `bytes` is the same file. `texts` gets the text that the look of each text field shows. */
+export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signal, texts }: { signal?: AbortSignal; texts?: Map<FormWidget, string> } = {}): Promise<PdfForm> {
   const [{ info }, calculationOrder] = await Promise.all([doc.getMetadata(), doc.getCalculationOrderIds()]);
   const facts = info as { IsXFAPresent?: boolean; IsSignaturesPresent?: boolean; EncryptFilterName?: string | null };
   const signed = Boolean(facts.IsSignaturesPresent) && hasDigitalSignature(bytes);
@@ -165,6 +166,7 @@ export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, signal?
       const widget = readWidget(annotation, page, n - 1, calculated, signed);
       if (!widget) continue;
       widgets.push(widget);
+      if (annotation.textContent) texts?.set(widget, annotation.textContent.join(" "));
       if (widget.type !== "signature" && isEmpty(initial.get(widget.field))) initial.set(widget.field, readValue(widget, annotation));
     }
   }
