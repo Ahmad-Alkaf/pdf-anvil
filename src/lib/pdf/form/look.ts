@@ -30,7 +30,7 @@ import {
 import { cleanText } from "@/lib/text/layout";
 import type { TextEngine } from "@/lib/text/engine";
 import type { TextPainter } from "../draw-text";
-import { NOT_SHOWN, rectKey } from "./model";
+import { NOT_SHOWN, type Rect } from "./model";
 import { FIELD_LINE_HEIGHT, layoutFieldText, PAD_X, PAD_Y, standardFont, type FieldLine } from "./text-field";
 
 const N = PDFName.of;
@@ -57,20 +57,14 @@ export function widgetsOf(doc: PDFDocument): WidgetDict[] {
     if (!annots) return [];
     return annots.asArray().flatMap((entry): WidgetDict[] => {
       const dict = doc.context.lookup(entry);
-      return dict instanceof PDFDict && dict.lookup(N("Subtype")) === N("Widget") && dict.lookup(N("Rect")) instanceof PDFArray ? [{ page, pageIndex, dict }] : [];
+      return dict instanceof PDFDict && dict.lookup(N("Subtype")) === N("Widget") && (dict.lookup(N("Rect")) as PDFArray | undefined)?.size?.() === 4 ? [{ page, pageIndex, dict }] : [];
     });
   });
 }
 
-export function rectOf(dict: PDFDict): { x1: number; y1: number; x2: number; y2: number } {
-  const { x, y, width, height } = dict.lookup(N("Rect"), PDFArray).asRectangle();
-  return { x1: Math.min(x, x + width), y1: Math.min(y, y + height), x2: Math.max(x, x + width), y2: Math.max(y, y + height) };
-}
-
-/** The same key as `key` of a FormWidget. */
-export function placeKey({ dict }: WidgetDict): string {
-  const { x1, y1, x2, y2 } = rectOf(dict);
-  return rectKey(x1, y1, x2, y2);
+export function rectOf(dict: PDFDict): Rect {
+  const [x1, y1, x2, y2] = dict.lookup(N("Rect"), PDFArray).asArray().map((n) => numberOf(dict.context.lookup(n)));
+  return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
 }
 
 /** The dictionaries from the widget up to the top of the field tree. */
@@ -343,7 +337,7 @@ export function flattenFields(doc: PDFDocument, widgets: readonly WidgetDict[]) 
     if (width === 0 || height === 0) continue;
     const rect = rectOf(dict);
     // The reader fits the box of the look into the rectangle of the widget. The matrix of the look itself applies when it is drawn.
-    const fit = multiply([1, 0, 0, 1, -left, -bottom], [(rect.x2 - rect.x1) / width, 0, 0, (rect.y2 - rect.y1) / height, rect.x1, rect.y1]);
+    const fit = multiply([1, 0, 0, 1, -left, -bottom], [(rect[2] - rect[0]) / width, 0, 0, (rect[3] - rect[1]) / height, rect[0], rect[1]]);
     look.stream.dict.set(N("Type"), N("XObject"));
     look.stream.dict.set(N("Subtype"), N("Form"));
     const name = page.node.newXObject("Field", look.ref);

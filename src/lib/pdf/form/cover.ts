@@ -7,27 +7,21 @@ import { PDFArray, PDFBool, PDFDict, PDFName, type PDFDocument } from "pdf-lib";
 import type { TextEngine } from "@/lib/text/engine";
 import { frameOf, toPageSpace, type EditOp, type Point, type VisualFrame } from "../edit";
 import { layoutTextBox } from "../text-box";
-import { currentLook, isVisible, rectOf, textToShow, type WidgetDict } from "./look";
+import { currentLook, fieldType, holderOf, isVisible, rectOf, textToShow, type WidgetDict } from "./look";
 import { readLook } from "./look-content";
+import type { Rect } from "./model";
 
 const N = PDFName.of;
 
-interface Area {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
 /** The box around two points of the visual frame, in the space of the page. */
-function areaOf(frame: VisualFrame, a: Point, b: Point, margin = 0): Area {
+function areaOf(frame: VisualFrame, a: Point, b: Point, margin = 0): Rect {
   const p = toPageSpace(frame, a.x, a.y);
   const q = toPageSpace(frame, b.x, b.y);
-  return { x1: Math.min(p.x, q.x) - margin, y1: Math.min(p.y, q.y) - margin, x2: Math.max(p.x, q.x) + margin, y2: Math.max(p.y, q.y) + margin };
+  return [Math.min(p.x, q.x) - margin, Math.min(p.y, q.y) - margin, Math.max(p.x, q.x) + margin, Math.max(p.y, q.y) + margin];
 }
 
 /** The areas that an object covers: one for each line of a text and for each piece of a stroke. */
-function areas(op: EditOp, frame: VisualFrame, engine: TextEngine): Area[] {
+function areas(op: EditOp, frame: VisualFrame, engine: TextEngine): Rect[] {
   switch (op.type) {
     case "text": {
       const box = layoutTextBox(op, engine.fonts);
@@ -40,7 +34,7 @@ function areas(op: EditOp, frame: VisualFrame, engine: TextEngine): Area[] {
   }
 }
 
-const meet = (a: Area, b: Area) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+const meet = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const isOpaque = (op: EditOp) => op.type === "image" || (op.type === "rect" && !op.multiply);
 
 /** What the field draws over the page. */
@@ -75,5 +69,8 @@ export function coveredWidgets(doc: PDFDocument, widgets: readonly WidgetDict[],
       if (area || (any && above.some((o) => o.opaque))) covered.add(dict);
     }
   }
+  // The buttons of one field stay together: its value is the button that is on, by its number in the list.
+  const groups = new Set([...covered].filter((dict) => fieldType(dict) === "Btn").map(holderOf));
+  for (const { dict } of widgets) if (groups.has(holderOf(dict))) covered.add(dict);
   return covered;
 }

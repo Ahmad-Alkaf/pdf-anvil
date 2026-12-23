@@ -19,8 +19,8 @@ interface WidgetBase {
   field: string;
   /** 0-based page index. */
   page: number;
-  /** Place in the file (rectKey). save.ts finds the widget with it, because qpdf changes the object numbers. */
-  key: string;
+  /** Rectangle in the file. The save finds the widget with it, because qpdf changes the object numbers. */
+  rect: Rect;
   /** Place on the page as the viewer shows it: points, origin at the top left corner. */
   x: number;
   y: number;
@@ -114,10 +114,11 @@ export interface PdfForm {
 /** Annotation flags (/F) of a widget that no viewer shows: Hidden and NoView. */
 export const NOT_SHOWN = 0x02 | 0x20;
 
-/** Name for a place in the file: the rectangle of a widget, with any two opposite corners. */
-export function rectKey(x1: number, y1: number, x2: number, y2: number): string {
-  return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)].map((n) => n.toFixed(1)).join(" ");
-}
+/** Left, bottom, right, and top, in the space of the page. */
+export type Rect = readonly [x1: number, y1: number, x2: number, y2: number];
+
+/** The same place, but for the small differences between two programs that read the numbers. */
+export const samePlace = (a: Rect, b: Rect) => a.every((n, i) => Math.abs(n - b[i]) < 0.1);
 
 const listOf = (value: FieldValue | undefined) => ([] as string[]).concat(value ?? []).filter((v) => v !== "");
 

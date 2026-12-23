@@ -2,7 +2,7 @@
 // page that the user saw. A lost value must not leave the tool without a word.
 
 import { closePdf, openPdf } from "../pdfjs";
-import { sameValue, shownValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
+import { samePlace, sameValue, shownValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
 import { readForm } from "./read";
 import { showsText, type WrittenForm } from "./write";
 
@@ -22,7 +22,7 @@ interface FieldText {
 }
 
 /** The widgets whose value or text is not in the saved file. Call it after the document of `written` is saved: then its fonts are complete. */
-export async function lostWidgets(file: Uint8Array, form: PdfForm, values: FieldValues, { drawn, locked }: WrittenForm): Promise<FormWidget[]> {
+export async function lostWidgets(file: Uint8Array, form: PdfForm, values: FieldValues, { drawn, redraw, locked }: WrittenForm): Promise<FormWidget[]> {
   const doc = await openPdf(file.slice());
   try {
     const saved = await readForm(doc, file);
@@ -34,8 +34,12 @@ export async function lostWidgets(file: Uint8Array, form: PdfForm, values: Field
       const page = await doc.getPage(pageIndex + 1);
       const looks = [...drawn].filter(([w]) => w.page === pageIndex);
       const inFields = new Map(((await page.getAnnotations()) as FieldText[]).map((a) => [a.id, a.textContent?.join(" ") ?? ""]));
-      const byKey = new Map(saved.widgets.filter((w) => w.page === pageIndex).map((w) => [`${w.field} ${w.key}`, inFields.get(w.id) ?? ""]));
-      for (const [w, { text }] of looks) if (w.type === "text" && !locked.has(w) && !contains(letters(byKey.get(`${w.field} ${w.key}`) ?? ""), text)) lost.add(w);
+      const here = saved.widgets.filter((w) => w.page === pageIndex);
+      for (const [w, { text }] of looks) {
+        if (w.type !== "text" || redraw || locked.has(w)) continue;
+        const again = here.find((other) => other.field === w.field && samePlace(other.rect, w.rect));
+        if (!contains(letters(inFields.get(again?.id ?? "") ?? ""), text)) lost.add(w);
+      }
 
       const onPage = looks.filter(([w]) => locked.has(w));
       if (onPage.length === 0) continue;

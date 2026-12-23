@@ -6,9 +6,9 @@ import { PDFBool, PDFDict, PDFHexString, PDFName, type PDFDocument } from "pdf-l
 import type { TextEngine } from "@/lib/text/engine";
 import { PdfError } from "../errors";
 import { isWinAnsi } from "../text-box";
-import { currentLook, fieldName, fieldType, flattenFields, holderOf, inherited, isPushButton, isVisible, onStates, placeKey, textToShow, type FieldLooks, type WidgetDict } from "./look";
+import { currentLook, fieldName, fieldType, flattenFields, holderOf, inherited, isPushButton, isVisible, onStates, rectOf, textToShow, type FieldLooks, type WidgetDict } from "./look";
 import { readLook } from "./look-content";
-import { changedFields, fieldTitle, isEmpty, shownValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
+import { changedFields, fieldTitle, isEmpty, samePlace, shownValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
 
 const N = PDFName.of;
 const TYPES: Record<FormWidget["type"], string> = { text: "Tx", check: "Btn", radio: "Btn", choice: "Ch", signature: "Sig" };
@@ -19,17 +19,19 @@ interface Pair extends WidgetDict {
 
 /** Find the widget of the editor for each dictionary: by its place in the file, and by its name when two have the same place. */
 function pairs(dicts: readonly WidgetDict[], form: PdfForm): Pair[] {
-  const places = new Map<string, FormWidget[]>();
-  const placeOf = (page: number, key: string) => `${page} ${key}`;
+  const pages = new Map<number, FormWidget[]>();
   for (const widget of form.widgets) {
-    const place = placeOf(widget.page, widget.key);
-    places.set(place, [...(places.get(place) ?? []), widget]);
+    const list = pages.get(widget.page);
+    if (list) list.push(widget);
+    else pages.set(widget.page, [widget]);
   }
   return dicts.flatMap((entry) => {
     const { dict } = entry;
     if (!isVisible(dict)) return [];
-    const open = (places.get(placeOf(entry.pageIndex, placeKey(entry))) ?? []).filter((w) => TYPES[w.type] === fieldType(dict));
-    const widget = open.find((w) => w.field === fieldName(dict)) ?? open[0];
+    const rect = rectOf(dict);
+    const type = fieldType(dict);
+    const here = (pages.get(entry.pageIndex) ?? []).filter((w) => samePlace(w.rect, rect) && TYPES[w.type] === type);
+    const widget = here.length > 1 ? (here.find((w) => w.field === fieldName(dict)) ?? here[0]) : here[0];
     return widget ? [{ ...entry, widget }] : [];
   });
 }
@@ -49,6 +51,13 @@ function writeText(dict: PDFDict, widget: FormWidget, value: FieldValue) {
     const rows = texts.map((t) => (widget as ChoiceWidget).options.findIndex((o) => o.value === t)).filter((i) => i >= 0);
     if (rows.length > 0) holder.set(N("I"), dict.context.obj(rows.sort((a, b) => a - b)));
   }
+}
+
+/** True when the file itself says the value that the page shows. */
+function says({ dict, widget }: Pair, value: FieldValue): boolean {
+  if (widget.type !== "check" && widget.type !== "radio") return isEmpty(value) || inherited(dict, "V") !== undefined;
+  const state = dict.lookup(N("AS"));
+  return (state instanceof PDFName && state !== N("Off")) === (value === widget.on);
 }
 
 /** Turn each button of a field on or off. The value of the field is the state of the button that is on. */
@@ -86,8 +95,10 @@ export interface NewLook {
 }
 
 export interface WrittenForm {
-  /** What the new looks show, by widget. Empty when the readers draw the looks again. */
+  /** What the new looks show, by widget. */
   drawn: ReadonlyMap<FormWidget, NewLook>;
+  /** The file tells the readers to draw the looks again, so pdf.js does not read ours. */
+  redraw: boolean;
   /** Widgets that are a part of their page now. */
   locked: ReadonlySet<FormWidget>;
 }
@@ -98,15 +109,22 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   // The file says that its looks are not up to date: each reader must draw them again from the values.
   const stale = acroForm.lookup(N("NeedAppearances")) === PDFBool.True;
   const changed = new Set(changedFields(form, values));
-  const all = pairs(dicts, form);
+  const found = pairs(dicts, form);
+  // With no new value, only the fields that become a part of the page are written. The others stay as they are.
+  const inScope = new Set(found.filter(({ dict }) => lock.has(dict)).map((p) => p.widget.field));
+  const all = changed.size > 0 ? found : found.filter((p) => inScope.has(p.widget.field));
   const fields = new Map<string, Pair[]>();
-  for (const pair of all) fields.set(pair.widget.field, [...(fields.get(pair.widget.field) ?? []), pair]);
+  for (const pair of all) {
+    const group = fields.get(pair.widget.field);
+    if (group) group.push(pair);
+    else fields.set(pair.widget.field, [pair]);
+  }
 
-  // 1. Values. A field with no value of its own can show one: its default value, or that of the XFA copy.
+  // 1. Values. The page can show a value that the field itself does not have: a default value, that of the XFA copy, or that of a button with no state.
   const written = new Set<string>();
   for (const [field, group] of fields) {
     const value = shownValue(form, values, field);
-    if (!changed.has(field) && (isEmpty(value) || group.every(({ dict }) => inherited(dict, "V") !== undefined))) continue;
+    if (!changed.has(field) && group.every((pair) => says(pair, value))) continue;
     written.add(field);
     const buttons = group.filter((p) => p.widget.type === "check" || p.widget.type === "radio");
     writeButtons(buttons, value);
@@ -144,12 +162,11 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   }
 
   // 3. The form as a whole.
-  if (dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict))) open = true;
+  if (all.length < found.length || dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict))) open = true;
   if (stale && !open) acroForm.delete(N("NeedAppearances"));
-  else if (stale) drawn.clear();
   // The second copy of the form for Adobe programs. Adobe Reader shows it first, with the old values.
-  acroForm.delete(N("XFA"));
+  if (changed.size > 0) acroForm.delete(N("XFA"));
   const locked = dicts.filter(({ dict }) => lock.has(dict));
   if (locked.length > 0) flattenFields(doc, locked);
-  return { drawn, locked: new Set(all.filter(({ dict }) => lock.has(dict)).map((p) => p.widget)) };
+  return { drawn, redraw: stale && open, locked: new Set(all.filter(({ dict }) => lock.has(dict)).map((p) => p.widget)) };
 }

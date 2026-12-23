@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "../pdfjs";
-import { isEmpty, NOT_SHOWN, rectKey, type ButtonWidget, type ChoiceWidget, type FieldValue, type FormWidget, type PdfForm, type Permissions, type TextWidget } from "./model";
+import { isEmpty, NOT_SHOWN, type ButtonWidget, type ChoiceWidget, type FieldValue, type FormWidget, type PdfForm, type Permissions, type TextWidget } from "./model";
 import { standardFont } from "./text-field";
 
 // Permission bits of the encryption dictionary (PDF 32000-1, table 22), as in PermissionFlag of pdf.js.
@@ -59,7 +59,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
     id: a.id,
     field: a.fieldName || a.id,
     page: index,
-    key: rectKey(...a.rect),
+    rect: a.rect,
     x: Math.min(x1, x2),
     y: Math.min(y1, y2),
     w,

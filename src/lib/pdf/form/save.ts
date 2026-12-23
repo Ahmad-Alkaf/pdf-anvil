@@ -39,7 +39,7 @@ export interface Encryption {
 }
 
 const N = PDFName.of;
-const NOT_WRITTEN: WrittenForm = { drawn: new Map(), locked: new Set() };
+const NOT_WRITTEN: WrittenForm = { drawn: new Map(), redraw: false, locked: new Set() };
 
 /**
  * Adobe programs sign a form to turn on functions of Adobe Reader (usage
