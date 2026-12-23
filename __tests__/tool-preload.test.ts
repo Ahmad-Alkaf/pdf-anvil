@@ -39,8 +39,10 @@ describe("TOOL_PRELOAD", () => {
       const files = [...closure(join(src, "components/tool/tools", `${kind}-tool.tsx`))].map((f) => relative(src, f));
       const usesPdfjs = files.includes("lib/pdf/pdfjs.ts");
       const usesQpdf = files.includes("lib/pdf/qpdf.ts");
+      const usesFonts = files.includes("lib/text/browser-engine.ts");
       expect(Boolean(TOOL_PRELOAD[kind].pdfjs)).toBe(usesPdfjs);
       expect(Boolean(TOOL_PRELOAD[kind].qpdf)).toBe(usesQpdf);
+      expect(Boolean(TOOL_PRELOAD[kind].fonts)).toBe(usesFonts);
     });
   }
 });

@@ -9,7 +9,7 @@ export interface QpdfRequest {
   glueUrl: string;
   wasmUrl: string;
   /** The file and the qpdf arguments. Without a job, the worker only loads the engine and sends `run: null`. */
-  job?: { input: Uint8Array; args: string[] };
+  job?: { input: Uint8Array; args: string[]; original?: Uint8Array };
 }
 
 export type QpdfResponse = { id: number; ok: true; run: QpdfRun | null } | { id: number; ok: false; message: string };
@@ -34,7 +34,7 @@ ctx.addEventListener("message", async (event) => {
       ctx.postMessage({ id, ok: true, run: null });
       return;
     }
-    const run = await runWithEngine(engine, job.input, job.args);
+    const run = await runWithEngine(engine, job.input, job.args, job.original);
     ctx.postMessage({ id, ok: true, run }, run.output ? [run.output.buffer] : []);
   } catch (err) {
     const message = (err as { message?: string })?.message ?? String(err);

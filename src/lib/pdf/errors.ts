@@ -8,6 +8,8 @@ export type PdfErrorCode =
   | "no-pages"
   | "bad-range"
   | "unsupported-image"
+  | "unsupported-characters"
+  | "not-permitted"
   | "network"
   | "unknown";
 
@@ -36,6 +38,8 @@ export const MESSAGES: Record<PdfErrorCode, string> = {
   "no-pages": "This PDF has no pages.",
   "bad-range": "The page range is not valid.",
   "unsupported-image": "This image format is not supported. Use JPG, PNG, or WebP.",
+  "unsupported-characters": "The fonts of this tool do not have these characters. Remove them and save again.",
+  "not-permitted": "This PDF is protected, and its permissions do not allow this change.",
   network:
     "Part of the tool could not be loaded. Reload the page when you are online. If the problem stays, update your browser to the latest version.",
   unknown: "Something went wrong while processing the file.",

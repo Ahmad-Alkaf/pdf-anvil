@@ -1,5 +1,5 @@
 // Runs the qpdf WebAssembly build (from the pdfstudio package) against one
-// input file. Knows nothing about asset paths or threads: src/lib/pdf/qpdf.ts
+// input file (and, to copy its encryption, a second one). Knows nothing about asset paths or threads: src/lib/pdf/qpdf.ts
 // decides where the files come from and whether a Web Worker runs this code.
 //
 // The wasm is compiled once. Every run gets a fresh module instance: qpdf
@@ -13,7 +13,9 @@ import {
   protectArgs,
   qpdfFailure,
   QPDF_IN,
+  QPDF_ORIGINAL,
   QPDF_OUT,
+  restoreEncryptionArgs,
   unlockArgs,
   type ProtectOptions,
 } from "./qpdf-args";
@@ -64,8 +66,8 @@ export interface QpdfRun {
   output: Uint8Array | null;
 }
 
-/** One qpdf run: `input` is written to /job/in.pdf, `args` are the qpdf arguments. */
-export type RunQpdf = (input: Uint8Array, args: string[]) => Promise<QpdfRun>;
+/** One qpdf run: `input` is written to /job/in.pdf, `original` to /job/orig.pdf, `args` are the qpdf arguments. */
+export type RunQpdf = (input: Uint8Array, args: string[], original?: Uint8Array) => Promise<QpdfRun>;
 
 /**
  * Load the glue and compile the wasm from URLs (browser and Web Worker). The
@@ -91,7 +93,7 @@ export async function loadEngine(glueUrl: string, wasmUrl: string): Promise<Qpdf
 
 const decoder = new TextDecoder();
 
-export async function runWithEngine(engine: QpdfEngine, input: Uint8Array, args: string[]): Promise<QpdfRun> {
+export async function runWithEngine(engine: QpdfEngine, input: Uint8Array, args: string[], original?: Uint8Array): Promise<QpdfRun> {
   const out: number[] = [];
   const err: number[] = [];
   const init: QpdfModuleInit = {
@@ -118,6 +120,7 @@ export async function runWithEngine(engine: QpdfEngine, input: Uint8Array, args:
   const mod = await engine.create(init);
   mod.FS.mkdir("/job");
   mod.FS.writeFile(QPDF_IN, input);
+  if (original) mod.FS.writeFile(QPDF_ORIGINAL, original);
 
   let exitCode: number;
   try {
@@ -177,6 +180,15 @@ export async function protectWith(run: RunQpdf, bytes: Uint8Array, options: Prot
   if (!options.userPassword) throw new PdfError("unknown", "a password is required");
   try {
     return outputOf(await run(bytes, protectArgs(options)));
+  } catch (err) {
+    throw toPdfError(err);
+  }
+}
+
+/** Encrypt `bytes` in the same way as `original`, a file that opens with no password. */
+export async function restoreEncryptionWith(run: RunQpdf, bytes: Uint8Array, original: Uint8Array): Promise<Uint8Array> {
+  try {
+    return outputOf(await run(bytes, restoreEncryptionArgs(), original));
   } catch (err) {
     throw toPdfError(err);
   }

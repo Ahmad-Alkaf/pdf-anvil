@@ -67,5 +67,11 @@ Typography: non-breaking space (U+00A0) before : ; ? ! % and inside « », appli
 - `view.blocked`: "pop-up" kept (the term Chrome and Firefox use in French).
 - `imagesToPdf.letter`: "Lettre US" so that a French reader does not confuse it with a letter (mail).
 - `common.keywords` keeps exactly seven entries because the test compares array lengths.
-- `edit-pdf` "special character" FAQ: reworded to say that WinAnsi includes French accents, ç and œ, so a French reader knows accented text works.
+- `edit-pdf` "languages" FAQ: it replaces the old "special character" FAQ, because the text tool now writes each script that its fonts have.
 - `sign-pdf` title: "Draw or Upload Your Signature ... No Upload" would read as a contradiction with "téléverser", so it says "Dessiner ou insérer votre signature".
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `remplir-pdf`, kind fill): remplir un pdf / remplir pdf. "compléter un pdf" and "écrire sur un pdf" are keywords. The edit:editeur FAQ about forms now says that the fields themselves can be filled.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form formulaire · field champ · check mark coche · box case · date date · signature signature · lock verrouiller · value valeur · Enter key Entrée.

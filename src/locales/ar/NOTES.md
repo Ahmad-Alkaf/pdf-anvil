@@ -65,7 +65,13 @@ Style: Modern Standard Arabic, imperative singular, verbal noun (المصدر) i
 - `pdfToImages.summary`: the arrow "→" is not mirrored in RTL text, so it is replaced by the word "إلى".
 - `toolShell.howToName`: uses `{h1Lower}` because the test requires the English placeholder; Arabic has no case, so it equals the h1. Result: "كيفية دمج ملفات PDF عبر الإنترنت مجانًا".
 - `edit.whiteout`: no established Arabic word. "تبييض" (whitening) is short and understood in Arabic PDF editors; "طمس" was rejected because it implies redaction, which the tool does not do (the FAQ says so).
-- Edit tool and Arabic text: the standard PDF fonts (WinAnsi) cannot encode Arabic, so the text tool prints "?" for Arabic input. The English "special character" FAQ was rewritten as "لماذا تظهر الحروف العربية كعلامات استفهام؟" on `edit-pdf` and the tahrir variant, with the workaround (Latin text, or add the Arabic text as an image). Product suggestion for the owner: embed an Arabic font in the edit tool before promoting the Arabic edit pages.
+- Edit tools and Arabic text: the text tool and the form fields write connected Arabic letters from right to left (Vazirmatn, embedded as a subset). The FAQ "هل يمكنني الكتابة بالعربية؟" on `edit-pdf` and the tahrir variant says so and names the scripts that the tool does not have.
 - `sign-pdf` title: the English "Draw or Upload Your Signature ... No Upload" would contradict itself in Arabic ("ارفع" = upload), so the title says "أضف صورته" (add its image).
 - `about.limits[2]`: "100 MiB" and other units (MB, KB, DPI, px) stay in Latin, as is normal on Arabic tech sites.
 - `common.keywords` had to keep exactly seven entries (the test compares array lengths), so the transliteration "بي دي اف" replaced one of the lower-demand English phrases.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `fill-pdf-form`, kind fill): تعبئة نموذج pdf / الكتابة على ملف pdf. name and h1 "تعبئة نموذج PDF"; "ملء" (the formal verb) is in the running text and in the keywords. "الكتابة على ملف pdf" (write on a PDF) is the phrase of a person whose form has no fields, so it is a keyword.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form نموذج · field حقل · check mark علامة صح · date التاريخ · signature (tool) توقيع · lock قفل · value قيمة.

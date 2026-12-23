@@ -1,7 +1,8 @@
-import { decodePDFRawStream, PDFDocument, PDFName, PDFRawStream, StandardFonts } from "pdf-lib";
+import { decodePDFRawStream, PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { applyEdits, hexToRgb, pageSize, replaceUnsupported, toPageSpace, wrapText, type EditOp } from "@/lib/pdf/edit";
+import { hexToRgb, pageSize, toPageSpace, type EditOp } from "@/lib/pdf/edit";
 import { PDF_PRODUCER } from "@/lib/site";
+import { applyEdits } from "./helpers/edits";
 import { makeImage, makePdf, openPdf } from "./helpers/fixtures";
 
 /** Decoded text of every content stream of a page, joined. */
@@ -30,10 +31,6 @@ const twoPages = () =>
     [300, 400],
   ]);
 
-async function helvetica() {
-  const doc = await PDFDocument.create();
-  return doc.embedStandardFont(StandardFonts.Helvetica);
-}
 
 describe("applyEdits", () => {
   it("draws a text op on the right page only and keeps the page count", async () => {
@@ -41,7 +38,7 @@ describe("applyEdits", () => {
     const before = await openPdf(input);
     const out = await openPdf(
       await applyEdits(input, [
-        { type: "text", page: 1, x: 20, y: 380, width: 200, size: 12, color: "#ff0000", text: "Hello from PDF Anvil", font: "Helvetica" },
+        { type: "text", page: 1, x: 20, y: 380, width: 200, size: 12, color: "#ff0000", text: "Hello from PDF Anvil", font: "Helvetica", direction: "ltr" },
       ]),
     );
     expect(out.getPageCount()).toBe(2);
@@ -151,13 +148,19 @@ describe("applyEdits", () => {
     await expect(applyEdits(new Uint8Array([1, 2, 3]), [])).rejects.toMatchObject({ code: "not-pdf" });
   });
 
-  it("replaces characters outside WinAnsi with a question mark", async () => {
-    const input = await twoPages();
+  it("writes Western European text with a standard font", async () => {
     const out = await openPdf(
-      await applyEdits(input, [{ type: "text", page: 0, x: 10, y: 380, width: 280, size: 12, color: "#000000", text: "Café 中文 \u{1F600}", font: "Times" }]),
+      await applyEdits(await twoPages(), [
+        { type: "text", page: 0, x: 10, y: 380, width: 280, size: 12, color: "#000000", text: "Café €5", font: "Times", direction: "ltr" },
+      ]),
     );
-    // Hex-encoded WinAnsi: "Café ?? ?" (the emoji is one code point, so one "?").
-    expect(contentOf(out, 0)).toContain("<436166E9203F3F203F>");
+    expect(contentOf(out, 0)).toContain("<436166E9208035>"); // WinAnsi
+    expect(String(out.getPage(0).node.Resources()?.lookup(PDFName.of("Font")))).toContain("Times");
+  });
+
+  it("refuses a character that no font has, and names it", async () => {
+    const edits: EditOp[] = [{ type: "text", page: 0, x: 10, y: 380, width: 280, size: 12, color: "#000000", text: "Hi \u{1F600}", font: "Times", direction: "ltr" }];
+    await expect(applyEdits(await twoPages(), edits)).rejects.toMatchObject({ code: "unsupported-characters", message: expect.stringContaining("\u{1F600}") });
   });
 });
 
@@ -216,42 +219,14 @@ describe("rotated pages", () => {
   it("keeps text upright on a /Rotate 180 page", async () => {
     const input = await makePdf([[300, 400]], 180);
     const out = await openPdf(
-      await applyEdits(input, [{ type: "text", page: 0, x: 0, y: 400, width: 300, size: 10, color: "#000000", text: "Up", font: "Courier" }]),
+      await applyEdits(input, [{ type: "text", page: 0, x: 0, y: 400, width: 300, size: 10, color: "#000000", text: "Up", font: "Courier", direction: "ltr" }]),
     );
     // Text matrix rotated by 180 degrees: "-1 0 0 -1".
     expect(contentOf(out, 0)).toMatch(/-1 \S+ \S+ -1 300 /);
   });
 });
 
-describe("wrapText", () => {
-  it("wraps long text into several lines that all fit", async () => {
-    const font = await helvetica();
-    const text = "The quick brown fox jumps over the lazy dog and keeps running through the field";
-    const lines = wrapText(text, font, 12, 120);
-    expect(lines.length).toBeGreaterThan(1);
-    for (const line of lines) expect(font.widthOfTextAtSize(line, 12)).toBeLessThanOrEqual(120);
-    expect(lines.join(" ")).toBe(text);
-  });
-
-  it("keeps explicit newlines and empty lines", async () => {
-    const font = await helvetica();
-    expect(wrapText("a\n\nb", font, 12, 200)).toEqual(["a", "", "b"]);
-  });
-
-  it("splits a word that is wider than the box", async () => {
-    const font = await helvetica();
-    const lines = wrapText("Supercalifragilisticexpialidocious", font, 12, 40);
-    expect(lines.length).toBeGreaterThan(1);
-    expect(lines.join("")).toBe("Supercalifragilisticexpialidocious");
-  });
-});
-
-describe("replaceUnsupported / hexToRgb", () => {
-  it("keeps WinAnsi text and newlines, replaces the rest", async () => {
-    const font = await helvetica();
-    expect(replaceUnsupported("Café €\nok\t中", font)).toBe("Café €\nok  ?");
-  });
-
+describe("hexToRgb", () => {
   it("parses hex colors and falls back to black", () => {
     expect(hexToRgb("#ff8000")).toMatchObject({ red: 1, green: 128 / 255, blue: 0 });
     expect(hexToRgb("nope")).toMatchObject({ red: 0, green: 0, blue: 0 });
@@ -262,7 +237,7 @@ describe("op shapes", () => {
   it("accepts every op type in one call", async () => {
     const data = await makeImage("png", 8, 8);
     const ops: EditOp[] = [
-      { type: "text", page: 0, x: 0, y: 400, width: 100, size: 12, color: "#000000", text: "x", font: "Helvetica" },
+      { type: "text", page: 0, x: 0, y: 400, width: 100, size: 12, color: "#000000", text: "x", font: "Helvetica", direction: "ltr" },
       { type: "rect", page: 0, x: 0, y: 0, width: 10, height: 10, fill: "#ffffff" },
       { type: "image", page: 0, x: 0, y: 0, width: 10, height: 10, data, mime: "image/png" },
       { type: "path", page: 0, points: [[{ x: 0, y: 0 }, { x: 5, y: 5 }]], color: "#000000", width: 1 },

@@ -70,9 +70,15 @@ Style: polite everyday Thai as Thai web tools write it, "คุณ" for the user
 - Plurals: Thai nouns do not inflect; `one` and `other` are identical ("{n} หน้า").
 - `toolShell.howToName`: uses `{h1Lower}` because the test requires the English placeholder; Thai has no case, so it equals the h1. Result: "วิธีรวมไฟล์ PDF ออนไลน์ฟรี". A space precedes "ออนไลน์" because most h1s end in "PDF"; for the two h1s that end in a Thai word ("แปลง PDF เป็นรูปภาพ") the space reads as a normal phrase break.
 - `edit.whiteout`: no established Thai word. "ปิดทับ" (cover over) is what Thai PDF editors and users say; "ไวท์เอาท์" (the correction-fluid brand word) was rejected as slang, "ลบ" was rejected because the tool does not delete (the FAQ says so).
-- Edit tool and Thai text: the standard PDF fonts (WinAnsi) cannot encode Thai, so the text tool prints "?" for Thai input. The English "special character" FAQ was rewritten as "ทำไมตัวอักษรภาษาไทยแสดงเป็นเครื่องหมายคำถาม?" on `edit-pdf` with the workaround (type in English, or type the Thai text in any program, take a screenshot, and add it with the Image tool). The `sign-pdf` "add the date" FAQ says to type the date as digits for the same reason. Product suggestion for the owner: embed a Thai font (for example Sarabun or Noto Sans Thai) in the edit tool before promoting the Thai edit and sign pages.
+- Edit tools and Thai text: the text tool and the form fields write Thai with correct vowel and tone marks (Noto Sans Thai, embedded as a subset). The FAQ "พิมพ์ภาษาไทยได้ไหม?" on `edit-pdf` says so.
 - `sign-pdf` title and the edit "How do I sign" FAQ: the English "upload your signature" would contradict "no upload" in Thai (อัปโหลด is the same word), so the copy says "ใส่รูปลายเซ็น" / "เพิ่มรูปลายเซ็น" (add its image).
 - `about.contact.links`: Thai has no article or comma list of this shape; rendered as "ดู{toolList} รวมถึง{privacy}และ{terms}ของ KafLabs".
 - `footer.copyright`: "© {year} {brand} สงวนลิขสิทธิ์" with no period; Thai copyright lines carry none.
 - `common.keywords` keeps exactly seven entries (the test compares array lengths); the seven most typed Thai phrases were chosen.
 - Units (MB, MiB, KB, px, DPI, pt) and product names stay Latin, as on Thai tech sites. "100 MB" in LIMIT_FAQ follows the English page copy; "100 MiB" in the About limits follows the English About text.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `fill-pdf-form`, kind fill): กรอกแบบฟอร์ม pdf / พิมพ์ข้อความใน pdf. "กรอกฟอร์ม" in the short menu label.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form แบบฟอร์ม · field ช่อง / ช่องกรอก · check mark เครื่องหมายถูก · date วันที่ · signature ลายเซ็น · lock ล็อก · value ข้อมูล.

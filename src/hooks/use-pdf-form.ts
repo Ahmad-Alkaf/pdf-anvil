@@ -1,0 +1,42 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { toPdfError, type PdfError } from "@/lib/pdf/errors";
+import type { PdfForm } from "@/lib/pdf/form/model";
+import { readForm } from "@/lib/pdf/form/read";
+import type { PDFDocumentProxy } from "@/lib/pdf/pdfjs";
+import { readPageSizes, type PageSize } from "@/lib/pdf/render-page";
+import { useMessages } from "@/locales/context";
+import { errorMessage } from "@/locales/format";
+
+export interface OpenedPdf {
+  doc: PDFDocumentProxy;
+  sizes: PageSize[];
+  form: PdfForm;
+}
+
+type State = { opened: OpenedPdf | null; failure: PdfError | null };
+
+const EMPTY: State = { opened: null, failure: null };
+
+/** The page sizes and the form of an open document. `opened` is null until both are read. */
+export function usePdfForm(file: File | null, doc: PDFDocumentProxy | null): { opened: OpenedPdf | null; error: string | null } {
+  const messages = useMessages();
+  const [state, setState] = useState<State & { of: PDFDocumentProxy | null }>({ ...EMPTY, of: null });
+
+  useEffect(() => {
+    if (!doc || !file) return;
+    const ac = new AbortController();
+    (async () => {
+      const [sizes, bytes] = await Promise.all([readPageSizes(doc, ac.signal), file.arrayBuffer()]);
+      const form = await readForm(doc, new Uint8Array(bytes), ac.signal);
+      if (!ac.signal.aborted) setState({ of: doc, opened: { doc, sizes, form }, failure: null });
+    })().catch((err: unknown) => {
+      if (!ac.signal.aborted) setState({ of: doc, opened: null, failure: toPdfError(err) });
+    });
+    return () => ac.abort();
+  }, [file, doc]);
+
+  const { opened, failure } = doc && state.of === doc ? state : EMPTY;
+  return { opened, error: failure && errorMessage(messages, failure) };
+}

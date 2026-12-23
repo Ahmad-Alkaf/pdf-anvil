@@ -7,7 +7,7 @@
 // corner of that visual page, the unit is the PDF point, x grows to the right
 // and y grows upward. `pageSize(page)` gives the size of that frame. The UI
 // converts screen pixels to this frame and never needs to know about /Rotate;
-// `applyEdits` maps the frame into the page's own coordinate space and rotates
+// `drawEdits` maps the frame into the page's own coordinate space and rotates
 // the drawn content so that it reads upright in a viewer.
 
 import {
@@ -17,25 +17,33 @@ import {
   LineJoinStyle,
   lineTo,
   moveTo,
+  beginText,
+  concatTransformationMatrix,
+  endText,
+  type PDFDocument,
   type PDFFont,
   type PDFImage,
+  type PDFName,
   type PDFPage,
+  type PDFRef,
   popGraphicsState,
   pushGraphicsState,
   rgb,
+  setFillingColor,
   setLineCap,
   setLineJoin,
   setLineWidth,
   setStrokingColor,
-  StandardFonts,
   stroke,
 } from "pdf-lib";
+import type { Direction } from "@/lib/text/bidi";
+import type { TextEngine } from "@/lib/text/engine";
+import { cleanText } from "@/lib/text/layout";
+import type { TextPainter } from "./draw-text";
 import { drawUpright, jpegOrientation } from "./jpeg-orientation";
-import { loadPdf, saveStamped } from "./load";
 import { PdfError } from "./errors";
 import type { Progress } from "./progress";
-
-export type EditFont = "Helvetica" | "Times" | "Courier";
+import { FONT_NAMES, isWinAnsi, layoutTextBox, type EditFont } from "./text-box";
 
 export interface Point {
   x: number;
@@ -55,7 +63,10 @@ export interface TextOp {
   /** "#rrggbb" */
   color: string;
   text: string;
+  /** For text that a standard font can write. Other text uses the fonts of the text engine. */
   font: EditFont;
+  /** Direction of a line with no letters: that of the page language. */
+  direction: Direction;
 }
 
 /** Filled rectangle. (x, y) is the bottom-left corner. Whiteout: opaque white. Highlight: yellow, opacity 0.4, multiply. */
@@ -98,15 +109,6 @@ export interface PathOp {
 }
 
 export type EditOp = TextOp | RectOp | ImageOp | PathOp;
-
-/** Line height as a multiple of the font size. Matches the editor's CSS line-height. */
-export const LINE_HEIGHT = 1.2;
-
-const FONT_NAMES: Record<EditFont, StandardFonts> = {
-  Helvetica: StandardFonts.Helvetica,
-  Times: StandardFonts.TimesRoman,
-  Courier: StandardFonts.Courier,
-};
 
 const norm360 = (deg: number) => (((Math.round(deg / 90) * 90) % 360) + 360) % 360;
 
@@ -188,71 +190,30 @@ export function hexToRgb(hex: string) {
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
-/**
- * Replace every character the standard font cannot encode (anything outside
- * WinAnsi) with "?". Newlines are kept; tabs become spaces.
- */
-export function replaceUnsupported(text: string, font: PDFFont): string {
-  const supported = new Set(font.getCharacterSet());
-  let out = "";
-  for (const ch of text.replace(/\r\n?/g, "\n").replace(/\t/g, "  ")) {
-    if (ch === "\n") out += ch;
-    else out += supported.has(ch.codePointAt(0) ?? -1) ? ch : "?";
-  }
-  return out;
-}
-
-/**
- * Break text into lines that fit inside `width` at `size`, using the font's
- * own metrics. Explicit newlines start a new line. A word wider than the box
- * is split between characters. `text` must already be encodable by `font`.
- */
-export function wrapText(text: string, font: PDFFont, size: number, width: number): string[] {
-  const fits = (s: string) => font.widthOfTextAtSize(s, size) <= width;
-  const lines: string[] = [];
-  for (const paragraph of text.split("\n")) {
-    const words = paragraph.split(" ");
-    let line = "";
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (fits(candidate)) {
-        line = candidate;
-        continue;
-      }
-      if (line) lines.push(line);
-      line = "";
-      // The word alone does not fit: break it between characters.
-      let piece = "";
-      for (const ch of word) {
-        if (fits(piece + ch) || piece === "") piece += ch;
-        else {
-          lines.push(piece);
-          piece = ch;
-        }
-      }
-      line = piece;
-    }
-    lines.push(line);
-  }
-  return lines;
-}
-
-function drawText(page: PDFPage, frame: VisualFrame, op: TextOp, font: PDFFont) {
+function drawText(page: PDFPage, frame: VisualFrame, op: TextOp, engine: TextEngine, painter: TextPainter, fontFor: (font: EditFont) => PDFFont, keyOf: (page: PDFPage, ref: PDFRef) => PDFName) {
   const size = Math.max(1, op.size);
-  const text = replaceUnsupported(op.text, font);
-  const lines = wrapText(text, font, size, Math.max(size, op.width));
-  const ascent = font.heightAtSize(size, { descender: false });
-  const full = font.heightAtSize(size);
-  const lineHeight = size * LINE_HEIGHT;
-  // Same baseline as a CSS line box: half the leading above the ascender.
-  const firstBaseline = (lineHeight - full) / 2 + ascent;
+  const box = layoutTextBox({ ...op, size, width: Math.max(size, op.width) }, engine.fonts);
   const color = hexToRgb(op.color);
-  lines.forEach((line, i) => {
-    if (!line) return;
-    const v = op.y - firstBaseline - i * lineHeight;
-    const p = toPageSpace(frame, op.x, v);
-    page.drawText(line, { x: p.x, y: p.y, size, font, color, rotate: degrees(frame.rotation) });
-  });
+  for (const line of box.lines) {
+    const p = toPageSpace(frame, op.x + line.x, op.y - line.baseline);
+    if ("text" in line) {
+      if (line.text) page.drawText(line.text, { x: p.x, y: p.y, size, font: fontFor(op.font), color, rotate: degrees(frame.rotation) });
+      continue;
+    }
+    if (line.glyphs.glyphs.length === 0) continue;
+    const angle = (frame.rotation * Math.PI) / 180;
+    const cos = Math.round(Math.cos(angle));
+    const sin = Math.round(Math.sin(angle));
+    page.pushOperators(
+      pushGraphicsState(),
+      concatTransformationMatrix(cos, sin, -sin, cos, p.x, p.y),
+      setFillingColor(color),
+      beginText(),
+      ...painter.line(line.glyphs, 0, 0, size, (ref) => keyOf(page, ref)),
+      endText(),
+      popGraphicsState(),
+    );
+  }
 }
 
 function drawRect(page: PDFPage, frame: VisualFrame, op: RectOp) {
@@ -300,20 +261,30 @@ function drawPath(page: PDFPage, frame: VisualFrame, op: PathOp) {
   page.pushOperators(...ops);
 }
 
-/** Draw every op on its page and save. Ops on pages that do not exist are skipped. */
-export async function applyEdits(bytes: Uint8Array, edits: EditOp[], onProgress?: Progress): Promise<Uint8Array> {
-  const doc = await loadPdf(bytes);
+/**
+ * Draw every op on its page. Ops on pages that do not exist are skipped.
+ * The caller calls `painter.finish()` after the last text of the document.
+ */
+export async function drawEdits(doc: PDFDocument, edits: readonly EditOp[], engine: TextEngine, painter: TextPainter, onProgress?: Progress): Promise<void> {
   const pages = doc.getPages();
-  const fonts = new Map<EditFont, PDFFont>();
+  const standardFonts = new Map<EditFont, PDFFont>();
+  const fontKeys = new Map<PDFPage, Map<PDFRef, PDFName>>();
   const images = new Map<Uint8Array, PDFImage>();
 
   const fontFor = (name: EditFont) => {
-    let font = fonts.get(name);
+    let font = standardFonts.get(name);
     if (!font) {
-      font = doc.embedStandardFont(FONT_NAMES[name] ?? StandardFonts.Helvetica);
-      fonts.set(name, font);
+      font = doc.embedStandardFont(FONT_NAMES[name]);
+      standardFonts.set(name, font);
     }
     return font;
+  };
+  const keyOf = (page: PDFPage, ref: PDFRef) => {
+    let keys = fontKeys.get(page);
+    if (!keys) fontKeys.set(page, (keys = new Map()));
+    let key = keys.get(ref);
+    if (!key) keys.set(ref, (key = page.node.newFontDictionary("PdfAnvil", ref)));
+    return key;
   };
   const imageFor = async (op: ImageOp) => {
     let image = images.get(op.data);
@@ -336,7 +307,7 @@ export async function applyEdits(bytes: Uint8Array, edits: EditOp[], onProgress?
     const frame = frameOf(page);
     switch (op.type) {
       case "text":
-        drawText(page, frame, op, fontFor(op.font));
+        drawText(page, frame, op, engine, painter, fontFor, keyOf);
         break;
       case "rect":
         drawRect(page, frame, op);
@@ -349,7 +320,14 @@ export async function applyEdits(bytes: Uint8Array, edits: EditOp[], onProgress?
         break;
     }
   }
-
   onProgress?.(edits.length, edits.length, { key: "saving" });
-  return saveStamped(doc);
+}
+
+/** Load the fonts for these texts. Throws when a character has no font: the editor says it before the save. */
+export async function prepareText(engine: TextEngine, texts: readonly string[]): Promise<void> {
+  const text = texts.filter((t) => !isWinAnsi(cleanText(t))).join("\n");
+  if (!text) return;
+  await engine.prepare(text);
+  const missing = engine.missing(text);
+  if (missing.length > 0) throw new PdfError("unsupported-characters", missing.join(" "));
 }

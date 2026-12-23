@@ -69,3 +69,9 @@ One term per concept, used on every page and in every UI string:
 - `header.suggestionDismiss` and `common.dismiss`: both "Tutup" (close); Indonesian has no shorter dismiss word.
 - The English `sign-pdf` description says "upload an image" of the signature next to "no upload". The Indonesian copy says "pakai foto tanda tangan" (use a photo of your signature) to avoid the contradiction with "tanpa unggah".
 - `footer.copyright`: "Hak cipta dilindungi." (the usual short Indonesian form).
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `isi-formulir-pdf`, kind fill): isi formulir pdf / mengisi formulir pdf. "kolom" is the everyday word for a form field; the lists of the tools call the button "Centang" (check mark).
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form formulir · field kolom · check mark centang · date tanggal · signature tanda tangan · lock kunci · value isian.

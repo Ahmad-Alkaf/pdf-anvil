@@ -62,8 +62,8 @@ const TWO_PASSWORDS_FAQ: ToolFaq = {
 };
 
 const JAPANESE_TEXT_FAQ: ToolFaq = {
-  q: "日本語を入力すると「?」になるのはなぜですか？",
-  a: "標準のPDFフォント（Helvetica、Times、Courier）には欧文の文字しか含まれていません。日本語、絵文字、一部の記号はこのフォントで表現できないため、ツールはその文字の代わりに「?」を書き込みます。テキストは半角英数字で入力するか、別のアプリで日本語を書いてスクリーンショットを撮り、「画像」ツールで追加してください。",
+  q: "日本語を入力できますか？",
+  a: "はい。ひらがな、カタカナ、漢字をそのまま入力できます。ラテン文字、キリル文字、ギリシャ文字を使う言語と、アラビア語、ペルシア語、ウルドゥー語、タイ語、ヒンディー語にも対応しています。中国語、韓国語、その他の一部の言語の文字と絵文字はありません。その場合は保存する前にお知らせします。",
 };
 
 export const pages: readonly LocalePage[] = [
@@ -113,7 +113,7 @@ export const pages: readonly LocalePage[] = [
     slug: "combine-pdf",
     kind: "merge",
     nav: false,
-    priority: 14,
+    priority: 15,
     name: "PDF統合",
     navLabel: "統合",
     title: "PDFをまとめる – 複数のPDFファイルを統合する無料ツール（アップロード不要）",
@@ -161,7 +161,7 @@ export const pages: readonly LocalePage[] = [
     slug: "split-pdf",
     kind: "split",
     nav: true,
-    priority: 6,
+    priority: 7,
     name: "PDF分割",
     navLabel: "分割",
     title: "PDF分割 – ページごとに分割、または範囲を指定して取り出す無料ツール",
@@ -205,7 +205,7 @@ export const pages: readonly LocalePage[] = [
     slug: "extract-pdf-pages",
     kind: "split",
     nav: false,
-    priority: 17,
+    priority: 18,
     name: "PDFページ抽出",
     navLabel: "ページ抽出",
     title: "PDFページ抽出 – 必要なページだけを取り出して保存（無料、アップロード不要）",
@@ -253,7 +253,7 @@ export const pages: readonly LocalePage[] = [
     slug: "rotate-pdf",
     kind: "rotate",
     nav: true,
-    priority: 10,
+    priority: 11,
     name: "PDF回転",
     navLabel: "回転",
     title: "PDF回転 – 横向き・逆さまのページを直して保存（無料、アップロード不要）",
@@ -294,7 +294,7 @@ export const pages: readonly LocalePage[] = [
     slug: "organize-pdf",
     kind: "organize",
     nav: true,
-    priority: 11,
+    priority: 12,
     name: "PDFページ並べ替え",
     navLabel: "並べ替え",
     title: "PDFページ並べ替え – ページの順番変更と削除をオンラインで（無料）",
@@ -335,7 +335,7 @@ export const pages: readonly LocalePage[] = [
     slug: "jpg-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 13,
+    priority: 14,
     name: "JPGをPDFに変換",
     navLabel: "JPG→PDF",
     title: "JPGをPDFに変換 – 写真やスキャン画像を1つのPDFに（無料、アップロード不要）",
@@ -374,7 +374,7 @@ export const pages: readonly LocalePage[] = [
     slug: "png-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 19,
+    priority: 20,
     name: "PNGをPDFに変換",
     navLabel: "PNG→PDF",
     title: "PNGをPDFに変換 – スクリーンショットや図を無劣化でPDFに（無料）",
@@ -446,7 +446,7 @@ export const pages: readonly LocalePage[] = [
     slug: "scan-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 18,
+    priority: 19,
     name: "スキャンしてPDFに",
     navLabel: "スキャン→PDF",
     title: "書類をスキャンしてPDFに – スマホのカメラで撮るだけ（無料、アップロード不要）",
@@ -499,7 +499,7 @@ export const pages: readonly LocalePage[] = [
     slug: "pdf-to-jpg",
     kind: "pdf-to-images",
     nav: false,
-    priority: 12, // Bing 87K "pdf jpeg 変換"
+    priority: 13, // Bing 87K "pdf jpeg 変換"
     name: "PDFをJPGに変換",
     navLabel: "PDF→JPG",
     title: "PDFをJPGに変換 – 各ページをJPEG画像として保存（無料、アップロード不要）",
@@ -537,7 +537,7 @@ export const pages: readonly LocalePage[] = [
     slug: "pdf-to-png",
     kind: "pdf-to-images",
     nav: false,
-    priority: 20,
+    priority: 21,
     name: "PDFをPNGに変換",
     navLabel: "PDF→PNG",
     title: "PDFをPNGに変換 – 文字や図を鮮明なPNG画像に（無料、アップロード不要）",
@@ -659,7 +659,7 @@ export const pages: readonly LocalePage[] = [
     slug: "reduce-pdf-size",
     kind: "compress",
     nav: false,
-    priority: 15,
+    priority: 16,
     name: "PDFの容量を小さくする",
     navLabel: "容量を小さく",
     title: "PDFの容量を小さくする – メール添付やアップロード用に軽量化（無料）",
@@ -707,7 +707,7 @@ export const pages: readonly LocalePage[] = [
     slug: "unlock-pdf",
     kind: "unlock",
     nav: true,
-    priority: 8,
+    priority: 9,
     name: "PDFパスワード解除",
     navLabel: "パスワード解除",
     title: "PDFパスワード解除 – パスワードを外したコピーを作成（無料、アップロード不要）",
@@ -751,7 +751,7 @@ export const pages: readonly LocalePage[] = [
     slug: "protect-pdf",
     kind: "protect",
     nav: true,
-    priority: 9,
+    priority: 10,
     name: "PDFにパスワードを設定",
     navLabel: "パスワード設定",
     title: "PDFにパスワードを設定 – AES-256で暗号化して保護（無料、アップロード不要）",
@@ -801,7 +801,7 @@ export const pages: readonly LocalePage[] = [
     slug: "pdf-viewer",
     kind: "view",
     nav: true,
-    priority: 7,
+    priority: 8,
     name: "PDF閲覧",
     navLabel: "閲覧",
     title: "PDFを開く – ブラウザで見られる無料のPDFビューア（アップロード不要）",
@@ -868,13 +868,13 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "PDFを保存",
     steps: [
       "PDFを枠内にドロップするか、クリックして選択します。左側の一覧からページを選びます。",
-      "ツールバーからツールを選びます。ページをクリックしてテキストボックスを追加、ドラッグして白塗りやハイライトを描画、画像を追加、ペンで手書きができます。アイテムはドラッグで移動、角を引っ張ってサイズ変更、Deleteキーで削除できます。",
+      "ツールバーからツールを選びます。ページをクリックしてテキスト、チェック、日付を追加、ドラッグして白塗りやハイライトを描画、画像や署名を追加、ペンで手書きができます。アイテムはドラッグで移動、角を引っ張ってサイズ変更、Deleteキーで削除できます。",
       "「PDFを保存」をクリックします。編集したファイルはすぐにダウンロードされます。",
     ],
     faq: [
       {
         q: "このツールでPDFの何を編集できますか？",
-        a: "どのページの上にも新しい内容を置けます。テキストボックス、白い四角形（白塗り）、黄色のハイライト、画像（PNGまたはJPG）、マウスや指で描いた手書きの線です。各アイテムは保存前に移動、サイズ変更、削除できます。元のページの内容はその下に残ります。",
+        a: "どのページの上にも新しい内容を置けます。テキストボックス、チェック、日付、署名、白い四角形（白塗り）、黄色のハイライト、画像（PNGまたはJPG）、マウスや指で描いた手書きの線です。各アイテムは保存前に移動、サイズ変更、削除できます。元のページの内容はその下に残ります。PDFがフォームの場合は、入力欄にも入力できます。",
       },
       {
         q: "PDFにすでにある文字を変更できますか？",
@@ -882,7 +882,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "PDFに署名するには？",
-        a: "「手書き」ツールを選び、マウス、ペン、または指でページに署名を書きます。または「画像」を選んで、署名の写真をPNGかJPGで追加します。署名を正しい位置に移動し、サイズを調整して、「PDFを保存」をクリックします。「PDF署名」ページでは最初から「手書き」ツールが選ばれています。",
+        a: "「署名」をクリックし、広い枠にマウス、ペン、または指で署名を書いて、ページに置きます。または「画像」を選んで、署名の写真をPNGかJPGで追加します。署名を正しい位置に移動し、サイズを調整して、「PDFを保存」をクリックします。「PDF署名」ページは「手書き」ツールで始まるので、ページに直接署名することもできます。",
       },
       {
         q: "PDFはサーバーにアップロードされますか？",
@@ -890,13 +890,13 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "使えるフォントは？",
-        a: "Helvetica、Times、Courierです。これらはPDFの標準フォントなので、フォントファイルを埋め込まなくてもファイルは小さいまま、どのPDFビューアでも表示できます。テキストボックスごとにサイズと色を設定できます。",
+        a: "英語などの欧文にはHelvetica、Times、Courierを使えます。日本語などの文字にはツールが自動でフォントを選び、使った文字をファイルに埋め込むので、どのPDFビューアでも表示できます。テキストボックスごとにサイズと色を設定できます。",
       },
       JAPANESE_TEXT_FAQ,
       LIMIT_FAQ,
       FREE_FAQ,
     ],
-    related: ["sign-pdf", "organize-pdf", "pdf-viewer"],
+    related: ["fill-pdf-form", "sign-pdf", "organize-pdf", "pdf-viewer"],
     keywords: ["pdf 編集", "pdf 編集 無料", "pdf 編集 オンライン", "pdf 編集 フリー", "pdf 編集 ブラウザ", "pdf 文字 入力", "pdf 白塗り", "pdf 編集 スマホ", "pdf 書き込み"],
   },
   {
@@ -904,7 +904,7 @@ export const pages: readonly LocalePage[] = [
     slug: "sign-pdf",
     kind: "edit",
     nav: false,
-    priority: 16,
+    priority: 17,
     name: "PDF署名",
     navLabel: "署名",
     title: "PDFに署名 – 手書きまたは画像でサインを入れる無料ツール（アップロード不要）",
@@ -915,7 +915,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "PDFを保存",
     steps: [
       "PDFを枠内にドロップするか、クリックして選択します。左側の一覧から署名が必要なページを選びます。",
-      "「手書き」ツールが選ばれています。マウス、ペン、または指でページにサインを書きます。または「画像」をクリックして、署名のPNGかJPGを追加します。ドラッグで位置を決め、角を引っ張ってサイズを調整します。日付や名前は「テキスト」ツールで追加できます。",
+      "「手書き」ツールが選ばれています。マウス、ペン、または指でページにサインを書きます。広い枠に書くには「署名」をクリックします。「画像」をクリックして、署名のPNGかJPGを追加することもできます。ドラッグで位置を決め、角を引っ張ってサイズを調整します。日付や名前は「日付」と「テキスト」ツールで追加できます。",
       "「PDFを保存」をクリックします。署名したファイルはすぐにダウンロードされます。",
     ],
     faq: [
@@ -933,11 +933,11 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "スマホで署名できますか？",
-        a: "はい。このページはスマホやタブレットのブラウザで動作します。指やスタイラスで書いてください。署名欄が小さい場合は、ピンチ操作でブラウザを拡大します。ファイルはスマホの中にとどまります。",
+        a: "はい。このページはスマホやタブレットのブラウザで動作します。「署名」をタップし、広い枠に指やスタイラスで書いてから、署名を正しい位置に動かしてください。ファイルはスマホの中にとどまります。",
       },
       {
         q: "署名の横に日付を入れられますか？",
-        a: "はい。「テキスト」ツールを選んでページをクリックし、日付を入力します。フォントサイズと色を設定できます。テキストボックスをドラッグして署名の横に置いてください。",
+        a: "はい。「日付」ツールを選んで、署名の横をクリックします。今日の日付がお使いの言語の形式で入ります。もう一度クリックすると、ほかの文字と同じように書き直せます。",
       },
       {
         q: "署名した文書はアップロードされますか？",
@@ -946,8 +946,67 @@ export const pages: readonly LocalePage[] = [
       LIMIT_FAQ,
       FREE_FAQ,
     ],
-    related: ["edit-pdf", "protect-pdf", "merge-pdf"],
+    related: ["fill-pdf-form", "edit-pdf", "protect-pdf", "merge-pdf"],
     keywords: ["pdf 署名", "pdf 電子署名", "pdf 署名 無料", "pdf サイン 手書き", "pdf 署名 スマホ", "pdf 署名 挿入", "pdf 電子署名 無料 オンライン"],
     defaults: { tool: "draw" },
+  },
+  {
+    id: "fill-pdf-form",
+    slug: "fill-pdf-form",
+    kind: "fill",
+    nav: true,
+    priority: 6,
+    name: "PDFに文字入力",
+    navLabel: "文字入力",
+    title: "PDFに文字を書き込み・フォーム入力 – 無料、アップロード不要",
+    description:
+      "PDFのフォームにブラウザで文字を入力できます。入力欄への記入、チェック、今日の日付、署名に対応し、入力欄のないPDFにもページの上に直接書き込めます。日本語もそのまま入力できます。無料、アップロード不要、アカウント不要、透かしなし。スマホでも使えます。",
+    h1: "PDFフォームに入力",
+    intro:
+      "PDFフォームの入力欄に文字を入力し、チェックを付け、署名して保存できます。入力欄のないPDFでも、ページをクリックしてそのまま書き込めます。ファイルは端末の外に出ません。",
+    actionLabel: "PDFを保存",
+    steps: [
+      "フォームを枠内にドロップするか、クリックして選択します。",
+      "青い入力欄をクリックして入力します。Tabキーで次の入力欄に進みます。入力欄がない場合は、ページをクリックしてそこに入力し、「チェック」「日付」「署名」ツールを使います。",
+      "「PDFを保存」をクリックします。入力したフォームはすぐにダウンロードされます。",
+    ],
+    faq: [
+      {
+        q: "入力欄のないPDFに書き込むには？",
+        a: "PDFを追加します。「テキスト」ツールが選ばれているので、書きたい行をクリックして入力します。続けて、次の文字の位置をクリックします。「チェック」はチェック欄に印を付け、「日付」は今日の日付を入れ、「署名」は署名用の広い枠を開きます。各アイテムは保存前に移動、サイズ変更できます。",
+      },
+      {
+        q: "日本語で入力できますか？",
+        a: "はい。ひらがな、カタカナ、漢字をそのまま入力できます。使った文字はファイルに埋め込まれるので、ほかのプログラムでも同じように表示されます。ラテン文字、キリル文字、ギリシャ文字を使う言語と、アラビア語、ペルシア語、ウルドゥー語、タイ語、ヒンディー語にも対応しています。中国語、韓国語、その他の一部の言語の文字と絵文字はありません。その場合は保存する前にお知らせします。",
+      },
+      {
+        q: "保存した後で、ほかの人が値を変更できますか？",
+        a: "はい。入力欄は入力欄のまま残るので、自分でもほかの人でもフォームをもう一度開いて値を直せます。変更されたくない場合は、保存する前に「入力欄を固定する」をオンにしてください。値がページの一部になります。もう一度入力する場合は、元のフォームを残しておいてください。",
+      },
+      {
+        q: "フォームに入力できないのはなぜですか？",
+        a: "PDFの所有者は変更を禁止でき、このツールはその設定に従います。また、官公庁のフォームには動的XFAフォームのものがあり、Adobe AcrobatとAdobe Readerでしか開けません。ほかのプログラムでは「Please wait」という文字だけが表示されます。どちらの場合も、入力を始める前、ファイルを開いたときにお知らせします。",
+      },
+      {
+        q: "合計は自動で計算されますか？",
+        a: "いいえ。フォームによっては、Adobe Readerのスクリプトで合計を計算します。このツールはPDFのスクリプトを実行しません。合計は自分で入力し、フォームを送る前に確認してください。自動計算の欄があるフォームでは、ツールがお知らせします。",
+      },
+      {
+        q: "フォームはサーバーにアップロードされますか？",
+        a: "いいえ。フォームはお使いの端末上でJavaScriptが開き、入力し、保存します。ファイルも入力した値も当サイトに送信されません。ページを読み込んだ後は、インターネット接続が切れてもツールは動作します。入力時に読み込むのは、ヒンディー語の文字と一部の珍しい漢字だけです。",
+      },
+      LIMIT_FAQ,
+      FREE_FAQ,
+    ],
+    related: ["sign-pdf", "edit-pdf", "protect-pdf", "merge-pdf"],
+    keywords: [
+      "pdf 文字入力",
+      "pdf 書き込み",
+      "pdf 入力",
+      "pdf フォーム 入力",
+      "pdf 書き込み 無料",
+      "pdf 文字入力 無料",
+      "pdf 記入 スマホ",
+    ],
   },
 ];

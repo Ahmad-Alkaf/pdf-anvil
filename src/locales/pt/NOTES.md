@@ -62,9 +62,8 @@ tamanho, png para pdf, pdf para png, extrair páginas, digitalizar).
 - "Escape" key: "Esc", the key cap label.
 - `howToName`: "Como {h1Lower} online e grátis". Every h1 starts with a verb in
   the infinitive, so the lowercased form reads as one sentence.
-- Edit PDF FAQ on WinAnsi: one sentence added to say that Portuguese accented
-  letters (ã, ç, é) work, because that is the first question a Portuguese reader
-  has. The rest of the answer is the English content.
+- Edit PDF FAQ on languages: it replaces the old FAQ about question marks,
+  because the text tool now writes each script that its fonts have.
 
 ## Brazil / Portugal choices
 
@@ -74,3 +73,9 @@ tamanho, png para pdf, pdf para png, extrair páginas, digitalizar).
   the search demand.
 - Gerund progress labels ("Lendo", "Salvando") are Brazilian; Portugal would say
   "A ler". Kept for consistency with the target.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `preencher-pdf`, kind fill): preencher pdf / escrever em pdf. "escrever em pdf" is a keyword.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form formulário · field campo · check mark marca · box caixa · date data · signature assinatura · lock bloquear · value valor.
