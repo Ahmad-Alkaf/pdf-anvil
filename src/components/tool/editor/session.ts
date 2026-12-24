@@ -6,17 +6,31 @@
 // Nothing of this goes to the disk: a form can hold ID numbers, and other
 // people can use the same computer.
 
+import { downloadBlob, type OutputFile } from "@/lib/download";
 import { sameValue, type FieldValues } from "@/lib/pdf/form/model";
 import type { Work } from "./model";
 import type { Signature } from "./signature-dialog";
 import { EMPTY_WORK, WorkHistory } from "./use-work";
 
+/**
+ * The open file, in memory. A browser refuses to read a File again after it
+ * changed on the disk, for example when the user saved the result over it.
+ */
+export interface OpenFile extends Pick<File, "name" | "size"> {
+  /** The one copy for all saves: nobody changes it. */
+  bytes(): Promise<Uint8Array>;
+  /** A new copy, for pdf.js: it takes the bytes away to its worker. */
+  arrayBuffer(): Promise<ArrayBuffer>;
+  /** Give the memory back now, also when something still holds this object. */
+  close(): void;
+}
+
 export interface Session {
-  readonly file: File;
+  readonly file: OpenFile;
   readonly history: WorkHistory;
   /** The values in the file. */
   initial: FieldValues;
-  /** The work in the file that the user saved last. */
+  /** The work in the last file that the user got. */
   saved: Work;
   lock: boolean;
   /** 0-based index of the page that the user sees. Null until the file is open. */
@@ -57,9 +71,23 @@ function guard() {
   document.documentElement.style.overscrollBehaviorY = active ? "none" : "";
 }
 
+function keepInMemory(file: File): OpenFile {
+  let reading = file.arrayBuffer().then((data) => new Uint8Array(data));
+  reading.catch(() => {}); // the editor reads the file at once, and shows the error
+  return {
+    name: file.name,
+    size: file.size,
+    bytes: () => reading,
+    arrayBuffer: async () => (await reading).slice().buffer,
+    close: () => {
+      reading = Promise.resolve(new Uint8Array());
+    },
+  };
+}
+
 /** Start to work on a file. */
 export function openSession(file: File): Session {
-  session = { file, history: new WorkHistory(), initial: new Map(), saved: EMPTY_WORK, lock: false, page: null, signature: null };
+  session = { file: keepInMemory(file), history: new WorkHistory(), initial: new Map(), saved: EMPTY_WORK, lock: false, page: null, signature: null };
   session.history.subscribe(guard);
   guard();
   return session;
@@ -74,8 +102,21 @@ export function remember(of: Session, state: Partial<Pick<Session, "initial" | "
   guard();
 }
 
+/**
+ * A save made a file. While its page is there, the page shows the file, starts
+ * the download, and then calls remember(). The user can go to another page of
+ * the site during the save: they asked for the file, so it comes there too.
+ */
+export function deliver(of: Session, saved: Work, file: OutputFile, onPage: boolean): OutputFile[] {
+  if (onPage) return [file];
+  downloadBlob(file.blob, file.name);
+  remember(of, { saved });
+  return [];
+}
+
 /** Delete the file and the work. */
 export function closeSession() {
+  session?.file.close();
   session = null;
   guard();
 }

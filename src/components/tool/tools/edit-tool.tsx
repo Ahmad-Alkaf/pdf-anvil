@@ -21,7 +21,7 @@ import { Dropzone } from "../dropzone";
 import { Editor } from "../editor/editor";
 import type { Work } from "../editor/model";
 import { blockedReason, Notice } from "../editor/notices";
-import { closeSession, isUnsaved, keptSession, leaveSession, openSession, remember } from "../editor/session";
+import { closeSession, deliver, isUnsaved, keptSession, leaveSession, openSession, remember } from "../editor/session";
 import { UnsavedDialog } from "../editor/unsaved-dialog";
 import { ErrorBanner } from "../error-banner";
 import { FileHeader } from "../file-header";
@@ -49,14 +49,24 @@ export function EditTool({ tool }: { tool: ToolPage }) {
   const [attempt, setAttempt] = useState<(Attempt & { error: FieldError | null }) | null>(null);
   const [asking, setAsking] = useState(false);
   const result = useRef<HTMLDivElement>(null);
+  const onPage = useRef(false);
   const done = runner.status === "done";
+  const saved = done ? attempt?.of : undefined;
 
-  // The result is above the page that the user worked on.
+  // The result panel is there, and its download started: only now the work is saved.
   useEffect(() => {
-    if (done) result.current?.scrollIntoView({ block: "center" });
-  }, [done]);
+    if (!session || !saved) return;
+    remember(session, { saved });
+    result.current?.scrollIntoView({ block: "center" }); // it is above the page that the user worked on
+  }, [session, saved]);
 
-  useEffect(() => leaveSession, []);
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+      leaveSession();
+    };
+  }, []);
 
   if (!session || !file) return <Dropzone accept={tool.accept} multiple={false} onFiles={(f) => setSession(openSession(f[0]))} />;
 
@@ -72,9 +82,8 @@ export function EditTool({ tool }: { tool: ToolPage }) {
   const finish = (of: Work, make: (onProgress: Progress) => Promise<Uint8Array>) =>
     runner.run(
       async (onProgress) => {
-        const bytes = await make(onProgress);
-        remember(session, { saved: of });
-        return [{ name: outputName(file.name), blob: bytesToBlob(bytes, "application/pdf") }];
+        const blob = bytesToBlob(await make(onProgress), "application/pdf");
+        return deliver(session, of, { name: outputName(file.name), blob }, onPage.current);
       },
       { tool: tool.id, files: 1, pages: pdf.pageCount, output: "pdf" },
     );
@@ -84,7 +93,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
     setAttempt({ ...now, error: null });
     setNote(job.edits.length > 0 ? m.note : job.lock ? m.noteLocked : m.noteFields);
     await finish(now.of, async (onProgress) => {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const bytes = await file.bytes();
       try {
         return await saveEditor({ ...job, bytes }, textEngine, { decrypt: (data) => unlockPdf(data, ""), restore: restoreEncryption }, onProgress);
       } catch (error) {
@@ -95,9 +104,10 @@ export function EditTool({ tool }: { tool: ToolPage }) {
   };
 
   /** The file of a save that lost a value. The user knows the field. */
-  const saveAnyway = (of: Work, { file: made, widgets }: FieldError) => {
+  const saveAnyway = () => {
+    const { file: made, widgets } = attempt!.error!;
     setNote(format(m.noteLost, { name: [...new Set(widgets.map(fieldTitle))].join(", ") }));
-    void finish(of, async () => made!);
+    void finish(attempt!.of, async () => made!);
   };
 
   const failure = (message: string) => {
@@ -106,7 +116,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
     if (!error) return { ...now, message, widgets: [] };
     // The buttons to the fields have the names already.
     const text = error.code === "unsupported-characters" ? message : messages.errors[error.code];
-    return { ...now, message: text, widgets: error.widgets, onSaveAnyway: error.file && (() => saveAnyway(now.of, error)) };
+    return { ...now, message: text, widgets: error.widgets };
   };
 
   const blocked = opened && blockedReason(m, opened.form);
@@ -143,6 +153,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
               failure={runner.error ? failure(runner.error) : null}
               onDismiss={runner.reset}
               onSave={save}
+              onSaveAnyway={attempt?.error?.file && saveAnyway}
               onReset={askReset}
             />
           ))}

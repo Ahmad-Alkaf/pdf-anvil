@@ -36,6 +36,8 @@ export interface TextObj extends Base {
   size: number;
   color: string;
   font: EditFont;
+  /** Direction of a line with no letters: that of the page language when the user made the text. In another language the text stays as it is. */
+  direction: Direction;
   /**
    * Until the user sets the width: the x where the text starts. The box is as
    * wide as its text and grows to the right of this point, or to the left of
@@ -152,7 +154,7 @@ export function resizeObject(obj: EditObj, box: Box, dx: number, dy: number, pag
 // ---- save --------------------------------------------------------------------
 
 /** The objects as operations for drawEdits. `boxOf` gives the place of a text box. */
-export function toEditOps(objects: readonly EditObj[], sizes: readonly PageSize[], direction: Direction, boxOf: (obj: TextObj) => Box): EditOp[] {
+export function toEditOps(objects: readonly EditObj[], sizes: readonly PageSize[], boxOf: (obj: TextObj) => Box): EditOp[] {
   return objects.flatMap((o): EditOp[] => {
     const height = sizes[o.page]?.height;
     if (height === undefined) return [];
@@ -161,7 +163,7 @@ export function toEditOps(objects: readonly EditObj[], sizes: readonly PageSize[
       case "text": {
         if (!o.text.trim()) return [];
         const { x, y, w } = boxOf(o);
-        return [{ type: "text", page: o.page, x, y: height - y, width: w, size: o.size, color: o.color, text: o.text, font: o.font, direction }];
+        return [{ type: "text", page: o.page, x, y: height - y, width: w, size: o.size, color: o.color, text: o.text, font: o.font, direction: o.direction }];
       }
       case "rect":
         return [o.kind === "whiteout" ? { ...rect, type: "rect", fill: "#ffffff" } : { ...rect, type: "rect", fill: HIGHLIGHT, opacity: 0.4, multiply: true }];

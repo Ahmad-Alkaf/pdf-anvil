@@ -6,7 +6,7 @@ import { useMessages } from "@/locales/context";
 import { plural } from "@/locales/format";
 
 interface Props {
-  file: File;
+  file: Pick<File, "name" | "size">;
   pageCount?: number;
   loading?: boolean;
   onRemove: () => void;

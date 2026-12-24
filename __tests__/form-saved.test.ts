@@ -515,6 +515,19 @@ describe("values", () => {
     expect(nameAt(dictsOf(await openPdf(await save(bytes, { total: "1" }))).agree[0], "AS")).toBe("Yes");
   });
 
+  for (const encrypted of [false, true]) {
+    it(`does not change the bytes of the open file: the next save starts with them${encrypted ? " (encrypted)" : ""}`, async () => {
+      const plain = await makeForm();
+      const bytes = encrypted ? await encrypt(plain) : plain;
+      const before = bytes.slice();
+      for (const total of ["1", "2"]) {
+        const out = await save(bytes, { total }, { lock: total === "2", edits: [LINE] });
+        expect(await textOf(out)).toContain(total);
+      }
+      expect(Buffer.compare(bytes, before)).toBe(0);
+    });
+  }
+
   it("removes the XFA copy, which has the old values, when a value changes", async () => {
     const bytes = await FILES["an XFA copy"]();
     expect(acroForm(await openPdf(bytes)).has(N("XFA"))).toBe(true);

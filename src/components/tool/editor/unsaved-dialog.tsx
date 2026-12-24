@@ -39,7 +39,8 @@ export function UnsavedDialog({ name, onKeep, onDiscard }: Props) {
         {format(m.text, { name })}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <Button autoFocus onClick={onKeep}>
+        {/* The browser gives the focus back to the button that opened the dialog, but only when the dialog closes. */}
+        <Button autoFocus onClick={() => dialog.current?.close()}>
           {m.keep}
         </Button>
         <Button variant="outline" onClick={onDiscard}>

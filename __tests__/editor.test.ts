@@ -9,17 +9,17 @@ import { readAsset } from "./helpers/engine";
 vi.mock("@/lib/fetch-asset", () => ({ fetchAsset: (url: string) => readAsset(url.split("/").at(-1)!) }));
 
 const page = { width: 400, height: 500 };
-const text = (value: string, more: Partial<TextObj> = {}): TextObj => ({ id: "t", type: "text", page: 0, x: 0, y: 40, w: 0, h: 0, text: value, size: 10, color: "#000000", font: "Helvetica", anchor: 100, ...more });
+const text = (value: string, more: Partial<TextObj> = {}): TextObj => ({ id: "t", type: "text", page: 0, x: 0, y: 40, w: 0, h: 0, text: value, size: 10, color: "#000000", font: "Helvetica", direction: "ltr", anchor: 100, ...more });
 const rect: RectObj = { id: "r", type: "rect", kind: "whiteout", page: 0, x: 10, y: 20, w: 100, h: 50 };
 const image: ImageObj = { id: "i", type: "image", page: 0, x: 10, y: 20, w: 100, h: 50, data: new Uint8Array(1), mime: "image/png" };
 const stroke: PathObj = { id: "p", type: "path", page: 0, x: 10, y: 20, w: 100, h: 50, points: [[{ x: 10, y: 20 }, { x: 110, y: 70 }]], color: "#0000ff", width: 2 };
 
-const setting = (direction: "ltr" | "rtl" = "ltr"): TextSetting => ({ pageWidth: page.width, direction, fonts: textEngine.fonts });
+const setting = (): TextSetting => ({ pageWidth: page.width, fonts: textEngine.fonts });
 
 describe("placeText before the fonts are there", () => {
   for (const value of ["050 123 4567", "+966 50 123", "50 %", "(2)", "12", "Sara", "ไทย", ""]) {
     it(`has a place for "${value}" on a right-to-left page`, () => {
-      const { x, w, h, layout } = placeText(text(value, { anchor: 300 }), setting("rtl"));
+      const { x, w, h, layout } = placeText(text(value, { anchor: 300, direction: "rtl" }), setting());
       expect(textEngine.fonts).toHaveLength(0);
       expect([x + w <= 400, h > 0]).toEqual([true, true]);
       // A line of digits has its groups in the order of the page: only the text engine can do that.
@@ -51,9 +51,24 @@ describe("placeText", () => {
   });
 
   it("takes the side of the page language while the box is empty", () => {
-    expect(placeText(text("", { anchor: 300 }), setting("ltr")).x).toBe(300);
-    const empty = placeText(text("", { anchor: 300 }), setting("rtl"));
+    expect(placeText(text("", { anchor: 300 }), setting()).x).toBe(300);
+    const empty = placeText(text("", { anchor: 300, direction: "rtl" }), setting());
     expect(empty.x + empty.w).toBe(300);
+  });
+
+  it("keeps the direction that a text got when the user made it", () => {
+    for (const value of ["050 123 4567", "1500", "2026-12-24"]) {
+      const [left, right] = (["ltr", "rtl"] as const).map((direction) => placeText(text(value, { anchor: 300, direction }), setting()));
+      expect([left.x, right.x + right.w]).toEqual([300, 300]);
+    }
+    const order = (direction: "ltr" | "rtl") => {
+      const [line] = placeText(text("050 123 4567", { anchor: 300, direction }), setting()).layout!.lines;
+      return "text" in line ? line.text : line.glyphs.glyphs.map((g) => g.text).join("");
+    };
+    expect([order("ltr"), order("rtl")]).toEqual(["050 123 4567", "4567 123 050"]);
+    // On one page of the file: one text from the Arabic page, and one from the English page.
+    const ops = toEditOps([text("1500", { direction: "rtl" }), text("1500")], [page], () => rect);
+    expect(ops.map((op) => op.type === "text" && op.direction)).toEqual(["rtl", "ltr"]);
   });
 
   it("breaks long text at the side of the page", () => {
@@ -62,7 +77,7 @@ describe("placeText", () => {
     expect(long.x + long.w).toBe(page.width - 24); // a printer leaves out the edge of the sheet
     expect(long.layout!.lines.length).toBeGreaterThan(2);
     expect(long.h).toBe(long.layout!.height);
-    const arabic = placeText(text("كلمة ".repeat(40), { anchor: 300 }), setting("rtl"));
+    const arabic = placeText(text("كلمة ".repeat(40), { anchor: 300, direction: "rtl" }), setting());
     expect([arabic.x, arabic.x + arabic.w]).toEqual([24, 300]);
   });
 
@@ -130,7 +145,7 @@ describe("toEditOps", () => {
   const place = () => ({ x: 100, y: 40, w: 60, h: 12 });
 
   it("turns the objects into operations from the bottom of the page", () => {
-    const ops = toEditOps([rect, { ...rect, kind: "highlight" }, image, stroke, text("سلام")], [page], "rtl", place);
+    const ops = toEditOps([rect, { ...rect, kind: "highlight" }, image, stroke, text("سلام", { direction: "rtl" })], [page], place);
     expect(ops).toEqual([
       { type: "rect", page: 0, x: 10, y: 430, width: 100, height: 50, fill: "#ffffff" },
       { type: "rect", page: 0, x: 10, y: 430, width: 100, height: 50, fill: HIGHLIGHT, opacity: 0.4, multiply: true },
@@ -141,6 +156,6 @@ describe("toEditOps", () => {
   });
 
   it("leaves out empty text and pages that are not there", () => {
-    expect(toEditOps([text("  \n"), { ...rect, page: 3 }], [page], "ltr", place)).toEqual([]);
+    expect(toEditOps([text("  \n"), { ...rect, page: 3 }], [page], place)).toEqual([]);
   });
 });

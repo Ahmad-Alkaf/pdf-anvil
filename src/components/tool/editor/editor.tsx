@@ -18,7 +18,7 @@ import type { ToolPage } from "@/locales/types";
 import { cn } from "@/lib/utils";
 import { ActionBar } from "../action-bar";
 import { ErrorBanner } from "../error-banner";
-import { coveredFields, hides, isCover, isCut } from "./covers";
+import { coveredFields, coverOf, hides, isCover, isCut } from "./covers";
 import { FieldLayer, fieldStops, type FieldActions } from "./field-layer";
 import { DRAG_MODES, fitPath, markPath, moveObject, newId, pathBounds, toEditOps, type Box, type EditObj, type ImageObj, type MarkShape, type Mode, type PathObj, type TextObj, type Work } from "./model";
 import { formNotices, Notice, Places, type Problem } from "./notices";
@@ -45,8 +45,6 @@ export interface Failure {
   message: string;
   /** The fields that the user must look at. */
   widgets: readonly FormWidget[];
-  /** The file is ready, but a value in it is not correct. */
-  onSaveAnyway?: () => void;
 }
 
 interface Props {
@@ -59,6 +57,8 @@ interface Props {
   failure: (Failure & { of: Work; lock: boolean }) | null;
   onDismiss: () => void;
   onSave: (work: Omit<SaveJob, "bytes">) => void;
+  /** After a failure: the file is ready, but a value in it is not correct. */
+  onSaveAnyway?: () => void;
   onReset: () => void;
 }
 
@@ -71,10 +71,9 @@ function today(locale: string): string {
 const placeOfField = (widget: FormWidget): Problem => ({ obj: null, widget, page: widget.page, name: fieldTitle(widget) });
 const valueText = (value: FieldValue) => ([] as string[]).concat(value).join("\n");
 
-export function Editor({ tool, session, opened: { doc, sizes, form }, busy, progress, failure, onDismiss, onSave, onReset }: Props) {
+export function Editor({ tool, session, opened: { doc, sizes, form }, busy, progress, failure, onDismiss, onSave, onSaveAnyway, onReset }: Props) {
   const { locale, meta, messages } = useLocale();
   const m = messages.edit;
-  const direction = meta.dir;
   const fillable = useMemo(() => form.widgets.filter((w) => isFillable(form, w)), [form]);
 
   const { history } = session;
@@ -102,7 +101,7 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
   const imageInput = useRef<HTMLInputElement>(null);
   const wasSelected = useRef(false);
   const wasDragged = useRef(false);
-  /** Field to focus after the page changed: its id, or the first (1) or last (-1) one. */
+  /** What to focus after the page changed: the id of a field or an object, or the first (1) or last (-1) field. */
   const nextFocus = useRef<string | 1 | -1 | null>(null);
 
   /** Only for the work that the user tried to save. */
@@ -141,10 +140,10 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
   /** The texts that no standard font draws. A locked field must fit on the page, so the old values count too then. */
   const texts = useMemo(() => {
     const inFields = lock ? form.widgets.flatMap((w) => (w.type === "text" || w.type === "choice" ? [valueText(shownValue(form, values, w.field))] : [])) : [...fieldTexts.values()];
-    return [...objects.flatMap((o) => (o.type === "text" && !isStandard(o.text, direction) ? [o.text] : [])), ...inFields.filter((text) => !isWinAnsi(cleanText(text)))];
-  }, [objects, fieldTexts, direction, lock, form, values]);
+    return [...objects.flatMap((o) => (o.type === "text" && !isStandard(o.text, o.direction) ? [o.text] : [])), ...inFields.filter((text) => !isWinAnsi(cleanText(text)))];
+  }, [objects, fieldTexts, lock, form, values]);
   const { fonts, status: fontStatus, retry } = useFonts(texts);
-  const placeOf = (obj: TextObj) => placeText(obj, { pageWidth: sizes[obj.page].width, direction, fonts });
+  const placeOf = (obj: TextObj) => placeText(obj, { pageWidth: sizes[obj.page].width, fonts });
   const boxOf = (obj: EditObj): Box => (obj.type === "text" ? placeOf(obj) : obj);
 
   /** Texts with a character that no font can write. */
@@ -197,17 +196,18 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
     [select],
   );
 
-  const focusField = useCallback((target: string | 1 | -1) => {
-    const stops = overlay.current ? fieldStops(overlay.current) : [];
-    const stop = typeof target === "string" ? stops.find((el) => el.dataset.field === target) : stops.at(target > 0 ? 0 : -1);
+  const focusOn = useCallback((target: string | 1 | -1) => {
+    if (!overlay.current) return;
+    const stops = fieldStops(overlay.current);
+    const stop = typeof target === "string" ? (stops.find((el) => el.dataset.field === target) ?? overlay.current.querySelector<HTMLElement>(`[data-object="${target}"]`)) : stops.at(target > 0 ? 0 : -1);
     stop?.focus();
   }, []);
 
   useLayoutEffect(() => {
     if (nextFocus.current === null) return;
-    focusField(nextFocus.current);
+    focusOn(nextFocus.current);
     nextFocus.current = null;
-  }, [current, focusField]);
+  }, [current, focusOn]);
 
   const startEditing = (id: string) => {
     history.begin();
@@ -223,8 +223,15 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
       return;
     }
     if (DRAG_MODES.has(mode)) setMode("select");
-    if (problem.page === current) focusField(problem.widget!.id);
-    else nextFocus.current = problem.widget!.id;
+    // A field under a white box or a photo is off: the user can move or delete what is on it.
+    const cover = coverOf(problem.widget!, objects);
+    if (cover) {
+      setMode("select");
+      setSelectedId(cover.id);
+    }
+    const { id } = cover ?? problem.widget!;
+    if (problem.page === current) focusOn(id);
+    else nextFocus.current = id;
   };
 
   const pageObjects = [...objects.filter((o) => o.page === current), ...(draft?.page === current ? [draft] : [])];
@@ -287,7 +294,7 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
   /** A text box whose first line has its middle at the click. */
   const newText = (at: Point, text: string): TextObj => {
     const { size } = textStyle;
-    return { id: newId(), type: "text", page: current, x: at.x, y: Math.min(page.height - size * 1.5, Math.max(0, at.y - size * 0.51)), w: 0, h: 0, anchor: at.x, text, ...textStyle };
+    return { id: newId(), type: "text", page: current, x: at.x, y: Math.min(page.height - size * 1.5, Math.max(0, at.y - size * 0.51)), w: 0, h: 0, anchor: at.x, text, direction: meta.dir, ...textStyle };
   };
 
   /** Put a new object of the mode at a point. */
@@ -442,11 +449,12 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
 
   const missing = format(m.missing, { chars: [...new Set(problems.flatMap((p) => missingIn(p.text)))].join(" ") });
   const cannotLock = lock && tooLong.length > 0;
+  const cannotLockText = messages.errors[tooLong.every((p) => covered.has(p.widget!.id)) ? "field-covered" : "field-too-long"];
   const cutHint = cut !== null && format(m.cut, { n: cut });
   let saveHint = summary.length > 0 ? summary.join(" · ") : canWrite ? m.addSomething : m.fillFirst;
   // Why the button is off, or what to know before the save. On a phone the bar with the button covers the notices.
   if (problems.length > 0) saveHint = missing;
-  else if (cannotLock) saveHint = messages.errors["field-too-long"];
+  else if (cannotLock) saveHint = cannotLockText;
   else if (fontStatus !== "ready") saveHint = fontStatus === "loading" ? m.loadingFont : m.fontFailed;
   else if (cutHint) saveHint = cutHint;
   else if (tooLong.length > 0) saveHint = m.tooLong;
@@ -538,7 +546,6 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
                       key={o.id}
                       obj={o}
                       placed={o.type === "text" ? placeOf(o) : null}
-                      direction={direction}
                       scale={scale}
                       selected={o.id === selectedId}
                       editing={o.id === editingId}
@@ -588,7 +595,7 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
         )}
         {tooLong.length > 0 && (
           <Notice tone="warning">
-            <p>{cannotLock ? messages.errors["field-too-long"] : m.tooLong}</p>
+            <p>{cannotLock ? cannotLockText : m.tooLong}</p>
             <Places problems={tooLong} onShow={showProblem} />
           </Notice>
         )}
@@ -614,8 +621,8 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
           <div ref={failureBox}>
             <ErrorBanner message={failed.message} onDismiss={onDismiss}>
               {failed.widgets.length > 0 && <Places problems={failed.widgets.map(placeOfField)} onShow={showProblem} />}
-              {failed.onSaveAnyway && (
-                <Button variant="outline" size="sm" className="mt-3" onClick={failed.onSaveAnyway}>
+              {onSaveAnyway && (
+                <Button variant="outline" size="sm" className="mt-3" onClick={onSaveAnyway}>
                   {m.saveAnyway}
                 </Button>
               )}
@@ -627,7 +634,7 @@ export function Editor({ tool, session, opened: { doc, sizes, form }, busy, prog
         label={tool.actionLabel}
         onRun={() => {
           stopEditing();
-          onSave({ form, values, lock, edits: toEditOps(history.current().objects, sizes, direction, boxOf) });
+          onSave({ form, values, lock, edits: toEditOps(history.current().objects, sizes, boxOf) });
         }}
         onReset={onReset}
         disabled={!ready || fontStatus !== "ready" || problems.length > 0 || cannotLock || (summary.length === 0 && !lock)}

@@ -7,11 +7,12 @@ export const isCover = (o: EditObj) => o.type === "image" || (o.type === "rect" 
 
 const on = (box: Box, x: number, y: number) => x >= box.x && y >= box.y && x <= box.x + box.w && y <= box.y + box.h;
 
-/** The fields whose middle is under a white box or a photo. They are off: a click there is a click on the cover. */
-export function coveredFields(widgets: readonly FormWidget[], objects: readonly EditObj[]): Set<string> {
-  const covers = objects.filter(isCover);
-  return new Set(widgets.filter((w) => covers.some((o) => o.page === w.page && on(o, w.x + w.w / 2, w.y + w.h / 2))).map((w) => w.id));
-}
+/** The white box or the photo on the middle of a field, the top one of them. */
+export const coverOf = (w: FormWidget, objects: readonly EditObj[]): EditObj | undefined =>
+  objects.filter((o) => isCover(o) && o.page === w.page && on(o, w.x + w.w / 2, w.y + w.h / 2)).at(-1);
+
+/** The fields with a cover on their middle. They are off: a click there is a click on the cover. */
+export const coveredFields = (widgets: readonly FormWidget[], objects: readonly EditObj[]): Set<string> => new Set(widgets.filter((w) => coverOf(w, objects)).map((w) => w.id));
 
 /** True when an object hides the full field: its value does not have to fit then (`Covered.hidden` of the save). */
 export function hides(objects: readonly EditObj[], w: FormWidget): boolean {

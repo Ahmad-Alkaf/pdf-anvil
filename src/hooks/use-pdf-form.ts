@@ -21,7 +21,7 @@ type State = { opened: OpenedPdf | null; failure: PdfError | null };
 const EMPTY: State = { opened: null, failure: null };
 
 /** The page sizes and the form of an open document. `opened` is null until both are read. */
-export function usePdfForm(file: File | null, doc: PDFDocumentProxy | null): { opened: OpenedPdf | null; error: string | null } {
+export function usePdfForm(file: { bytes(): Promise<Uint8Array> } | null, doc: PDFDocumentProxy | null): { opened: OpenedPdf | null; error: string | null } {
   const messages = useMessages();
   const [state, setState] = useState<State & { of: PDFDocumentProxy | null }>({ ...EMPTY, of: null });
 
@@ -29,8 +29,8 @@ export function usePdfForm(file: File | null, doc: PDFDocumentProxy | null): { o
     if (!doc || !file) return;
     const ac = new AbortController();
     (async () => {
-      const [sizes, bytes] = await Promise.all([readPageSizes(doc, ac.signal), file.arrayBuffer()]);
-      const form = await openForm(doc, new Uint8Array(bytes), { decrypt: (data) => unlockPdf(data, "") }, ac.signal);
+      const [sizes, bytes] = await Promise.all([readPageSizes(doc, ac.signal), file.bytes()]);
+      const form = await openForm(doc, bytes, { decrypt: (data) => unlockPdf(data, "") }, ac.signal);
       if (!ac.signal.aborted) setState({ of: doc, opened: { doc, sizes, form }, failure: null });
     })().catch((err: unknown) => {
       if (!ac.signal.aborted) setState({ of: doc, opened: null, failure: toPdfError(err) });

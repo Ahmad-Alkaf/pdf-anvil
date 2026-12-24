@@ -1,4 +1,4 @@
-import { directionOf, type Direction } from "@/lib/text/bidi";
+import { directionOf } from "@/lib/text/bidi";
 import { textEngine } from "@/lib/text/browser-engine";
 import { cleanText, type LoadedFont } from "@/lib/text/layout";
 import { isStandard, LINE_HEIGHT, layoutTextBox, TALL_LINE_HEIGHT, type TextBoxLayout } from "@/lib/pdf/text-box";
@@ -7,8 +7,6 @@ import type { Box, TextObj } from "./model";
 /** What the layout of a text box depends on, besides the box. */
 export interface TextSetting {
   pageWidth: number;
-  /** Direction of a line with no letters: that of the page language. */
-  direction: Direction;
   fonts: readonly LoadedFont[];
 }
 
@@ -31,14 +29,14 @@ const cache = new WeakMap<TextObj, TextSetting & { placed: PlacedText }>();
 /** Place and lines of a text box. A box that nobody resized is as wide as its text, up to the side of the page. */
 export function placeText(obj: TextObj, setting: TextSetting): PlacedText {
   const known = cache.get(obj);
-  if (known && known.pageWidth === setting.pageWidth && known.direction === setting.direction && known.fonts === setting.fonts) return known.placed;
+  if (known && known.pageWidth === setting.pageWidth && known.fonts === setting.fonts) return known.placed;
   const placed = place(obj, setting);
   cache.set(obj, { ...setting, placed });
   return placed;
 }
 
-function place(obj: TextObj, { pageWidth, direction, fonts }: TextSetting): PlacedText {
-  const { text, size, font, anchor, y } = obj;
+function place(obj: TextObj, { pageWidth, fonts }: TextSetting): PlacedText {
+  const { text, size, font, direction, anchor, y } = obj;
   const standard = isStandard(text, direction);
   const layout = (width: number) => (standard || textEngine.isReady(text) ? layoutTextBox({ text, size, font, width, direction }, fonts) : null);
 

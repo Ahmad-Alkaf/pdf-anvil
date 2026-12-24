@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent as ReactMo
 import { X } from "lucide-react";
 import { FIRST_BASELINE, isStandard, LINE_HEIGHT, TALL_LINE_HEIGHT } from "@/lib/pdf/text-box";
 import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
-import type { Direction } from "@/lib/text/bidi";
 import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import type { Messages } from "@/locales/types";
@@ -19,8 +18,6 @@ interface Props {
   obj: EditObj;
   /** Place and lines of a text box. */
   placed: PlacedText | null;
-  /** Direction of a line with no letters: that of the page language. */
-  direction: Direction;
   scale: number;
   selected: boolean;
   editing: boolean;
@@ -64,10 +61,10 @@ function cssBaseline(fontFamily: string, lineHeight: number): number {
 }
 
 /** The text box while the user types: a text area with the same font, size, and place as the drawn text. */
-function TextInput({ obj, placed, direction, scale, invalid, onText, onTyping }: { obj: TextObj; placed: PlacedText } & Pick<Props, "direction" | "scale" | "invalid" | "onText" | "onTyping">) {
+function TextInput({ obj, placed, scale, invalid, onText, onTyping }: { obj: TextObj; placed: PlacedText } & Pick<Props, "scale" | "invalid" | "onText" | "onTyping">) {
   const m = useMessages().edit;
   const ref = useRef<HTMLTextAreaElement>(null);
-  const standard = placed.layout ? placed.layout.standard : isStandard(obj.text, direction) ? obj.font : null;
+  const standard = placed.layout ? placed.layout.standard : isStandard(obj.text, obj.direction) ? obj.font : null;
   const fontFamily = standard ? CSS_FONTS[standard] : CSS_ENGINE_FONTS;
   const lineHeight = standard ? LINE_HEIGHT : TALL_LINE_HEIGHT;
   const size = obj.size * scale;
@@ -83,7 +80,7 @@ function TextInput({ obj, placed, direction, scale, invalid, onText, onTyping }:
     <textarea
       ref={ref}
       value={obj.text}
-      dir={/\p{L}/u.test(obj.text) ? "auto" : direction}
+      dir={/\p{L}/u.test(obj.text) ? "auto" : obj.direction}
       aria-label={m.textArea}
       aria-invalid={invalid || undefined}
       placeholder={m.typeHere}
@@ -120,7 +117,7 @@ function Photo({ obj: { data, mime } }: { obj: ImageObj }) {
   return <img ref={image} alt="" draggable={false} className="size-full object-fill" />;
 }
 
-export function ObjectView({ obj, placed, direction, scale, selected, editing, interactive, onPlace, invalid, onPointerDown, onPointerMove, onPointerUp, onClick, onSelect, onDelete, onText, onTyping }: Props) {
+export function ObjectView({ obj, placed, scale, selected, editing, interactive, onPlace, invalid, onPointerDown, onPointerMove, onPointerUp, onClick, onSelect, onDelete, onText, onTyping }: Props) {
   const m = useMessages().edit;
   const box = placed ?? obj;
   const style: CSSProperties = { left: box.x * scale, top: box.y * scale, width: box.w * scale, height: box.h * scale };
@@ -130,7 +127,7 @@ export function ObjectView({ obj, placed, direction, scale, selected, editing, i
 
   let body: React.ReactNode;
   if (obj.type === "text") {
-    if (editing) body = <TextInput obj={obj} placed={placed!} direction={direction} scale={scale} invalid={invalid} onText={onText} onTyping={onTyping} />;
+    if (editing) body = <TextInput obj={obj} placed={placed!} scale={scale} invalid={invalid} onText={onText} onTyping={onTyping} />;
     else if (placed?.layout) body = <TextLines layout={placed.layout} width={placed.w} size={obj.size} color={obj.color} />;
   } else if (obj.type === "rect") {
     body = (

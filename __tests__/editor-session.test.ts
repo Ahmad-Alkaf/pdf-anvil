@@ -1,14 +1,17 @@
 // The rules of the editor that need no browser: Undo, what is not saved yet,
 // the first tool, the line of text above the page, and what a white box hides.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { coveredFields, hides, isCut } from "@/components/tool/editor/covers";
+import { coveredFields, coverOf, hides, isCut } from "@/components/tool/editor/covers";
 import type { EditObj, ImageObj, Mode, PathObj, RectObj } from "@/components/tool/editor/model";
 import { formNotices } from "@/components/tool/editor/notices";
-import { closeSession, isUnsaved, keptSession, leaveSession, openSession, remember } from "@/components/tool/editor/session";
+import { closeSession, deliver, isUnsaved, keptSession, leaveSession, openSession, remember } from "@/components/tool/editor/session";
 import { needsSignature, startMode, statusLine } from "@/components/tool/editor/start";
 import { withNewObject, WorkHistory } from "@/components/tool/editor/use-work";
+import { downloadBlob } from "@/lib/download";
 import type { FormWidget, PdfForm, SignatureWidget, TextWidget } from "@/lib/pdf/form/model";
 import { findPage, getLocaleBundle, toToolPage } from "@/locales";
+
+vi.mock("@/lib/download", () => ({ downloadBlob: vi.fn() }));
 
 const rect = (id: string, more: Partial<RectObj> = {}): RectObj => ({ id, type: "rect", kind: "whiteout", page: 0, x: 10, y: 20, w: 100, h: 50, ...more });
 const image = (first: number): ImageObj => ({ ...rect("i"), type: "image", mime: "image/png", data: Object.assign(new Uint8Array(40), { 25: first }) }) as unknown as ImageObj;
@@ -97,9 +100,41 @@ describe("work that is not saved", () => {
     remember(session, { page: 2, lock: true });
     leaveSession();
     expect(keptSession()).toBe(session);
-    expect(keptSession()).toMatchObject({ page: 2, lock: true, file });
+    expect(keptSession()).toMatchObject({ page: 2, lock: true, file: { name: "form.pdf", size: 8 } });
     closeSession();
     expect([keptSession(), asks()]).toEqual([null, [0, ""]]);
+  });
+
+  it("is saved only when the user got the file, also on another page of the site", () => {
+    const session = openSession(file);
+    const made = { name: "form.pdf", blob: new Blob(["new"]) };
+    session.history.commit(typed("name", "Sara"));
+    const first = session.history.current();
+    // The page is there: it shows the file, and tells the session when the download starts.
+    expect(deliver(session, first, made, true)).toEqual([made]);
+    expect([vi.mocked(downloadBlob).mock.calls.length, isUnsaved(session)]).toEqual([0, true]);
+    // The user is on another page, where they changed a value during the save.
+    leaveSession();
+    session.history.commit(typed("name", "Sara Ali"));
+    expect(deliver(session, first, made, false)).toEqual([]);
+    expect(vi.mocked(downloadBlob).mock.calls).toEqual([[made.blob, made.name]]);
+    expect([keptSession(), asks()]).toEqual([session, [2, "none"]]);
+    deliver(session, session.history.current(), made, false);
+    expect([keptSession(), asks()]).toEqual([null, [0, ""]]);
+  });
+
+  it("does not need the file on the disk again", async () => {
+    const once = vi.fn().mockResolvedValueOnce(new Uint8Array([1, 2, 3]).buffer).mockRejectedValue(new DOMException("The file changed", "NotReadableError"));
+    const session = openSession(Object.assign(new File([], "form.pdf"), { arrayBuffer: once }));
+    const forPdfjs = await session.file.arrayBuffer();
+    structuredClone(forPdfjs, { transfer: [forPdfjs] }); // pdf.js takes it away
+    expect(new Uint8Array(await session.file.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    const bytes = await session.file.bytes();
+    expect(bytes).toEqual(new Uint8Array([1, 2, 3]));
+    expect(await session.file.bytes()).toBe(bytes); // one copy, and not one for each save
+    expect(once).toHaveBeenCalledTimes(1);
+    closeSession();
+    expect(await session.file.bytes()).toHaveLength(0); // a large file does not stay in memory
   });
 
   it("does not keep a file with no work, or with work that is saved", () => {
@@ -164,6 +199,11 @@ describe("a white box or a photo on a field", () => {
     expect([...off(rect("a", { x: 55 }))]).toEqual([]);
     expect([...off(rect("a", { kind: "highlight" }), stroke)]).toEqual([]);
     expect([...off(image(6))]).toEqual(["1R", "2R"]);
+  });
+
+  it("is what the user can change then: the one on top", () => {
+    const objects = [rect("a"), rect("b"), rect("c", { x: 55 }), rect("d", { page: 1 }), stroke];
+    expect([coverOf(text, objects)?.id, coverOf(text, [stroke])]).toEqual(["b", undefined]);
   });
 
   it("hides the value when it covers the full field and has no transparent part", () => {
