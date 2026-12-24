@@ -16,8 +16,9 @@ export function usedObjects({ context }: PDFDocument): Set<PDFRef> {
       value = context.lookup(value);
     }
     if (value instanceof PDFStream) value = value.dict;
-    if (value instanceof PDFDict) open.push(...value.values());
-    else if (value instanceof PDFArray) open.push(...value.asArray());
+    // One at a time: a list can be too long for the arguments of a function.
+    if (value instanceof PDFDict) for (const item of value.values()) open.push(item);
+    else if (value instanceof PDFArray) for (const item of value.asArray()) open.push(item);
   }
   return used;
 }

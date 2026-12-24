@@ -7,6 +7,7 @@ import { FieldError } from "@/lib/pdf/form/field-error";
 import { currentLook } from "@/lib/pdf/form/look";
 import { changedFields, shownValue, typedTexts, type ChoiceWidget, type FieldValue, type TextWidget } from "@/lib/pdf/form/model";
 import { fitsField } from "@/lib/pdf/form/text-field";
+import { usedObjects } from "@/lib/pdf/form/unused";
 import { drawPage } from "./helpers/draw";
 import { makeEngine } from "./helpers/engine";
 import { openPdf } from "./helpers/fixtures";
@@ -260,6 +261,13 @@ describe("a value that is deleted", () => {
     const out = await openPdf(await save(bytes, { total: "" }));
     expect(currentLook(dictsOf(out).tight[0])).not.toBeNull();
     expect(out.context.lookup(PDFRef.of(alone.objectNumber))).toBeInstanceOf(PDFDict);
+  });
+
+  it("finds the objects of a very long list", async () => {
+    const doc = await PDFDocument.create();
+    const last = doc.context.register(doc.context.obj({ Own: "data" }));
+    doc.catalog.set(N("Long"), doc.context.obj([...Array.from({ length: 200_000 }, () => 0), last]));
+    expect(usedObjects(doc).has(last)).toBe(true);
   });
 });
 
