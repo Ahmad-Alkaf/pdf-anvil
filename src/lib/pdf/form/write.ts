@@ -190,8 +190,9 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   const noLook = dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict));
   const redraw = stale && !needsOurLooks && (all.length < found.length || unwritable.length > 0 || noLook);
   if (stale && !redraw) acroForm?.delete(N("NeedAppearances"));
-  // The second copy of the form for Adobe programs. Adobe Reader shows it first, with the old values.
-  if (changed.size > 0) acroForm?.delete(N("XFA"));
+  // The second copy of the form for Adobe programs. Adobe Reader shows it first, with the old values and with
+  // the fields that are a part of their page now.
+  acroForm?.delete(N("XFA"));
   const locked = dicts.filter(({ dict }) => lock.has(dict));
   // A button that the editor does not know, because it has no look: a reader draws one for the state "on".
   for (const { dict } of locked) if (fieldType(dict) === "Btn" && !isPushButton(dict) && isOn(dict) && !dict.has(N("AP"))) looks.drawButton(dict, dict.lookup(N("AS")) as PDFName);

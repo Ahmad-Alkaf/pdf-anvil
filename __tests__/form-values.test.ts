@@ -277,6 +277,19 @@ describe("a value that is deleted", () => {
     expect(await finds(await save(xfa, { "person.name": "" }))).toBe(false);
   });
 
+  it("is not in the XFA copy when the user covers its field", async () => {
+    const bytes = await formWith(({ total }, doc) => {
+      fieldOf(total[0]).set(N("V"), text("5"));
+      acroForm(doc).set(N("XFA"), doc.context.obj([text("datasets"), doc.context.register(doc.context.stream(`<xfa:data>${ID}</xfa:data>`))]));
+    });
+    const { x, y, w, h, page } = place(await read(bytes), "total");
+    const out = await save(bytes, {}, { edits: [box(page, x - 2, 500 - y - h - 2, w + 4, h + 4)] });
+    expect(dictsOf(await openPdf(out)).total).toBeUndefined();
+    expect([acroForm(await openPdf(out)).has(N("XFA")), await finds(out)]).toEqual([false, false]);
+    // An object next to the fields changes nothing in the form.
+    expect(await finds(await save(bytes, {}, { edits: [box(page, 2, 2, 5, 5)] }))).toBe(true);
+  });
+
   it("does not take away an object that the file still uses, or one that nothing used before", async () => {
     const filled = await load(await save(await makeForm(), { total: ID }));
     const { total, tight } = dictsOf(filled);
