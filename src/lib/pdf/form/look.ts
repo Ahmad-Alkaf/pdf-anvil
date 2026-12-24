@@ -32,7 +32,7 @@ import { cleanText } from "@/lib/text/layout";
 import type { TextEngine } from "@/lib/text/engine";
 import type { TextPainter } from "../draw-text";
 import { NOT_SHOWN, type Rect } from "./model";
-import { FIELD_LINE_HEIGHT, layoutFieldText, PAD_X, PAD_Y, standardFont, type FieldLine } from "./text-field";
+import { layoutFieldText, listRows, PAD_X, PAD_Y, standardFont, type FieldBox, type FieldLine } from "./text-field";
 
 const N = PDFName.of;
 const PRINT = 0x04;
@@ -86,14 +86,35 @@ export function inherited(dict: PDFDict, key: string) {
   return undefined;
 }
 
-/** True when the field has a value, selected rows, or a state of its button. A default value (/DV) is none: it is for a "reset" button. */
-export const hasValue = (dict: PDFDict) => ["V", "I", "AS"].some((key) => inherited(dict, key) !== undefined);
+/** True when the field has a value or selected rows. A default value (/DV) is none: it is for a "reset" button. */
+export const hasValue = (dict: PDFDict) => ["V", "I"].some((key) => inherited(dict, key) !== undefined);
+
+/** True for a button with the state "on". */
+export const isOn = (dict: PDFDict) => {
+  const state = dict.lookup(N("AS"));
+  return state instanceof PDFName && state !== N("Off");
+};
 
 /** The dictionary that holds the value of the field: the widget, or its parent when several widgets are one field. */
 export const holderOf = (dict: PDFDict): PDFDict => ancestry(dict).find((at) => at.has(N("T"))) ?? dict;
 
 const numberOf = (value: unknown, fallback = 0) => (value instanceof PDFNumber ? value.asNumber() : fallback);
-const textOf = (value: unknown) => (value instanceof PDFString || value instanceof PDFHexString || value instanceof PDFName ? value.decodeText() : null);
+
+/** The text of a string or a name, or null for another kind of object. */
+function textOf(value: unknown): string | null {
+  if (value instanceof PDFName) return value.decodeText();
+  if (!(value instanceof PDFString || value instanceof PDFHexString)) return null;
+  const bytes = value.asBytes();
+  // The mark of UTF-8, new in PDF 2.0: pdf-lib does not know it.
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return new TextDecoder().decode(bytes);
+  return value.decodeText();
+}
+
+/** The fields that scripts calculate (/CO). */
+export function calculatedFields({ catalog, context }: PDFDocument): Set<unknown> {
+  const order = (catalog.lookup(N("AcroForm")) as PDFDict | undefined)?.lookup?.(N("CO"));
+  return new Set(order instanceof PDFArray ? order.asArray().map((field) => context.lookup(field)) : []);
+}
 
 /** Name of the field of a widget: the names of its parents and its own, with dots. */
 export function fieldName(dict: PDFDict): string {
@@ -104,6 +125,7 @@ export function fieldName(dict: PDFDict): string {
 }
 
 const flagsOf = (dict: PDFDict) => numberOf(inherited(dict, "Ff"));
+export const isPassword = (dict: PDFDict) => fieldType(dict) === "Tx" && Boolean(flagsOf(dict) & PASSWORD);
 export const fieldType = (dict: PDFDict) => textOf(inherited(dict, "FT")) ?? "";
 export const isPushButton = (dict: PDFDict) => fieldType(dict) === "Btn" && Boolean(flagsOf(dict) & PUSH_BUTTON);
 /** False for a widget that no viewer shows. */
@@ -132,7 +154,8 @@ export function textToShow(dict: PDFDict): string | null {
   const value = inherited(dict, "V");
   const parts = value === undefined ? [] : (value instanceof PDFArray ? value.asArray().map((v) => dict.context.lookup(v)) : [value]).map(textOf);
   if (!parts.every((part) => part !== null)) return null;
-  if (fieldType(dict) === "Tx") return flagsOf(dict) & PASSWORD ? "*".repeat(parts.join("").length) : cleanText(parts.join("\n"));
+  if (isPassword(dict)) return "*".repeat(parts.join("").length);
+  if (fieldType(dict) === "Tx") return cleanText(parts.join("\n"));
   const options = optionsOf(dict);
   if (!(flagsOf(dict) & COMBO)) return options.map((o) => o.label).join("\n"); // an open list shows all options
   return parts.map((v) => options.find((o) => o.value === v)?.label ?? cleanText(v)).join(", ");
@@ -229,39 +252,68 @@ export class FieldLooks {
     return [setFontAndSize(keyOf(standard.ref), +size.toFixed(3)), setTextMatrix(1, 0, 0, 1, +line.x.toFixed(3), +line.y.toFixed(3)), showText(standard.encodeText(line.text))];
   }
 
-  /** Write the look of a text field or a list. The engine must have the fonts for the text. */
-  drawText(dict: PDFDict, text: string): DrawnText {
-    const { width, height, matrix, mk } = this.frame(dict);
+  /** What decides the place of the text in a field. */
+  private setting(dict: PDFDict, { width, height }: { width: number; height: number }): { box: FieldBox; isList: boolean; color: string } {
     const { font, size: fontSize, color } = defaultAppearance(this.doc, dict);
     const flags = flagsOf(dict);
     const isText = fieldType(dict) === "Tx";
-    const alignment = numberOf(inherited(dict, "Q"));
+    const alignment = isText ? numberOf(inherited(dict, "Q")) : 0;
+    const box: FieldBox = {
+      width,
+      height,
+      multiline: isText && Boolean(flags & MULTILINE),
+      comb: isText && flags & COMB ? numberOf(inherited(dict, "MaxLen")) : 0,
+      align: alignment === 1 ? "center" : alignment === 2 ? "end" : "start",
+      fontSize,
+      font,
+    };
+    return { box, isList: !isText && !(flags & COMBO), color };
+  }
+
+  /** The options of an open list from its first visible row, and the numbers of the selected ones. */
+  private list(dict: PDFDict) {
+    const value = inherited(dict, "V");
+    const values = (value instanceof PDFArray ? value.asArray().map((v) => dict.context.lookup(v)) : [value]).map(textOf);
+    const all = optionsOf(dict);
+    const first = numberOf(inherited(dict, "TI"));
+    return { options: all.slice(first), selected: all.flatMap((option, i) => (values.includes(option.value) ? [i - first] : [])) };
+  }
+
+  /** False when a part of the text would be outside of the field. The engine must have the fonts for the text. */
+  fits(dict: PDFDict, text: string): boolean {
+    const { box, isList } = this.setting(dict, this.frame(dict));
+    return isList ? listRows(box, this.list(dict).selected).fits : layoutFieldText(text, box, this.engine.fonts).fits;
+  }
+
+  /** Write the look of a text field or a list. The engine must have the fonts for the text. */
+  drawText(dict: PDFDict, text: string): DrawnText {
+    const { width, height, matrix, mk } = this.frame(dict);
+    const { box, isList, color } = this.setting(dict, { width, height });
+    const { font } = box;
     const fonts = new Map<PDFRef, PDFName>();
     const keyOf = (ref: PDFRef) => {
       let key = fonts.get(ref);
       if (!key) fonts.set(ref, (key = N(`F${fonts.size + 1}`)));
       return key;
     };
-    const box = { width, height, multiline: isText && Boolean(flags & MULTILINE), comb: 0, align: "start" as const, fontSize, font };
     const content: PDFOperator[] = [];
     let marked: PDFOperator[] = [];
-    let drawn: DrawnText = { text, fits: true };
+    let drawn: DrawnText;
 
-    if (!isText && !(flags & COMBO)) {
-      const size = fontSize || 12;
-      const row = size * FIELD_LINE_HEIGHT;
-      const options = optionsOf(dict).slice(numberOf(inherited(dict, "TI")));
-      marked = this.selectedRows(dict, options, width, height, row);
+    if (isList) {
+      const { options, selected } = this.list(dict);
+      const { size, row, fits } = listRows(box, selected);
+      // Blue bars behind the selected options, in the color that pdf.js and Acrobat use.
+      const bars = selected.filter((i) => i >= 0).map((i) => raw(`${PAD_Y} ${height - PAD_Y - (i + 1) * row} ${width - 2 * PAD_Y} ${row} re f`));
+      if (bars.length > 0) marked = [raw("0.600006 0.756866 0.854904 rg"), ...bars];
       options.forEach((option, i) => {
         const [line] = layoutFieldText(option.label.replace(/\n/g, " "), { ...box, fontSize: size, width: Infinity }, this.engine.fonts).lines;
         const rtl = "glyphs" in line && line.glyphs.direction === "rtl";
         content.push(...this.line({ ...line, x: rtl ? width - PAD_X - line.glyphs.width * size : PAD_X, y: height - PAD_Y - size - i * row }, size, font, keyOf));
       });
-      drawn = { text: options.map((o) => o.label).join("\n"), fits: true };
+      drawn = { text: options.map((o) => o.label).join("\n"), fits };
     } else {
-      const comb = isText && flags & COMB ? numberOf(inherited(dict, "MaxLen")) : 0;
-      const align = !isText || alignment === 0 ? "start" : alignment === 1 ? "center" : "end";
-      const { size, fits, lines } = layoutFieldText(text, { ...box, comb, align }, this.engine.fonts);
+      const { size, fits, lines } = layoutFieldText(text, box, this.engine.fonts);
       for (const line of lines) content.push(...this.line(line, size, font, keyOf));
       drawn = { text: lines.map((line) => ("glyphs" in line ? line.glyphs.glyphs.map((g) => g.text).join("") : line.text)).join("\n"), fits };
     }
@@ -280,14 +332,6 @@ export class FieldLooks {
     ];
     dict.set(N("AP"), this.doc.context.obj({ N: this.form(operators, width, height, matrix, fonts) }));
     return drawn;
-  }
-
-  /** Blue bars behind the selected options of an open list, in the color that pdf.js and Acrobat use. */
-  private selectedRows(dict: PDFDict, options: readonly { value: string }[], width: number, height: number, row: number): PDFOperator[] {
-    const value = inherited(dict, "V");
-    const values = (value instanceof PDFArray ? value.asArray().map((v) => dict.context.lookup(v)) : [value]).map(textOf);
-    const bars = options.flatMap((option, i) => (values.includes(option.value) ? [raw(`${PAD_Y} ${height - PAD_Y - (i + 1) * row} ${width - 2 * PAD_Y} ${row} re f`)] : []));
-    return bars.length > 0 ? [raw("0.600006 0.756866 0.854904 rg"), ...bars] : [];
   }
 
   /** Write the looks of a check box or a radio button that has none: two lines, or a disc, for `state`. */

@@ -20,9 +20,11 @@ import type { Progress } from "../progress";
 import { isStandard, isWinAnsi } from "../text-box";
 import { lostWidgets } from "./check";
 import { coveredWidgets } from "./cover";
+import { FieldError } from "./field-error";
 import { FieldLooks, widgetsOf } from "./look";
-import { changedFields, fieldTitle, typedTexts, type FieldValues, type PdfForm } from "./model";
-import { writeForm, type WrittenForm } from "./write";
+import { changedFields, typedTexts, type FieldValues, type PdfForm } from "./model";
+import { deleteUnused, usedObjects } from "./unused";
+import { writeForm, type Fixed, type WrittenForm } from "./write";
 
 export interface SaveJob {
   bytes: Uint8Array;
@@ -80,10 +82,15 @@ export async function saveEditor(job: SaveJob, engine: TextEngine, encryption: E
   const painter = new TextPainter(doc, (id) => engine.outlines(id));
   const fontFor = standardFonts(doc);
   const widgets = form.widgets.length > 0 || lock ? widgetsOf(doc) : [];
-  const fixed = lock ? new Set(widgets.map((w) => w.dict)) : coveredWidgets(doc, widgets, edits, engine);
+  const { covered, hidden } = coveredWidgets(doc, widgets, edits, engine);
+  const fixed: Fixed = { dicts: lock ? new Set(widgets.map((w) => w.dict)) : covered, hidden, tooLong: lock ? "field-too-long" : "field-covered" };
   let written = NOT_WRITTEN;
   // Without a change of the form, nothing here writes into the form: it stays as it was.
-  if (changed || fixed.size > 0) written = await writeForm(doc, widgets, form, values, fixed, engine, new FieldLooks(doc, engine, painter, fontFor));
+  if (changed || fixed.dicts.size > 0) {
+    const before = usedObjects(doc);
+    written = await writeForm(doc, widgets, form, values, fixed, engine, new FieldLooks(doc, engine, painter, fontFor));
+    deleteUnused(doc, before);
+  }
   await drawEdits(doc, edits, engine, painter, fontFor, onProgress);
   painter.finish();
   removeUsageRights(doc);
@@ -93,7 +100,7 @@ export async function saveEditor(job: SaveJob, engine: TextEngine, encryption: E
   if (form.widgets.length > 0) {
     onProgress?.(1, 1, { key: "checking" });
     const lost = await lostWidgets(file, form, values, written);
-    if (lost.length > 0) throw new PdfError("field-lost", [...new Set(lost.map(fieldTitle))].slice(0, 5).join(", "));
+    if (lost.length > 0) throw new FieldError("field-lost", lost, file);
   }
   return file;
 }

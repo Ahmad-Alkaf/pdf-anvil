@@ -1085,7 +1085,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Wie unterschreibe ich eine PDF-Datei?",
-        a: "Klicken Sie auf Unterschrift, unterschreiben Sie in der großen Fläche mit der Maus, einem Stift oder dem Finger und setzen Sie die Unterschrift auf die Seite. Oder wählen Sie Bild und fügen Sie ein Foto Ihrer Unterschrift als PNG oder JPG hinzu. Schieben Sie die Unterschrift an die richtige Stelle, passen Sie die Größe an und klicken Sie auf PDF speichern. Die Seite PDF unterschreiben startet mit dem Werkzeug Zeichnen, dort können Sie auch direkt auf der Seite unterschreiben.",
+        a: "Klicken Sie auf Unterschrift, unterschreiben Sie in der großen Fläche mit der Maus, einem Stift oder dem Finger und setzen Sie die Unterschrift auf die Seite. Oder wählen Sie Bild und fügen Sie ein Foto Ihrer Unterschrift als PNG oder JPG hinzu. Schieben Sie die Unterschrift an die richtige Stelle, passen Sie die Größe an und klicken Sie auf PDF speichern. Mit dem Werkzeug Zeichnen können Sie auch direkt auf der Seite unterschreiben.",
       },
       {
         q: "Wird meine PDF-Datei auf einen Server hochgeladen?",
@@ -1132,7 +1132,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "PDF speichern",
     steps: [
       "Legen Sie die PDF-Datei im Feld ab, oder klicken Sie, um sie auszuwählen. Wählen Sie in der Leiste links die Seite, die unterschrieben werden soll.",
-      "Das Werkzeug Zeichnen ist ausgewählt. Zeichnen Sie Ihre Unterschrift mit der Maus, einem Stift oder dem Finger auf die Seite, oder klicken Sie auf Unterschrift für eine große Fläche. Sie können auch auf Bild klicken und ein PNG oder JPG Ihrer Unterschrift wählen. Ziehen Sie sie an die richtige Stelle und ziehen Sie an der Ecke, um die Größe zu ändern. Mit den Werkzeugen Datum und Text fügen Sie das Datum oder Ihren Namen hinzu.",
+      "Klicken Sie auf Unterschrift für eine große Fläche, oder unterschreiben Sie mit dem Werkzeug Zeichnen direkt auf der Seite, mit der Maus, einem Stift oder dem Finger. Wenn die PDF-Datei ein Formular ist, können Sie auch seine blauen Felder ausfüllen. Sie können auch auf Bild klicken und ein PNG oder JPG Ihrer Unterschrift wählen. Ziehen Sie sie an die richtige Stelle und ziehen Sie an der Ecke, um die Größe zu ändern. Mit den Werkzeugen Datum und Text fügen Sie das Datum oder Ihren Namen hinzu.",
       "Klicken Sie auf PDF speichern. Die unterschriebene Datei wird sofort heruntergeladen.",
     ],
     faq: [

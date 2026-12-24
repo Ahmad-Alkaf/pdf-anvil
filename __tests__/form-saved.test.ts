@@ -1,78 +1,24 @@
 // What a saved form shows in a reader. pdf.js draws the pages, and the tests
 // compare the pictures: a value that is in the file but not on the page is lost.
 import { decodePDFRawStream, PDFArray, PDFBool, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, PDFRef, PDFStream, PDFString } from "pdf-lib";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { EditOp } from "@/lib/pdf/edit";
 import { lostWidgets } from "@/lib/pdf/form/check";
 import { currentLook } from "@/lib/pdf/form/look";
 import { readLook } from "@/lib/pdf/form/look-content";
 import type { FieldValue, PdfForm } from "@/lib/pdf/form/model";
-import { openForm } from "@/lib/pdf/form/open";
 import { readForm } from "@/lib/pdf/form/read";
-import { saveEditor, type SaveJob } from "@/lib/pdf/form/save";
-import { QPDF_IN, QPDF_OUT } from "@/lib/pdf/qpdf-args";
-import { restoreEncryptionWith, unlockWith, type RunQpdf } from "@/lib/pdf/qpdf-core";
+import { saveEditor } from "@/lib/pdf/form/save";
 import { drawPage } from "./helpers/draw";
 import { makeEngine } from "./helpers/engine";
 import { openPdf } from "./helpers/fixtures";
-import { makeForm, type FormOptions } from "./helpers/form";
+import { makeForm } from "./helpers/form";
+import { acroForm, decrypt, dictsOf, encrypt, fieldOf, formWith, nameAt, place, read, save, setValue, text, textOf } from "./helpers/form-file";
 import { closePdf, openPdf as openPdfjs } from "./helpers/pdfjs";
-import { loadQpdf } from "./helpers/qpdf";
 
 vi.mock("@/lib/pdf/pdfjs", () => import("./helpers/pdfjs"));
 
 const N = PDFName.of;
-const engine = makeEngine();
-let qpdf: RunQpdf;
-beforeAll(async () => {
-  qpdf = await loadQpdf();
-});
-
-const acroForm = (doc: PDFDocument) => doc.catalog.lookup(N("AcroForm"), PDFDict);
-const text = (value: string) => PDFHexString.fromText(value);
-
-/** The dictionary with the name and the value of the field. pdf-lib makes it the parent of the widget. */
-const fieldOf = (widget: PDFDict) => (widget.has(N("T")) ? widget : widget.lookup(N("Parent"), PDFDict));
-
-/** The widgets of a file by the name of the field. */
-function dictsOf(doc: PDFDocument): Record<string, PDFDict[]> {
-  const out: Record<string, PDFDict[]> = {};
-  for (const page of doc.getPages()) {
-    for (const ref of page.node.Annots()?.asArray() ?? []) {
-      const dict = doc.context.lookup(ref, PDFDict);
-      (out[(fieldOf(dict).lookup(N("T")) as PDFString).decodeText()] ??= []).push(dict);
-    }
-  }
-  return out;
-}
-
-/** The form of the tests with a change, as another program would write it. */
-async function formWith(change: (fields: Record<string, PDFDict[]>, doc: PDFDocument) => void, options?: FormOptions): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(await makeForm(options));
-  change(dictsOf(doc), doc);
-  return doc.save({ updateFieldAppearances: false });
-}
-
-const decrypt = (bytes: Uint8Array) => unlockWith(qpdf, bytes, "");
-
-async function read(bytes: Uint8Array): Promise<PdfForm> {
-  const doc = await openPdfjs(bytes);
-  const form = await openForm(doc, bytes, { decrypt });
-  await closePdf(doc);
-  return form;
-}
-
-async function save(bytes: Uint8Array, values: Record<string, FieldValue>, more: Partial<SaveJob> = {}): Promise<Uint8Array> {
-  return saveEditor({ bytes, form: await read(bytes), values: new Map(Object.entries(values)), edits: [], lock: false, ...more }, engine, {
-    decrypt,
-    restore: (data, original) => restoreEncryptionWith(qpdf, data, original),
-  });
-}
-
-const encrypt = async (bytes: Uint8Array) => (await qpdf(bytes, ["--encrypt", "", "owner", "256", "--", QPDF_IN, QPDF_OUT])).output!;
-const place = (form: PdfForm, field: string, i = 0) => form.widgets.filter((w) => w.field === field)[i];
-const nameAt = (dict: PDFDict, key: string) => (dict.lookup(N(key)) as PDFName | undefined)?.decodeText();
-const setValue = (widget: PDFDict, value: string) => fieldOf(widget).set(N("V"), text(value));
 
 /** A line in an empty part of page 1 (points from the bottom left corner). */
 const LINE: EditOp = { type: "path", page: 0, points: [[{ x: 20, y: 30 }, { x: 80, y: 30 }]], color: "#ff0000", width: 2 };
@@ -328,19 +274,6 @@ describe("the look of a field", () => {
   });
 });
 
-/** The text of all pages and of the looks of the fields. */
-async function textOf(bytes: Uint8Array): Promise<string> {
-  const doc = await openPdfjs(bytes);
-  const parts: string[] = [];
-  for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    for (const a of (await page.getAnnotations()) as { textContent?: string[] }[]) parts.push(...(a.textContent ?? []));
-    for (const item of (await page.getTextContent()).items) if ("str" in item) parts.push(item.str);
-  }
-  await closePdf(doc);
-  return parts.join(" ");
-}
-
 describe("locked fields", () => {
   const values = { "person.name": "سارة", notes: "Two\nlines", code: "AB12", agree: "Yes", size: "small", city: ["Oslo"], colors: ["Green"], total: "100" };
 
@@ -442,7 +375,7 @@ describe("values", () => {
         });
         const bytes = encrypted ? await encrypt(plain) : plain;
         const pdfjs = await openPdfjs(bytes);
-        expect(Object.fromEntries((await readForm(pdfjs, bytes)).initial)).toMatchObject({ "person.name.first": "0", "agree.mark": "Yes" }); // what pdf.js finds
+        expect(Object.fromEntries((await readForm(pdfjs, bytes)).form.initial)).toMatchObject({ "person.name.first": "0", "agree.mark": "Yes" }); // what pdf.js finds
         await closePdf(pdfjs);
 
         const { initial } = await read(bytes);
@@ -500,7 +433,7 @@ describe("values", () => {
     const bytes = await formWith(({ total, tight, code }) => [total, tight, code].forEach(([dict], i) => fieldOf(dict).set(N("T"), text(names[i]))));
     const form = await read(bytes);
     expect(names.map((name) => form.initial.get(name) ?? "")).toEqual(["", "", ""]);
-    const out = await saveEditor({ bytes, form, values: new Map(names.map((name, i) => [name, `v${i}`])), edits: [], lock: false }, engine, { decrypt: async (b) => b, restore: async (b) => b });
+    const out = await saveEditor({ bytes, form, values: new Map(names.map((name, i) => [name, `v${i}`])), edits: [], lock: false }, makeEngine(), { decrypt: async (b) => b, restore: async (b) => b });
     const after = await read(out);
     expect(names.map((name) => after.initial.get(name))).toEqual(["v0", "v1", "v2"]);
   });
@@ -526,7 +459,7 @@ describe("values", () => {
           const form = await read(out);
           expect((place(form, "agree") as { on: string }).on).toBe(on);
           expect(form.initial.get("agree")).toBe("agree" in values ? on : "");
-          const doc = await openPdf(secret ? await unlockWith(qpdf, out, "") : out);
+          const doc = await openPdf(secret ? await decrypt(out) : out);
           const [box] = dictsOf(doc).agree;
           expect(box.lookup(N("AS"))).toBe("agree" in values ? N(state) : N("Off"));
           if ("agree" in values) expect([fieldOf(box).lookup(N("V")), currentLook(box)]).toEqual([N(state), expect.anything()]);
@@ -605,11 +538,14 @@ describe("the check after the save", () => {
     const form = await read(bytes);
     const { locked: dicts } = dictsOf(await openPdf(bytes));
     const widget = place(form, "locked");
-    const look = (shown: string) => new Map([[widget, { dict: dicts[0], text: shown }]]);
+    const look = (shown: string, fits = true) => new Map([[widget, { dict: dicts[0], text: shown, fits }]]);
     expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number 7") })).toEqual([]);
     expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number 77") })).toEqual([widget]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Size City"), locked: new Set([widget]) })).toEqual([]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Qatar"), locked: new Set([widget]) })).toEqual([widget]);
+    // The look says less than the page of the editor: a part of a value that does not fit, or a wrong text.
+    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number", false) })).toEqual([]);
+    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number") })).toEqual([widget]);
+    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Size City", false), locked: new Set([widget]) })).toEqual([]);
+    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Qatar", false), locked: new Set([widget]) })).toEqual([widget]);
   });
 
   it("finds a look whose font is not in the file", async () => {
@@ -618,6 +554,6 @@ describe("the check after the save", () => {
     const { locked: dicts } = dictsOf(await openPdf(bytes));
     const widget = place(form, "locked");
     currentLook(dicts[0])!.stream.dict.delete(N("Resources"));
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: new Map([[widget, { dict: dicts[0], text: "Number 7" }]]) })).toEqual([widget]);
+    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: new Map([[widget, { dict: dicts[0], text: "Number 7", fits: true }]]) })).toEqual([widget]);
   });
 });

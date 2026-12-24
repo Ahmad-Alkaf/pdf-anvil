@@ -60,6 +60,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
   const base = {
     id: a.id,
     field: a.fieldName || a.id,
+    name: a.fieldName || a.id,
     page: index,
     rect: a.rect,
     x: Math.min(x1, x2),
@@ -91,6 +92,7 @@ function readWidget(a: Annotation, page: PDFPageProxy, index: number, calculated
         font,
         color,
         hint: a.datetimeFormat ?? "",
+        picture: a.password,
       };
       return widget;
     }
@@ -158,24 +160,34 @@ export function hasDigitalSignature(bytes: Uint8Array): boolean {
   return count(bytes, "/ByteRange") > count(bytes, "/TransformMethod/UR3") + count(bytes, "/TransformMethod /UR3");
 }
 
-export interface ReadForm extends PdfForm {
+export interface ReadForm {
+  form: PdfForm;
+  /** The value that pdf.js gives for each widget. */
+  values: ReadonlyMap<FormWidget, FieldValue>;
+  /** The text that the look of each text field shows, when pdf.js can read it. */
+  texts: ReadonlyMap<FormWidget, string>;
   /**
-   * Fields that possibly have no value of their own. pdf.js gives an empty
+   * Widgets that possibly have no value of their own. pdf.js gives an empty
    * field its default value, or what it finds under a similar name in the XFA
    * copy of the form. Other programs show nothing there.
    */
-  unsure: ReadonlySet<string>;
+  unsure: ReadonlySet<FormWidget>;
+  /** False when scripts calculate fields that pdf.js knows by another number than their widgets. */
+  knowsCalculated: boolean;
 }
 
-/** Read the fields of a document that is open in pdf.js. `bytes` is the same file. `texts` gets the text that the look of each text field shows. */
-export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signal, texts }: { signal?: AbortSignal; texts?: Map<FormWidget, string> } = {}): Promise<ReadForm> {
+/** Read the fields of a document that is open in pdf.js. `bytes` is the same file. */
+export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, signal?: AbortSignal): Promise<ReadForm> {
   const [{ info }, calculationOrder] = await Promise.all([doc.getMetadata(), doc.getCalculationOrderIds()]);
   const facts = info as { IsXFAPresent?: boolean; IsSignaturesPresent?: boolean; EncryptFilterName?: string | null };
   const signed = Boolean(facts.IsSignaturesPresent) && hasDigitalSignature(bytes);
   const calculated = new Set(calculationOrder ?? []);
   const widgets: FormWidget[] = [];
-  const initial = new Map<string, FieldValue>();
-  const unsure = new Set<string>();
+  const values = new Map<FormWidget, FieldValue>();
+  const texts = new Map<FormWidget, string>();
+  const unsure = new Set<FormWidget>();
+  /** Text fields with a value and a look that has no letters. */
+  const mute: TextWidget[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
     const page = await doc.getPage(n);
@@ -183,21 +195,33 @@ export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signa
       const widget = readWidget(annotation, page, n - 1, calculated, signed);
       if (!widget) continue;
       widgets.push(widget);
-      if (annotation.textContent) texts?.set(widget, annotation.textContent.join(" "));
-      if (widget.type === "signature" || !isEmpty(initial.get(widget.field))) continue;
+      if (widget.type === "signature") continue;
+      if (annotation.textContent) texts.set(widget, annotation.textContent.join(" "));
       const value = readValue(widget, annotation);
-      initial.set(widget.field, value);
+      values.set(widget, value);
+      if (isEmpty(value)) continue;
       const foreign = facts.IsXFAPresent || sameValue(value, annotation.defaultFieldValue ?? "");
-      if (!isEmpty(value) && foreign && !looksLike(value, annotation)) unsure.add(widget.field);
+      if (foreign && !looksLike(value, annotation)) unsure.add(widget);
+      if (widget.type === "text" && annotation.hasAppearance && !texts.get(widget)?.trim()) mute.push(widget);
     }
   }
-  return {
+  // pdf.js gives no text at all when the file says that its looks are not up to date.
+  if (texts.size > 0) for (const widget of mute) widget.picture = true;
+  const form: PdfForm = {
     widgets,
-    initial,
-    unsure,
+    initial: valuesOfFields(values),
     permissions: await readPermissions(doc, Boolean(facts.EncryptFilterName)),
     dynamicXfa: Boolean(facts.IsXFAPresent) && widgets.every((w) => w.type === "signature"),
     calculates: calculated.size > 0,
     signed,
   };
+  const ids = new Set(widgets.map((w) => w.id));
+  return { form, values, texts, unsure, knowsCalculated: [...calculated].every((id) => ids.has(id)) };
+}
+
+/** The value of each field: that of its first widget with a value. */
+export function valuesOfFields(values: ReadonlyMap<FormWidget, FieldValue>): Map<string, FieldValue> {
+  const out = new Map<string, FieldValue>();
+  for (const [{ field }, value] of values) if (isEmpty(out.get(field))) out.set(field, value);
+  return out;
 }

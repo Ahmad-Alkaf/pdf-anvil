@@ -1190,7 +1190,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "How do I sign a PDF?",
-        a: "Click Signature, draw your signature in the large area with the mouse, a pen, or your finger, and put it on the page. Or choose Image and upload a photo of your signature as a PNG or JPG. Move the signature to the correct place, resize it, and click Save PDF. The Sign PDF page starts with the Draw tool, so you can also sign directly on the page.",
+        a: "Click Signature, draw your signature in the large area with the mouse, a pen, or your finger, and put it on the page. Or choose Image and upload a photo of your signature as a PNG or JPG. Move the signature to the correct place, resize it, and click Save PDF. With the Draw tool you can also sign directly on the page.",
       },
       {
         q: "Is my PDF uploaded to a server?",
@@ -1241,7 +1241,7 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save PDF",
     steps: [
       "Drop the PDF into the box, or click to choose it. Pick the page that needs the signature in the strip on the left.",
-      "The Draw tool is selected. Draw your signature on the page with the mouse, a pen, or your finger, or click Signature for a large area to sign in. You can also click Image and upload a PNG or JPG of your signature. Drag it into place and pull the corner to resize it. Use the Date and Text tools to add the date or your name.",
+      "Click Signature for a large area to sign in, or use the Draw tool to sign directly on the page with the mouse, a pen, or your finger. If the PDF is a form, you can also fill in its blue fields. You can also click Image and upload a PNG or JPG of your signature. Drag it into place and pull the corner to resize it. Use the Date and Text tools to add the date or your name.",
       "Click Save PDF. The signed file downloads at once.",
     ],
     faq: [

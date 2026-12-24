@@ -9,6 +9,8 @@ export interface LookContent {
   text: boolean;
   /** Names a font that the look does not have. Some readers show nothing then. */
   missingFont: boolean;
+  /** The letters are not all that shows the value: there is a picture, or a drawing with many areas (a bar code). */
+  picture: boolean;
   /** Fills an area, or draws an image or another stream: what is under it can be hidden. */
   area: boolean;
 }
@@ -19,7 +21,7 @@ const SHOWS = new Set(["Tj", "TJ", "'", '"']);
 /** A background and a border are a few areas. More are a drawing. */
 const MANY_AREAS = 8;
 /** What a look can show that this file cannot read: then the look counts as good. */
-const UNKNOWN: LookContent = { text: true, missingFont: false, area: true };
+const UNKNOWN: LookContent = { text: true, missingFont: false, picture: true, area: true };
 
 /** The start of a string, a name, an operator or a number. Dictionaries, arrays, and comments need no more than this here. */
 const TOKEN = /%[^\r\n]*|\(|<<|>>|<[\dA-Fa-f\s]*>|\/[^\s()<>[\]{}/%]*|[^\s()<>[\]{}/%]+/g;
@@ -52,7 +54,7 @@ export function readLook(stream: PDFStream): LookContent {
   const fonts = resources instanceof PDFDict ? resources.lookup(N("Font")) : undefined;
   const hasFont = (name: string) => fonts instanceof PDFDict && fonts.lookup(N(name.slice(1))) instanceof PDFDict;
 
-  const look: LookContent = { text: false, missingFont: false, area: false };
+  const look: LookContent = { text: false, missingFont: false, picture: false, area: false };
   let font = "";
   let name = "";
   let letters = false;
@@ -76,7 +78,7 @@ export function readLook(stream: PDFStream): LookContent {
       letters = false;
     } else if (FILLS.has(token)) {
       look.area = true;
-      if (++areas > MANY_AREAS || token === "Do" || token === "BI" || token === "sh") return { ...look, text: true };
+      if (++areas > MANY_AREAS || token === "Do" || token === "BI" || token === "sh") return { ...look, text: true, picture: true };
     }
   }
   return look;

@@ -977,7 +977,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Come firmo un PDF?",
-        a: "Fai clic su Firma, disegna la tua firma nell'area grande con il mouse, una penna o il dito e mettila sulla pagina. Oppure scegli Immagine e aggiungi una foto della tua firma come PNG o JPG. Sposta la firma nel punto giusto, ridimensionala e fai clic su Salva PDF. La pagina Firmare PDF parte con lo strumento Disegna, quindi puoi anche firmare direttamente sulla pagina.",
+        a: "Fai clic su Firma, disegna la tua firma nell'area grande con il mouse, una penna o il dito e mettila sulla pagina. Oppure scegli Immagine e aggiungi una foto della tua firma come PNG o JPG. Sposta la firma nel punto giusto, ridimensionala e fai clic su Salva PDF. Con lo strumento Disegna puoi anche firmare direttamente sulla pagina.",
       },
       {
         q: "Il mio PDF viene caricato su un server?",
@@ -1014,7 +1014,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salva PDF",
     steps: [
       "Trascina il PDF nel riquadro, oppure fai clic per sceglierlo. Scegli la pagina da firmare nel pannello a sinistra.",
-      "Lo strumento Disegna è già selezionato. Disegna la tua firma sulla pagina con il mouse, una penna o il dito, oppure fai clic su Firma per avere un'area grande. Puoi anche fare clic su Immagine e scegliere un PNG o un JPG della tua firma. Trascinala al posto giusto e trascina l'angolo per ridimensionarla. Usa gli strumenti Data e Testo per aggiungere la data o il tuo nome.",
+      "Fai clic su Firma per avere un'area grande, oppure usa lo strumento Disegna per firmare direttamente sulla pagina con il mouse, una penna o il dito. Se il PDF è un modulo, puoi anche compilare i suoi campi blu. Puoi anche fare clic su Immagine e scegliere un PNG o un JPG della tua firma. Trascinala al posto giusto e trascina l'angolo per ridimensionarla. Usa gli strumenti Data e Testo per aggiungere la data o il tuo nome.",
       "Fai clic su Salva PDF. Il file firmato viene scaricato subito.",
     ],
     faq: [

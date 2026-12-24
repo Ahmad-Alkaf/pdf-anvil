@@ -152,7 +152,9 @@ describe("locale folders", () => {
           const text = flat[key];
           expect(typeof text, `${code} ${key}`).toBe("string");
           expect(text.trim().length, `${code} ${key} is empty`).toBeGreaterThan(0);
-          expect(placeholders(text), `${code} ${key} placeholders`).toEqual(placeholders(english));
+          // "One page" can have the number as a word (Arabic "صفحة واحدة").
+          if (key.endsWith(".one") && !text.includes("{n}")) expect(text).not.toMatch(/\d/);
+          else expect(placeholders(text), `${code} ${key} placeholders`).toEqual(placeholders(english));
         }
         for (const key of Object.keys(flat)) expect(key in EN_FLAT, `${code} has extra key ${key}`).toBe(true);
         expect(bundle.suggestion.trim().length).toBeGreaterThan(0);

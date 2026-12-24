@@ -9,14 +9,19 @@ import type { StandardFonts } from "pdf-lib";
  * the selected options.
  */
 export type FieldValue = string | string[];
-/** Values by field name. Widgets with the same name show the same value. */
+/** Values by the key of the field (`WidgetBase.field`). The widgets of one field show the same value. */
 export type FieldValues = ReadonlyMap<string, FieldValue>;
 
 interface WidgetBase {
   /** Id of the annotation in pdf.js. */
   id: string;
-  /** Name of the field. */
+  /**
+   * Key of the field: its name, or its name with a number when a file has
+   * several fields of this name (two filled copies of one form in one file).
+   */
   field: string;
+  /** Name of the field in the file. */
+  name: string;
   /** 0-based page index. */
   page: number;
   /** Rectangle in the file. The save finds the widget with it, because qpdf changes the object numbers. */
@@ -49,6 +54,8 @@ export interface TextWidget extends WidgetBase {
   color: string;
   /** Date format of the field, for example "mm/dd/yyyy", or "". */
   hint: string;
+  /** The page shows the value in another way: a bar code, or the stars of a password. */
+  picture: boolean;
 }
 
 export interface ButtonWidget extends WidgetBase {
@@ -79,8 +86,8 @@ export interface SignatureWidget extends WidgetBase {
 export type FormWidget = TextWidget | ButtonWidget | ChoiceWidget | SignatureWidget;
 
 /** What to call the field in a message: its tooltip, or the last part of its name ("form1[0].page1[0].First_Name[0]"). */
-export function fieldTitle({ label, field }: FormWidget): string {
-  return label || (field.split(".").pop() ?? field).replace(/\[\d+\]$/, "").replace(/_/g, " ");
+export function fieldTitle({ label, name }: FormWidget): string {
+  return label || (name.split(".").pop() ?? name).replace(/\[\d+\]$/, "").replace(/_/g, " ");
 }
 
 /** Size of the content of a widget, before its turn. */
@@ -145,7 +152,7 @@ export function isFillable(form: PdfForm, widget: FormWidget): boolean {
   return form.permissions.fill && !widget.readOnly && !(widget.type === "signature" && (widget.signed || !form.permissions.modify));
 }
 
-/** The texts that the user typed into fields, by field name. */
+/** The texts that the user typed into fields, by the key of the field. */
 export function typedTexts(form: PdfForm, values: FieldValues): Map<string, string> {
   const changed = new Set(changedFields(form, values));
   const texts = new Map<string, string>();

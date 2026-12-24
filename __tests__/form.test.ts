@@ -109,7 +109,7 @@ describe("read", () => {
   it("names a field by its tooltip or by the last part of its name", async () => {
     const form = await read(await makeForm());
     expect(fieldTitle(byName(form, "person.name"))).toBe("Full name");
-    expect(fieldTitle({ ...byName(form, "code"), field: "form1[0].page1[0].First_Name[0]" })).toBe("First Name");
+    expect(fieldTitle({ ...byName(form, "code"), name: "form1[0].page1[0].First_Name[0]" })).toBe("First Name");
   });
 
   it("lets the user fill only the fields that the form permits", async () => {

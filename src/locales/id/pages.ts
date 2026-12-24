@@ -962,7 +962,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Bagaimana cara menandatangani PDF?",
-        a: "Klik Tanda tangan, gambar tanda tangan Anda di area yang besar dengan mouse, stylus, atau jari, lalu taruh di halaman. Atau pilih Gambar dan masukkan foto tanda tangan Anda dalam format PNG atau JPG. Pindahkan tanda tangan ke tempat yang tepat, ubah ukurannya, lalu klik Simpan PDF. Halaman Tanda Tangan PDF dimulai dengan alat Pena, jadi Anda juga bisa tanda tangan langsung di halaman.",
+        a: "Klik Tanda tangan, gambar tanda tangan Anda di area yang besar dengan mouse, stylus, atau jari, lalu taruh di halaman. Atau pilih Gambar dan masukkan foto tanda tangan Anda dalam format PNG atau JPG. Pindahkan tanda tangan ke tempat yang tepat, ubah ukurannya, lalu klik Simpan PDF. Dengan alat Pena, Anda juga bisa tanda tangan langsung di halaman.",
       },
       {
         q: "Apakah PDF saya diunggah ke server?",
@@ -1008,7 +1008,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Simpan PDF",
     steps: [
       "Seret PDF ke kotak, atau klik untuk memilihnya. Pilih halaman yang perlu ditandatangani di deretan sebelah kiri.",
-      "Alat Pena sudah terpilih. Gambar tanda tangan Anda di halaman dengan mouse, stylus, atau jari, atau klik Tanda tangan untuk area yang lebih besar. Anda juga bisa klik Gambar dan masukkan file PNG atau JPG tanda tangan Anda. Seret ke tempatnya dan tarik sudutnya untuk mengubah ukuran. Gunakan alat Tanggal dan Teks untuk menambahkan tanggal atau nama Anda.",
+      "Klik Tanda tangan untuk area yang besar, atau gunakan alat Pena untuk tanda tangan langsung di halaman dengan mouse, stylus, atau jari. Jika PDF itu formulir, Anda juga bisa mengisi kolom birunya. Anda juga bisa klik Gambar dan masukkan file PNG atau JPG tanda tangan Anda. Seret ke tempatnya dan tarik sudutnya untuk mengubah ukuran. Gunakan alat Tanggal dan Teks untuk menambahkan tanggal atau nama Anda.",
       "Klik Simpan PDF. File yang sudah ditandatangani langsung terunduh.",
     ],
     faq: [

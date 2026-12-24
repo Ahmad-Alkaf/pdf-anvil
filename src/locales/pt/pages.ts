@@ -1018,7 +1018,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Como assino um PDF?",
-        a: "Clique em Assinatura, desenhe a sua assinatura na área grande com o mouse, uma caneta ou o dedo e coloque-a na página. Ou escolha Imagem e selecione uma foto da sua assinatura em PNG ou JPG. Mova a assinatura para o lugar certo, redimensione e clique em Salvar PDF. A página Assinar PDF começa com a ferramenta Desenhar, então você também pode assinar direto na página.",
+        a: "Clique em Assinatura, desenhe a sua assinatura na área grande com o mouse, uma caneta ou o dedo e coloque-a na página. Ou escolha Imagem e selecione uma foto da sua assinatura em PNG ou JPG. Mova a assinatura para o lugar certo, redimensione e clique em Salvar PDF. Com a ferramenta Desenhar, você também pode assinar direto na página.",
       },
       {
         q: "Meu PDF é enviado para um servidor?",
@@ -1064,7 +1064,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Salvar PDF",
     steps: [
       "Solte o PDF na caixa, ou clique para escolher. Escolha na faixa à esquerda a página que precisa da assinatura.",
-      "A ferramenta Desenhar já está selecionada. Desenhe a sua assinatura na página com o mouse, uma caneta ou o dedo, ou clique em Assinatura para ter uma área grande. Você também pode clicar em Imagem e escolher um PNG ou JPG da sua assinatura. Arraste para o lugar certo e puxe o canto para redimensionar. Use as ferramentas Data e Texto para adicionar a data ou o seu nome.",
+      "Clique em Assinatura para ter uma área grande, ou use a ferramenta Desenhar para assinar direto na página com o mouse, uma caneta ou o dedo. Se o PDF for um formulário, você também pode preencher os campos azuis. Você também pode clicar em Imagem e escolher um PNG ou JPG da sua assinatura. Arraste para o lugar certo e puxe o canto para redimensionar. Use as ferramentas Data e Texto para adicionar a data ou o seu nome.",
       "Clique em Salvar PDF. O arquivo assinado é baixado na hora.",
     ],
     faq: [

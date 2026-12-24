@@ -378,6 +378,10 @@ export interface Messages {
     /** Status line for a file with form fields. `{fields}` is `fieldCount`, `{pages}` is `common.pageCount`. */
     formInfo: string;
     formInfoTouch: string;
+    formSign: string; // {fields}, {pages}
+    formSignTouch: string;
+    toFields: string;
+    toFieldsTouch: string;
     /** Status line of the fill page for a file with no form fields. */
     noFields: string;
     noFieldsTouch: string;
@@ -394,9 +398,11 @@ export interface Messages {
     missingFix: string;
     /** For fields whose text does not fit. Buttons with `place` can follow. */
     tooLong: string;
+    cut: string; // {n}
     place: string;
     loadingFont: string;
     fontFailed: string;
+    saveAnyway: string;
     retry: string;
     lock: string;
     lockHint: string;
@@ -413,8 +419,11 @@ export interface Messages {
     note: string;
     noteFields: string;
     noteLocked: string;
+    noteLost: string; // {name}
     backToEdit: string;
+    unsaved: { title: string; text: string; keep: string; discard: string }; // text: {name}
     addSomething: string;
+    fillFirst: string;
     /** `{fields}` is `fieldCount`. */
     filled: string;
     summary: string;

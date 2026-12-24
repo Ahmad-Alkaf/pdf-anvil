@@ -10,7 +10,7 @@ import { bidiLevels, directionOf, visualRuns } from "@/lib/text/bidi";
 import { splitGraphemes } from "@/lib/text/breaks";
 import { cleanText, layoutText, lineExtent, wrapParagraph, type LoadedFont, type TextLine } from "@/lib/text/layout";
 import { isWinAnsi, metricsOf } from "../text-box";
-import { innerSize, type ChoiceWidget, type TextWidget } from "./model";
+import { innerSize, isEmpty, type ChoiceWidget, type FieldValue, type FormWidget, type TextWidget } from "./model";
 
 export const PAD_X = 2;
 export const PAD_Y = 1;
@@ -185,6 +185,14 @@ function cells(text: string, box: FieldBox, lay: Typesetter): FieldText {
   };
 }
 
+/** The rows of an open list. `selected`: numbers of the selected options, the first visible one is 0. */
+export function listRows({ height, fontSize }: Pick<FieldBox, "height" | "fontSize">, selected: readonly number[]): { size: number; row: number; fits: boolean } {
+  const size = fontSize || 12;
+  const row = size * FIELD_LINE_HEIGHT;
+  // The last visible row can stand half outside of the list.
+  return { size, row, fits: selected.every((i) => i >= 0 && PAD_Y + (i + 0.75) * row <= height) };
+}
+
 const latest = new WeakMap<TextWidget | ChoiceWidget, { text: string; fonts: readonly LoadedFont[]; result: FieldText }>();
 
 /** The layout that the saved field will have. For text that the loaded fonts cannot write yet: that of an empty field. */
@@ -197,4 +205,15 @@ export function shownText(widget: TextWidget | ChoiceWidget, value: string, font
   const result = layoutFieldText(ready ? text : "", box, fonts);
   latest.set(widget, { text, fonts, result });
   return result;
+}
+
+/** False when a part of the value would not be visible on the page. */
+export function fitsField(widget: FormWidget, value: FieldValue, fonts: readonly LoadedFont[]): boolean {
+  if (isEmpty(value)) return true;
+  if (widget.type === "text") return widget.picture || shownText(widget, String(value), fonts).fits;
+  if (widget.type !== "choice") return true;
+  const { options, open } = widget;
+  const labels = ([] as string[]).concat(value).map((v) => options.findIndex((o) => o.value === v));
+  if (open) return listRows({ height: innerSize(widget).height, fontSize: widget.fontSize }, labels.filter((i) => i >= 0)).fits;
+  return shownText(widget, ([] as string[]).concat(value).map((v, i) => options[labels[i]]?.label ?? v).join(", "), fonts).fits;
 }

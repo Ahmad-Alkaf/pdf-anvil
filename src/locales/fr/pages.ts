@@ -930,7 +930,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Comment signer un PDF ?",
-        a: "Cliquez sur Signature, tracez votre signature dans la grande zone avec la souris, un stylet ou le doigt, et mettez-la sur la page. Ou choisissez Image et ajoutez une photo de votre signature en PNG ou JPG. Déplacez la signature au bon endroit, redimensionnez-la et cliquez sur Enregistrer le PDF. La page Signer PDF démarre avec l'outil Dessiner : vous pouvez donc aussi signer directement sur la page.",
+        a: "Cliquez sur Signature, tracez votre signature dans la grande zone avec la souris, un stylet ou le doigt, et mettez-la sur la page. Ou choisissez Image et ajoutez une photo de votre signature en PNG ou JPG. Déplacez la signature au bon endroit, redimensionnez-la et cliquez sur Enregistrer le PDF. Avec l'outil Dessiner, vous pouvez aussi signer directement sur la page.",
       },
       {
         q: "Mon PDF est-il téléversé sur un serveur ?",
@@ -1019,7 +1019,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Enregistrer le PDF",
     steps: [
       "Déposez le PDF dans la zone, ou cliquez pour le choisir. Choisissez la page à signer dans la bande de gauche.",
-      "L'outil Dessiner est sélectionné. Tracez votre signature sur la page avec la souris, un stylet ou le doigt, ou cliquez sur Signature pour une grande zone. Vous pouvez aussi cliquer sur Image et choisir un PNG ou un JPG de votre signature. Faites-la glisser au bon endroit et tirez le coin pour la redimensionner. Utilisez les outils Date et Texte pour ajouter la date ou votre nom.",
+      "Cliquez sur Signature pour une grande zone, ou signez directement sur la page avec l'outil Dessiner, à la souris, au stylet ou au doigt. Si le PDF est un formulaire, vous pouvez aussi remplir ses champs bleus. Vous pouvez aussi cliquer sur Image et choisir un PNG ou un JPG de votre signature. Faites-la glisser au bon endroit et tirez le coin pour la redimensionner. Utilisez les outils Date et Texte pour ajouter la date ou votre nom.",
       "Cliquez sur Enregistrer le PDF. Le fichier signé se télécharge aussitôt.",
     ],
     faq: [

@@ -1015,7 +1015,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Làm sao để ký file PDF?",
-        a: "Nhấp Chữ ký, vẽ chữ ký trong vùng lớn bằng chuột, bút cảm ứng hoặc ngón tay, rồi đặt lên trang. Hoặc chọn Ảnh và thêm ảnh chữ ký của bạn dạng PNG hoặc JPG. Kéo chữ ký đến đúng chỗ, chỉnh kích thước và nhấp Lưu PDF. Trang Ký PDF mở sẵn với công cụ Vẽ, nên bạn cũng có thể ký thẳng lên trang.",
+        a: "Nhấp Chữ ký, vẽ chữ ký trong vùng lớn bằng chuột, bút cảm ứng hoặc ngón tay, rồi đặt lên trang. Hoặc chọn Ảnh và thêm ảnh chữ ký của bạn dạng PNG hoặc JPG. Kéo chữ ký đến đúng chỗ, chỉnh kích thước và nhấp Lưu PDF. Với công cụ Vẽ, bạn cũng có thể ký thẳng lên trang.",
       },
       {
         q: "File PDF của tôi có bị tải lên máy chủ không?",
@@ -1061,7 +1061,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Lưu PDF",
     steps: [
       "Kéo thả file PDF vào ô, hoặc nhấp để chọn. Chọn trang cần ký trong dải bên trái.",
-      "Công cụ Vẽ đã được chọn sẵn. Vẽ chữ ký lên trang bằng chuột, bút cảm ứng hoặc ngón tay, hoặc nhấp Chữ ký để có vùng ký lớn. Bạn cũng có thể nhấp Ảnh và chèn ảnh PNG hoặc JPG chữ ký của bạn. Kéo vào đúng chỗ và kéo góc để đổi kích thước. Dùng công cụ Ngày và Văn bản để thêm ngày hoặc tên bạn.",
+      "Nhấp Chữ ký để có vùng ký lớn, hoặc dùng công cụ Vẽ để ký thẳng lên trang bằng chuột, bút cảm ứng hoặc ngón tay. Nếu file PDF là biểu mẫu, bạn cũng điền được vào các ô màu xanh. Bạn cũng có thể nhấp Ảnh và chèn ảnh PNG hoặc JPG chữ ký của bạn. Kéo vào đúng chỗ và kéo góc để đổi kích thước. Dùng công cụ Ngày và Văn bản để thêm ngày hoặc tên bạn.",
       "Nhấp Lưu PDF. File đã ký được tải xuống ngay.",
     ],
     faq: [

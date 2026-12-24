@@ -927,7 +927,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Cómo firmo un PDF?",
-        a: "Haz clic en Firma, dibuja tu firma en el área grande con el ratón, un lápiz o el dedo, y ponla en la página. O elige Imagen y añade una foto de tu firma como PNG o JPG. Mueve la firma al lugar correcto, ajusta su tamaño y haz clic en Guardar PDF. La página Firmar PDF empieza con la herramienta Dibujar, así que también puedes firmar directamente en la página.",
+        a: "Haz clic en Firma, dibuja tu firma en el área grande con el ratón, un lápiz o el dedo, y ponla en la página. O elige Imagen y añade una foto de tu firma como PNG o JPG. Mueve la firma al lugar correcto, ajusta su tamaño y haz clic en Guardar PDF. Con la herramienta Dibujar también puedes firmar directamente en la página.",
       },
       {
         q: "¿Mi PDF se sube a un servidor?",
@@ -964,7 +964,7 @@ export const pages: readonly LocalePage[] = [
     actionLabel: "Guardar PDF",
     steps: [
       "Arrastra el PDF al recuadro, o haz clic para elegirlo. Elige la página que necesita la firma en la tira de la izquierda.",
-      "La herramienta Dibujar está seleccionada. Dibuja tu firma en la página con el ratón, un lápiz o el dedo, o haz clic en Firma para tener un área grande. También puedes hacer clic en Imagen y elegir un PNG o un JPG de tu firma. Arrástrala a su lugar y arrastra la esquina para ajustar el tamaño. Usa las herramientas Fecha y Texto para añadir la fecha o tu nombre.",
+      "Haz clic en Firma para tener un área grande, o usa la herramienta Dibujar para firmar directamente en la página con el ratón, un lápiz o el dedo. Si el PDF es un formulario, también puedes rellenar sus campos azules. También puedes hacer clic en Imagen y elegir un PNG o un JPG de tu firma. Arrástrala a su lugar y arrastra la esquina para ajustar el tamaño. Usa las herramientas Fecha y Texto para añadir la fecha o tu nombre.",
       "Haz clic en Guardar PDF. El archivo firmado se descarga al instante.",
     ],
     faq: [
