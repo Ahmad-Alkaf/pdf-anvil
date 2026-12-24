@@ -99,7 +99,7 @@ export async function saveEditor(job: SaveJob, engine: TextEngine, encryption: E
 
   if (form.widgets.length > 0) {
     onProgress?.(1, 1, { key: "checking" });
-    const lost = await lostWidgets(file, form, values, written);
+    const lost = await lostWidgets(file, bytes, form, values, written);
     if (lost.length > 0) throw new FieldError("field-lost", lost, file);
   }
   return file;

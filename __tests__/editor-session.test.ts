@@ -65,6 +65,7 @@ describe("work that is not saved", () => {
     vi.stubGlobal("document", { documentElement: { style } });
     closeSession();
   });
+  /** The listeners for "beforeunload" and for the mail links. */
   const asks = () => [listeners.size, style.overscrollBehaviorY];
   const file = new File(["%PDF-1.7"], "form.pdf");
 
@@ -74,7 +75,7 @@ describe("work that is not saved", () => {
     expect([isUnsaved(session), asks()]).toEqual([false, [0, ""]]);
     session.history.begin();
     session.history.change(typed("name", "Sar"));
-    expect([isUnsaved(session), asks()]).toEqual([true, [1, "none"]]);
+    expect([isUnsaved(session), asks()]).toEqual([true, [2, "none"]]);
     session.history.change(typed("name", "Sara")); // the value of the file again
     expect([isUnsaved(session), asks()]).toEqual([false, [0, ""]]);
 
@@ -87,7 +88,7 @@ describe("work that is not saved", () => {
     expect([isUnsaved(session), asks()]).toEqual([false, [0, ""]]);
     // To take back what is in the saved file is a change too.
     session.history.undo();
-    expect([isUnsaved(session), asks()]).toEqual([true, [1, "none"]]);
+    expect([isUnsaved(session), asks()]).toEqual([true, [2, "none"]]);
   });
 
   it("stays for the next page of the editor, with its page, until the user deletes it", () => {

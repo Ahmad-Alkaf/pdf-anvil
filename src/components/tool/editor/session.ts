@@ -40,11 +40,19 @@ const ask = (e: BeforeUnloadEvent) => {
   e.returnValue = true; // for browsers of 2023 and before
 };
 
+/** A mail link opens another program and the page stays, but Chrome asks there too. */
+const onClick = (e: MouseEvent) => {
+  if (!(e.target instanceof Element && e.target.closest('a[href^="mailto:"]'))) return;
+  window.removeEventListener("beforeunload", ask);
+  setTimeout(guard, 1000);
+};
+
 /** The browser asks before a reload only while there is something to lose. */
 function guard() {
   const active = session !== null && isUnsaved(session);
-  if (active) window.addEventListener("beforeunload", ask);
-  else window.removeEventListener("beforeunload", ask);
+  const change = active ? window.addEventListener : window.removeEventListener;
+  change("beforeunload", ask);
+  change("click", onClick);
   // The iPhone does not ask. There, a pull at the top of the page must at least not reload it.
   document.documentElement.style.overscrollBehaviorY = active ? "none" : "";
 }

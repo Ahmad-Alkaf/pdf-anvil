@@ -208,6 +208,7 @@ describe("the check after the save", () => {
   it("gives the file and the fields, so that the user can decide", async () => {
     // The content of the page leaves a changed matrix behind: the locked text is not on the page.
     const bytes = await formWith((_, doc) => {
+      doc.getPage(1).drawText("Hello"); // letters of the form that are also in the value
       const { node } = doc.getPage(1);
       const moved = doc.context.register(doc.context.stream("1 0 0 1 900 900 cm q "));
       node.set(N("Contents"), doc.context.obj([node.get(N("Contents"))!, moved]));

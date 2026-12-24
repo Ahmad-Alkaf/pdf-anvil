@@ -528,7 +528,7 @@ describe("the check after the save", () => {
   it("finds a value that is not in the file", async () => {
     const bytes = await makeForm();
     const form = await read(bytes);
-    const lost = async (values: [string, FieldValue][]) => (await lostWidgets(bytes, form, new Map(values), nothing)).map((w) => w.field);
+    const lost = async (values: [string, FieldValue][]) => (await lostWidgets(bytes, bytes, form, new Map(values), nothing)).map((w) => w.field);
     expect(await lost([])).toEqual([]);
     expect(await lost([["total", "7"], ["agree", "Yes"], ["locked", "Number 7"], ["city", ["Rome"]]])).toEqual(["agree", "city", "total"]);
   });
@@ -539,13 +539,16 @@ describe("the check after the save", () => {
     const { locked: dicts } = dictsOf(await openPdf(bytes));
     const widget = place(form, "locked");
     const look = (shown: string, fits = true) => new Map([[widget, { dict: dicts[0], text: shown, fits }]]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number 7") })).toEqual([]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number 77") })).toEqual([widget]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), { ...nothing, drawn: look("Number 7") })).toEqual([]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), { ...nothing, drawn: look("Number 77") })).toEqual([widget]);
     // The look says less than the page of the editor: a part of a value that does not fit, or a wrong text.
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number", false) })).toEqual([]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Number") })).toEqual([widget]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Size City", false), locked: new Set([widget]) })).toEqual([]);
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: look("Qatar", false), locked: new Set([widget]) })).toEqual([widget]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), { ...nothing, drawn: look("Number", false) })).toEqual([]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), { ...nothing, drawn: look("Number") })).toEqual([widget]);
+    // On the page of a locked form, the letters of the form itself do not count.
+    const written = await formWith((_, doc) => doc.getPage(0).drawText("Size City"));
+    const locked = { ...nothing, drawn: look("Size City", false), locked: new Set([widget]) };
+    expect(await lostWidgets(written, bytes, form, new Map(), locked)).toEqual([]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), locked)).toEqual([widget]);
   });
 
   it("finds a look whose font is not in the file", async () => {
@@ -554,6 +557,6 @@ describe("the check after the save", () => {
     const { locked: dicts } = dictsOf(await openPdf(bytes));
     const widget = place(form, "locked");
     currentLook(dicts[0])!.stream.dict.delete(N("Resources"));
-    expect(await lostWidgets(bytes, form, new Map(), { ...nothing, drawn: new Map([[widget, { dict: dicts[0], text: "Number 7", fits: true }]]) })).toEqual([widget]);
+    expect(await lostWidgets(bytes, bytes, form, new Map(), { ...nothing, drawn: new Map([[widget, { dict: dicts[0], text: "Number 7", fits: true }]]) })).toEqual([widget]);
   });
 });

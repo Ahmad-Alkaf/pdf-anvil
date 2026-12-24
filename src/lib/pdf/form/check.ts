@@ -1,7 +1,7 @@
 // Reads a saved form again, as the editor reads it, and compares it with the
 // page that the user saw. A lost value must not leave the tool without a word.
 
-import { closePdf, openPdf } from "../pdfjs";
+import { closePdf, openPdf, type PDFDocumentProxy } from "../pdfjs";
 import { isEmpty, samePlace, sameValue, shownValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
 import { readForm, type ReadForm } from "./read";
 import { showsText, type WrittenForm } from "./write";
@@ -14,6 +14,28 @@ function letters(text: string): Map<string, number> {
 }
 
 const contains = (all: Map<string, number>, part: string) => [...letters(part)].every(([letter, n]) => (all.get(letter) ?? 0) >= n);
+
+const textOfPage = async (doc: PDFDocumentProxy, index: number) =>
+  letters((await (await doc.getPage(index + 1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" "));
+
+/** The locked widgets whose text is not new on their page. The letters that were there before the save do not count: a short name can be in the text of the form. */
+async function lostOnPages(saved: PDFDocumentProxy, original: Uint8Array, looks: ReadonlyMap<number, readonly [FormWidget, string][]>): Promise<FormWidget[]> {
+  if (looks.size === 0) return [];
+  const before = await openPdf(original.slice());
+  try {
+    const lost: FormWidget[] = [];
+    for (const [page, drawn] of looks) {
+      const all = await textOfPage(saved, page);
+      for (const [letter, n] of await textOfPage(before, page)) all.set(letter, (all.get(letter) ?? 0) - n);
+      if (contains(all, drawn.map(([, text]) => text).join(" "))) continue;
+      const missing = drawn.filter(([, text]) => !contains(all, text));
+      lost.push(...(missing.length > 0 ? missing : drawn).map(([w]) => w));
+    }
+    return lost;
+  } finally {
+    await closePdf(before);
+  }
+}
 
 /** The same widgets in the saved file. qpdf changes the object numbers, so the place and the name must find them. */
 function inSavedFile(form: PdfForm, saved: PdfForm): Map<FormWidget, FormWidget> {
@@ -41,7 +63,7 @@ function agrees(widget: FormWidget, value: string | string[], again: FormWidget 
 }
 
 /** The widgets whose value or text is not in the saved file. Call it after the document of `written` is saved: then its fonts are complete. */
-export async function lostWidgets(file: Uint8Array, form: PdfForm, values: FieldValues, { drawn, redraw, locked }: WrittenForm): Promise<FormWidget[]> {
+export async function lostWidgets(file: Uint8Array, original: Uint8Array, form: PdfForm, values: FieldValues, { drawn, redraw, locked }: WrittenForm): Promise<FormWidget[]> {
   const doc = await openPdf(file.slice());
   try {
     const saved = await readForm(doc, file);
@@ -60,14 +82,7 @@ export async function lostWidgets(file: Uint8Array, form: PdfForm, values: Field
       // pdf.js gives no text for a list.
       else if (w.type === "text" && !redraw && !contains(letters(saved.texts.get(again.get(w)!) ?? ""), text)) lost.add(w);
     }
-    for (const [pageIndex, looks] of onPages) {
-      const page = await doc.getPage(pageIndex + 1);
-      const all = letters((await page.getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" "));
-      if (contains(all, looks.map(([, text]) => text).join(" "))) continue;
-      const missing = looks.filter(([, text]) => !contains(all, text));
-      for (const [w] of missing.length > 0 ? missing : looks) lost.add(w);
-    }
-    return [...lost];
+    return [...new Set([...lost, ...(await lostOnPages(doc, original, onPages))])];
   } finally {
     await closePdf(doc);
   }
