@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { TextOp } from "@/lib/pdf/edit";
 import { layoutTextBox } from "@/lib/pdf/text-box";
 import { TrueTypeFont } from "@/lib/text/truetype";
+import { drawPage } from "./helpers/draw";
 import { applyEdits } from "./helpers/edits";
 import { makeEngine } from "./helpers/engine";
 import { makePdf, openPdf } from "./helpers/fixtures";
@@ -113,6 +114,14 @@ describe("text in the saved file", () => {
     expect(at(/Русский/).transform[4]).toBeCloseTo(20, 0);
     // The second line stands under the first one.
     expect(at(/Русский/).transform[5]).toBeLessThan(arabic.transform[5] - 14);
+  });
+
+  it("draws the text in its color", async () => {
+    const picture = await drawPage(await save([op("مـمـم", { size: 60, color: "#ff0000" })]));
+    const { x, y, w, h } = picture.ink()!;
+    const colors = Array.from({ length: Math.floor(w) * Math.floor(h) }, (_, i) => picture.color(x + (i % Math.floor(w)), y + Math.floor(i / Math.floor(w))));
+    expect(colors.some(([r, g]) => r > 230 && g < 30)).toBe(true);
+    expect(colors.every(([r]) => r > 230)).toBe(true);
   });
 
   it("writes upright on a rotated page", async () => {

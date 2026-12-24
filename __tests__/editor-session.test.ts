@@ -121,12 +121,13 @@ describe("the start of the editor", () => {
   const readOnly = makeForm([{ ...text, readOnly: true }]);
   const fields = makeForm([text, signature]);
   const onlyFill = makeForm([text], { modify: false });
+  const locked = makeForm([], { modify: false });
 
   it("selects the tool that the file needs", () => {
     const modes = (form: PdfForm) => [edit, sign, fill].map((tool) => startMode(tool, form));
     expect(modes(flat)).toEqual(["select", "draw", "text"]);
     expect(modes(readOnly)).toEqual(["select", "draw", "text"]);
-    for (const form of [fields, onlyFill, makeForm([signature])]) expect(modes(form)).toEqual(["select", "select", "select"]);
+    for (const form of [fields, onlyFill, locked, makeForm([signature])]) expect(modes(form)).toEqual(["select", "select", "select"]);
   });
 
   it("offers the signature on the page to sign until there is one", () => {

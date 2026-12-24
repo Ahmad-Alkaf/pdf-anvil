@@ -76,6 +76,20 @@ describe("two filled copies of one form in one file", () => {
     expect(currentLook(dictsOf(await load(await save(alone, { tight: "One" }))).total[0])).toBeNull();
   });
 
+  it("keeps two fields apart that have one name and one place", async () => {
+    const bytes = await formWith(({ total }, doc) => {
+      const page = doc.getPage(1);
+      for (const value of ["1", "2"]) {
+        const widget = doc.context.obj({ Type: "Annot", Subtype: "Widget", FT: "Tx", T: PDFString.of("same"), V: PDFString.of(value), Rect: total[0].lookup(N("Rect"))!.clone(), F: 4, DA: PDFString.of("/Helv 10 Tf 0 g") });
+        const ref = doc.context.register(widget);
+        page.node.Annots()!.push(ref);
+        acroForm(doc).lookup(N("Fields"), PDFArray).push(ref);
+      }
+    });
+    const form = await read(bytes);
+    expect(form.widgets.filter((w) => w.name === "same").map((w) => [w.field, form.initial.get(w.field)])).toEqual([["same", "1"], ["same\u00002", "2"]]);
+  });
+
   it("changes a button of the second copy", async () => {
     const bytes = await copies(true);
     const [, agree] = (await read(bytes)).widgets.filter((w) => w.name === "agree");
@@ -394,6 +408,14 @@ describe("the parts of a field", () => {
   it("knows a calculated field that is locked, and a file with a signature", async () => {
     const locked = async (calculated: boolean) => place(await read(await formWith(({ total }) => fieldOf(total[0]).set(N("Ff"), PDFNumber.of(1)), { calculated })), "total").readOnly;
     expect([await locked(true), await locked(false)]).toEqual([false, true]);
+    // The same for a field that is its own widget: pdf.js knows its number.
+    const alone = await formWith(({ total }, doc) => {
+      const field = doc.context.register(doc.context.obj({ Type: "Annot", Subtype: "Widget", FT: "Tx", T: PDFString.of("sum"), Ff: 1, Rect: total[0].lookup(N("Rect"))!.clone(), F: 4 }));
+      doc.getPage(1).node.Annots()!.push(field);
+      acroForm(doc).lookup(N("Fields"), PDFArray).push(field);
+      acroForm(doc).set(N("CO"), doc.context.obj([field]));
+    });
+    expect(place(await read(alone), "sum").readOnly).toBe(false);
     const signed = await formWith(({ sign }, doc) => {
       const signature = doc.context.obj({ Type: "Sig", Filter: "Adobe.PPKLite", ByteRange: [0, 1, 2, 3] });
       sign[0].set(N("V"), doc.context.register(signature));
