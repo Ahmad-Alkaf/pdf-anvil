@@ -1,5 +1,5 @@
 import type { PDFDocumentProxy, PDFPageProxy } from "../pdfjs";
-import { isEmpty, NOT_SHOWN, type ButtonWidget, type ChoiceWidget, type FieldValue, type FormWidget, type PdfForm, type Permissions, type TextWidget } from "./model";
+import { isEmpty, NOT_SHOWN, sameValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FormWidget, type PdfForm, type Permissions, type TextWidget } from "./model";
 import { standardFont } from "./text-field";
 
 // Permission bits of the encryption dictionary (PDF 32000-1, table 22), as in PermissionFlag of pdf.js.
@@ -14,6 +14,7 @@ interface Annotation {
   fieldType: "Tx" | "Btn" | "Ch" | "Sig" | null;
   fieldName: string;
   fieldValue: string | string[] | null;
+  defaultFieldValue: string | string[] | null;
   alternativeText: string;
   rect: [number, number, number, number];
   rotation: number;
@@ -126,6 +127,12 @@ function readValue(widget: FormWidget, a: Annotation): FieldValue {
   return (widget.type === "check" || widget.type === "radio") && value === "Off" ? "" : value;
 }
 
+/** True when the look of the widget shows the value: then it is in the file. */
+function looksLike(value: FieldValue, a: Annotation): boolean {
+  const plain = (text: string) => text.replace(/\s/g, "");
+  return plain((a.textContent ?? []).join("")).includes(plain(String(value)));
+}
+
 async function readPermissions(doc: PDFDocumentProxy, encrypted: boolean): Promise<Permissions> {
   const flags = await doc.getPermissions(); // null: the file permits everything
   const has = (flag: number) => !flags || flags.has(flag);
@@ -151,14 +158,24 @@ export function hasDigitalSignature(bytes: Uint8Array): boolean {
   return count(bytes, "/ByteRange") > count(bytes, "/TransformMethod/UR3") + count(bytes, "/TransformMethod /UR3");
 }
 
+export interface ReadForm extends PdfForm {
+  /**
+   * Fields that possibly have no value of their own. pdf.js gives an empty
+   * field its default value, or what it finds under a similar name in the XFA
+   * copy of the form. Other programs show nothing there.
+   */
+  unsure: ReadonlySet<string>;
+}
+
 /** Read the fields of a document that is open in pdf.js. `bytes` is the same file. `texts` gets the text that the look of each text field shows. */
-export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signal, texts }: { signal?: AbortSignal; texts?: Map<FormWidget, string> } = {}): Promise<PdfForm> {
+export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signal, texts }: { signal?: AbortSignal; texts?: Map<FormWidget, string> } = {}): Promise<ReadForm> {
   const [{ info }, calculationOrder] = await Promise.all([doc.getMetadata(), doc.getCalculationOrderIds()]);
   const facts = info as { IsXFAPresent?: boolean; IsSignaturesPresent?: boolean; EncryptFilterName?: string | null };
   const signed = Boolean(facts.IsSignaturesPresent) && hasDigitalSignature(bytes);
   const calculated = new Set(calculationOrder ?? []);
   const widgets: FormWidget[] = [];
   const initial = new Map<string, FieldValue>();
+  const unsure = new Set<string>();
   for (let n = 1; n <= doc.numPages; n++) {
     signal?.throwIfAborted();
     const page = await doc.getPage(n);
@@ -167,12 +184,17 @@ export async function readForm(doc: PDFDocumentProxy, bytes: Uint8Array, { signa
       if (!widget) continue;
       widgets.push(widget);
       if (annotation.textContent) texts?.set(widget, annotation.textContent.join(" "));
-      if (widget.type !== "signature" && isEmpty(initial.get(widget.field))) initial.set(widget.field, readValue(widget, annotation));
+      if (widget.type === "signature" || !isEmpty(initial.get(widget.field))) continue;
+      const value = readValue(widget, annotation);
+      initial.set(widget.field, value);
+      const foreign = facts.IsXFAPresent || sameValue(value, annotation.defaultFieldValue ?? "");
+      if (!isEmpty(value) && foreign && !looksLike(value, annotation)) unsure.add(widget.field);
     }
   }
   return {
     widgets,
     initial,
+    unsure,
     permissions: await readPermissions(doc, Boolean(facts.EncryptFilterName)),
     dynamicXfa: Boolean(facts.IsXFAPresent) && widgets.every((w) => w.type === "signature"),
     calculates: calculated.size > 0,

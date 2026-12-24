@@ -2,7 +2,7 @@
 // page that the user saw. A lost value must not leave the tool without a word.
 
 import { closePdf, openPdf } from "../pdfjs";
-import { samePlace, sameValue, shownValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
+import { isEmpty, samePlace, sameValue, shownValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
 import { readForm } from "./read";
 import { showsText, type WrittenForm } from "./write";
 
@@ -21,7 +21,11 @@ export async function lostWidgets(file: Uint8Array, form: PdfForm, values: Field
   try {
     const texts = new Map<FormWidget, string>();
     const saved = await readForm(doc, file, { texts });
-    const lost = new Set(form.widgets.filter((w) => w.type !== "signature" && !locked.has(w) && !sameValue(saved.initial.get(w.field), shownValue(form, values, w.field))));
+    const kept = ({ field }: FormWidget) => {
+      const value = shownValue(form, values, field);
+      return sameValue(saved.initial.get(field), value) || (isEmpty(value) && saved.unsure.has(field));
+    };
+    const lost = new Set(form.widgets.filter((w) => w.type !== "signature" && !locked.has(w) && !kept(w)));
     // pdf.js takes another font when a look has none, but other readers show nothing.
     for (const [w, { dict, text }] of drawn) if (text.trim() !== "" && !showsText(dict)) lost.add(w);
 

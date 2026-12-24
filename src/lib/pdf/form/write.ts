@@ -18,7 +18,7 @@ interface Pair extends WidgetDict {
 }
 
 /** Find the widget of the editor for each dictionary: by its place in the file, and by its name when two have the same place. */
-function pairs(dicts: readonly WidgetDict[], form: PdfForm): Pair[] {
+export function pairs(dicts: readonly WidgetDict[], form: PdfForm): Pair[] {
   const pages = new Map<number, FormWidget[]>();
   for (const widget of form.widgets) {
     const list = pages.get(widget.page);
@@ -53,9 +53,9 @@ function writeText(dict: PDFDict, widget: FormWidget, value: FieldValue) {
   }
 }
 
-/** True when the file itself says the value that the page shows. */
-function says({ dict, widget }: Pair, value: FieldValue): boolean {
-  if (widget.type !== "check" && widget.type !== "radio") return isEmpty(value) || inherited(dict, "V") !== undefined;
+/** False for a button whose state is not the one that the page shows: the file can have a value and no state. */
+function agrees({ dict, widget }: Pair, value: FieldValue): boolean {
+  if (widget.type !== "check" && widget.type !== "radio") return true;
   const state = dict.lookup(N("AS"));
   return (state instanceof PDFName && state !== N("Off")) === (value === widget.on);
 }
@@ -120,11 +120,11 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
     else fields.set(pair.widget.field, [pair]);
   }
 
-  // 1. Values. The page can show a value that the field itself does not have: a default value, that of the XFA copy, or that of a button with no state.
+  // 1. Values.
   const written = new Set<string>();
   for (const [field, group] of fields) {
     const value = shownValue(form, values, field);
-    if (!changed.has(field) && group.every((pair) => says(pair, value))) continue;
+    if (!changed.has(field) && group.every((pair) => agrees(pair, value))) continue;
     written.add(field);
     const buttons = group.filter((p) => p.widget.type === "check" || p.widget.type === "radio");
     writeButtons(buttons, value);

@@ -7,6 +7,7 @@ import { lostWidgets } from "@/lib/pdf/form/check";
 import { currentLook } from "@/lib/pdf/form/look";
 import { readLook } from "@/lib/pdf/form/look-content";
 import type { FieldValue, PdfForm } from "@/lib/pdf/form/model";
+import { openForm } from "@/lib/pdf/form/open";
 import { readForm } from "@/lib/pdf/form/read";
 import { saveEditor, type SaveJob } from "@/lib/pdf/form/save";
 import { QPDF_IN, QPDF_OUT } from "@/lib/pdf/qpdf-args";
@@ -52,16 +53,18 @@ async function formWith(change: (fields: Record<string, PDFDict[]>, doc: PDFDocu
   return doc.save({ updateFieldAppearances: false });
 }
 
+const decrypt = (bytes: Uint8Array) => unlockWith(qpdf, bytes, "");
+
 async function read(bytes: Uint8Array): Promise<PdfForm> {
   const doc = await openPdfjs(bytes);
-  const form = await readForm(doc, bytes);
+  const form = await openForm(doc, bytes, { decrypt });
   await closePdf(doc);
   return form;
 }
 
 async function save(bytes: Uint8Array, values: Record<string, FieldValue>, more: Partial<SaveJob> = {}): Promise<Uint8Array> {
   return saveEditor({ bytes, form: await read(bytes), values: new Map(Object.entries(values)), edits: [], lock: false, ...more }, engine, {
-    decrypt: (data) => unlockWith(qpdf, data, ""),
+    decrypt,
     restore: (data, original) => restoreEncryptionWith(qpdf, data, original),
   });
 }
@@ -390,16 +393,66 @@ describe("values", () => {
     expect([await flag("Sara"), await flag("سارة")]).toEqual([true, false]);
   });
 
-  it("writes a default value that the page shows as a value", async () => {
-    const bytes = await formWith(({ name }) => {
-      fieldOf(name[0]).delete(N("V"));
-      fieldOf(name[0]).set(N("DV"), text("Default name"));
-      name[0].delete(N("AP"));
+  describe("a value that is not the value of the field", () => {
+    const noValue = (widget: PDFDict) => {
+      fieldOf(widget).delete(N("V"));
+      widget.delete(N("AP"));
+    };
+    /** The second copy of the form for Adobe programs, with values that the fields do not have. */
+    const xfa = (doc: PDFDocument, data: string) => {
+      const stream = doc.context.register(doc.context.stream(`<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data>${data}</xfa:data></xfa:datasets>`));
+      acroForm(doc).set(N("XFA"), doc.context.obj([text("datasets"), stream]));
+    };
+
+    it("does not show or write a default value", async () => {
+      const bytes = await formWith(({ name }) => {
+        noValue(name[0]);
+        fieldOf(name[0]).set(N("DV"), text("Default name"));
+      });
+      expect((await read(bytes)).initial.has("person.name")).toBe(false);
+      const [name] = dictsOf(await openPdf(await save(bytes, { total: "1" }))).name;
+      expect([fieldOf(name).has(N("V")), name.has(N("AP"))]).toEqual([false, false]);
     });
-    expect((await read(bytes)).initial.get("person.name")).toBe("Default name");
-    const out = await openPdf(await save(bytes, { total: "1" }));
-    expect((fieldOf(dictsOf(out).name[0]).lookup(N("V")) as PDFHexString).decodeText()).toBe("Default name");
-    expect(readLook(currentLook(dictsOf(out).name[0])!.stream).text).toBe(true);
+
+    it("shows a default value that the look shows, and leaves it", async () => {
+      const filled = await save(await makeForm(), { "person.name": "Mona Haddad" });
+      const doc = await PDFDocument.load(filled);
+      const [name] = dictsOf(doc).name;
+      fieldOf(name).set(N("DV"), text("Mona Haddad"));
+      fieldOf(name).delete(N("V"));
+      const bytes = await doc.save({ updateFieldAppearances: false });
+      expect((await read(bytes)).initial.get("person.name")).toBe("Mona Haddad");
+      const out = await save(bytes, { total: "1" });
+      expect(fieldOf(dictsOf(await openPdf(out)).name[0]).has(N("V"))).toBe(false);
+      expect((await drawPage(out, 0)).ink(undefined, await drawPage(bytes, 0))).toBeNull();
+    });
+
+    for (const encrypted of [false, true]) {
+      it(`does not take a value from the XFA copy${encrypted ? " of an encrypted file" : ""}`, async () => {
+        const plain = await formWith(({ name, notes, agree }, doc) => {
+          // pdf.js looks for the last part of a name only, anywhere in the copy.
+          for (const [widget, part] of [[name[0], "first"], [agree[0], "mark"], [notes[0], "long"]] as const) widget.set(N("T"), text(part));
+          noValue(name[0]);
+          fieldOf(agree[0]).delete(N("V"));
+          agree[0].delete(N("AS"));
+          notes[0].delete(N("AP"));
+          setValue(notes[0], "Own text"); // a value with no look is a value
+          xfa(doc, "<other><first>0</first><mark>Yes</mark><long>Other</long></other>");
+          acroForm(doc).set(N("NeedAppearances"), PDFBool.True);
+        });
+        const bytes = encrypted ? await encrypt(plain) : plain;
+        const pdfjs = await openPdfjs(bytes);
+        expect(Object.fromEntries((await readForm(pdfjs, bytes)).initial)).toMatchObject({ "person.name.first": "0", "agree.mark": "Yes" }); // what pdf.js finds
+        await closePdf(pdfjs);
+
+        const { initial } = await read(bytes);
+        expect(["person.name.first", "agree.mark", "notes.long"].map((field) => initial.get(field))).toEqual([undefined, undefined, "Own text"]);
+        const out = await save(bytes, { total: "1" });
+        const { first, mark, long } = dictsOf(await openPdf(encrypted ? await decrypt(out) : out));
+        expect([first[0].has(N("V")), nameAt(mark[0], "AS"), (fieldOf(long[0]).lookup(N("V")) as PDFHexString).decodeText()]).toEqual([false, undefined, "Own text"]);
+        expect((await read(out)).initial.get("person.name.first")).toBe("");
+      });
+    }
   });
 
   it("writes a field that is not an object of its own", async () => {

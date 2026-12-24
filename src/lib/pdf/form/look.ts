@@ -86,6 +86,9 @@ export function inherited(dict: PDFDict, key: string) {
   return undefined;
 }
 
+/** True when the field has a value, selected rows, or a state of its button. A default value (/DV) is none: it is for a "reset" button. */
+export const hasValue = (dict: PDFDict) => ["V", "I", "AS"].some((key) => inherited(dict, key) !== undefined);
+
 /** The dictionary that holds the value of the field: the widget, or its parent when several widgets are one field. */
 export const holderOf = (dict: PDFDict): PDFDict => ancestry(dict).find((at) => at.has(N("T"))) ?? dict;
 

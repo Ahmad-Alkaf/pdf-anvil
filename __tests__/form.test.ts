@@ -6,7 +6,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { QPDF_IN, QPDF_OUT } from "@/lib/pdf/qpdf-args";
 import { restoreEncryptionWith, unlockWith, type RunQpdf } from "@/lib/pdf/qpdf-core";
 import { changedFields, fieldTitle, innerSize, isFillable, typedTexts, type FieldValue, type FormWidget, type PdfForm, type TextWidget } from "@/lib/pdf/form/model";
-import { hasDigitalSignature, readForm } from "@/lib/pdf/form/read";
+import { openForm } from "@/lib/pdf/form/open";
+import { hasDigitalSignature } from "@/lib/pdf/form/read";
 import { saveEditor, type SaveJob } from "@/lib/pdf/form/save";
 import { layoutFieldText, standardFont, type FieldBox, type FieldLine } from "@/lib/pdf/form/text-field";
 import { metricsOf } from "@/lib/pdf/text-box";
@@ -26,9 +27,11 @@ beforeAll(async () => {
   qpdf = await loadQpdf();
 });
 
+const decrypt = (bytes: Uint8Array) => unlockWith(qpdf, bytes, "");
+
 async function read(bytes: Uint8Array): Promise<PdfForm> {
   const doc = await openPdfjs(bytes);
-  const form = await readForm(doc, bytes);
+  const form = await openForm(doc, bytes, { decrypt });
   await closePdf(doc);
   return form;
 }
@@ -39,7 +42,7 @@ const initialOf = (form: PdfForm): Values => Object.fromEntries(form.initial);
 
 const save = (bytes: Uint8Array, form: PdfForm, values: Values, more: Partial<SaveJob> = {}) =>
   saveEditor({ bytes, form, values: new Map(Object.entries(values)), edits: [], lock: false, ...more }, engine, {
-    decrypt: (data) => unlockWith(qpdf, data, ""),
+    decrypt,
     restore: (data, original) => restoreEncryptionWith(qpdf, data, original),
   });
 
