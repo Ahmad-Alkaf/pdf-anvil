@@ -246,7 +246,7 @@ function TextField(props: ViewProps<TextWidget>) {
     // There is a space behind the last letter too. The input is wider by one space, or the browser scrolls it and cuts the first letter.
     const style = { ...shared.style, fontFamily: cssFont(StandardFonts.Courier).fontFamily, letterSpacing: gap, padding: 0, paddingInlineStart: gap / 2, width: `calc(100% + ${gap}px)`, left: rtl ? "auto" : 0, right: rtl ? 0 : "auto" };
     return (
-      <span className="absolute inset-0 overflow-hidden has-focus-visible:ring-2 has-focus-visible:ring-primary">
+      <span className="absolute inset-0 overflow-clip has-focus-visible:ring-2 has-focus-visible:ring-primary">
         <input {...shared} type="text" enterKeyHint="next" style={style} className={cn(shared.className, "focus-visible:ring-0")} />
       </span>
     );
