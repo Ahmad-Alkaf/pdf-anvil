@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { X } from "lucide-react";
 import { FIRST_BASELINE, isStandard, LINE_HEIGHT, TALL_LINE_HEIGHT } from "@/lib/pdf/text-box";
 import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
@@ -9,7 +9,7 @@ import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import type { Messages } from "@/locales/types";
 import { cn } from "@/lib/utils";
-import { HIGHLIGHT, type EditObj, type TextObj } from "./model";
+import { HIGHLIGHT, type EditObj, type ImageObj, type TextObj } from "./model";
 import { CSS_FONTS, TextLines } from "./text-lines";
 import type { PlacedText } from "./text-place";
 
@@ -25,6 +25,8 @@ interface Props {
   selected: boolean;
   editing: boolean;
   interactive: boolean;
+  /** A click on the object puts something new on it, as on the page. */
+  onPlace: ((e: ReactMouseEvent<HTMLElement>) => void) | null;
   /** The text has a character that no font can write. */
   invalid: boolean;
   onPointerDown: (e: ReactPointerEvent<HTMLElement>, obj: EditObj, kind: DragKind) => void;
@@ -106,7 +108,19 @@ function TextInput({ obj, placed, direction, scale, invalid, onText, onTyping }:
   );
 }
 
-export function ObjectView({ obj, placed, direction, scale, selected, editing, interactive, invalid, onPointerDown, onPointerMove, onPointerUp, onClick, onSelect, onDelete, onText, onTyping }: Props) {
+/** The address of the picture lives as long as the element. */
+function Photo({ obj: { data, mime } }: { obj: ImageObj }) {
+  const image = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const url = URL.createObjectURL(new Blob([data as Uint8Array<ArrayBuffer>], { type: mime }));
+    image.current!.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [data, mime]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={image} alt="" draggable={false} className="size-full object-fill" />;
+}
+
+export function ObjectView({ obj, placed, direction, scale, selected, editing, interactive, onPlace, invalid, onPointerDown, onPointerMove, onPointerUp, onClick, onSelect, onDelete, onText, onTyping }: Props) {
   const m = useMessages().edit;
   const box = placed ?? obj;
   const style: CSSProperties = { left: box.x * scale, top: box.y * scale, width: box.w * scale, height: box.h * scale };
@@ -130,8 +144,7 @@ export function ObjectView({ obj, placed, direction, scale, selected, editing, i
       />
     );
   } else if (obj.type === "image") {
-    // eslint-disable-next-line @next/next/no-img-element
-    body = <img src={obj.url} alt="" draggable={false} className="size-full object-fill" />;
+    body = <Photo obj={obj} />;
   } else {
     body = (
       <svg className="size-full overflow-visible" viewBox={`0 0 ${obj.w} ${obj.h}`} preserveAspectRatio="none" aria-hidden="true">
@@ -159,18 +172,18 @@ export function ObjectView({ obj, placed, direction, scale, selected, editing, i
       data-selected={selected || undefined}
       className={cn(
         "absolute touch-none",
-        interactive ? "pointer-events-auto" : "pointer-events-none",
+        interactive || onPlace ? "pointer-events-auto" : "pointer-events-none",
         interactive && !editing && "cursor-move",
         selected ? "outline-2 outline-primary" : interactive && "hover:outline-1 hover:outline-primary/50",
         invalid && !selected && "outline-2 outline-destructive",
         selected && "z-10",
       )}
       style={style}
-      onPointerDown={(e) => onPointerDown(e, obj, "move")}
+      onPointerDown={interactive ? (e) => onPointerDown(e, obj, "move") : undefined}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onClick={onClick}
+      onClick={onPlace ?? onClick}
       onFocus={(e) => {
         if (e.target === e.currentTarget) onSelect();
       }}

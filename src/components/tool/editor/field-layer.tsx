@@ -1,12 +1,13 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, type ClipboardEvent, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { StandardFonts } from "pdf-lib";
 import { fieldTitle, innerSize, isFillable, shownValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm, type SignatureWidget, type TextWidget } from "@/lib/pdf/form/model";
 import { FIELD_LINE_HEIGHT, PAD_X, PAD_Y, shownText } from "@/lib/pdf/form/text-field";
 import type { ButtonLooks } from "@/lib/pdf/render-page";
 import { isWinAnsi } from "@/lib/pdf/text-box";
+import { directionOf } from "@/lib/text/bidi";
 import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
 import { cleanText, type LoadedFont } from "@/lib/text/layout";
 import { useMessages } from "@/locales/context";
@@ -23,6 +24,7 @@ export interface FieldActions {
   /** `size` is the size of the letters in the field, or null for a field with no letters. */
   onFocus: (element: HTMLElement, size: number | null) => void;
   onSign: (widget: SignatureWidget) => void;
+  onPaste: (widget: TextWidget, field: HTMLInputElement | HTMLTextAreaElement, text: string) => void;
   /** Tab or Enter after the last field of the page (1), or Shift+Tab before the first one (-1). Returns false when no page follows. */
   onLeave: (page: number, step: 1 | -1) => boolean;
 }
@@ -32,8 +34,12 @@ interface Props {
   page: number;
   values: FieldValues;
   scale: number;
-  /** False while a drag draws on the page: then the fields do not react. */
+  /** False while the file is saved, and in the modes that draw on the page: then the fields do not react. */
   active: boolean;
+  /** The user draws on the page: the fields have no color, as on paper. */
+  plain: boolean;
+  /** Fields under a white box or a photo. */
+  covered: ReadonlySet<string>;
   fonts: readonly LoadedFont[];
   looks: ReadonlyMap<string, ButtonLooks>;
   /** Fields with a character that no font can write. */
@@ -55,7 +61,7 @@ function isShown(form: PdfForm, widget: FormWidget): boolean {
 }
 
 /** The fields of a form on the current page, as inputs over the picture of the page. */
-export function FieldLayer({ form, page, values, scale, active, fonts, looks, invalid, objects, actions }: Props) {
+export function FieldLayer({ form, page, values, scale, active, plain, covered, fonts, looks, invalid, objects, actions }: Props) {
   const m = useMessages().edit;
   const widgets = useMemo(() => form.widgets.filter((w) => w.page === page && isShown(form, w)), [form, page]);
   const room = useMemo(() => touchRoom(widgets), [widgets]);
@@ -81,8 +87,9 @@ export function FieldLayer({ form, page, values, scale, active, fonts, looks, in
           key={widget.id}
           widget={widget}
           value={shownValue(form, values, widget.field)}
-          enabled={!widget.readOnly}
-          active={active}
+          enabled={!widget.readOnly && !covered.has(widget.id)}
+          active={active && !covered.has(widget.id)}
+          plain={plain || covered.has(widget.id)}
           scale={scale}
           fonts={fonts}
           looks={looks.get(widget.id)}
@@ -137,6 +144,7 @@ interface ViewProps<W extends FormWidget> {
   value: FieldValue;
   enabled: boolean;
   active: boolean;
+  plain: boolean;
   scale: number;
   fonts: readonly LoadedFont[];
   looks: ButtonLooks | undefined;
@@ -185,6 +193,7 @@ const WidgetView = memo(function WidgetView(props: ViewProps<FormWidget>) {
 // The page is white in the dark theme too, so the fields have fixed colors.
 const FIELD = "absolute inset-0 m-0 size-full rounded-none border-0 bg-blue-100/70 outline-none enabled:hover:bg-blue-200/70 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-primary disabled:bg-transparent disabled:opacity-100";
 const REQUIRED = "shadow-[inset_0_0_0_1px_rgb(220_38_38_/_0.55)]";
+const PLAIN = "bg-transparent placeholder:text-transparent";
 const INVALID = "ring-2 ring-destructive";
 
 /** Attributes that each field has. */
@@ -204,7 +213,7 @@ function common({ widget, enabled, invalid, actions }: ViewProps<FormWidget>, si
 const letters = ({ font }: TextWidget | ChoiceWidget, text: string): CSSProperties => (isWinAnsi(cleanText(text)) ? cssFont(font) : { fontFamily: CSS_ENGINE_FONTS });
 
 function TextField(props: ViewProps<TextWidget>) {
-  const { widget, scale, fonts, invalid, actions } = props;
+  const { widget, scale, plain, fonts, invalid, actions } = props;
   const value = String(props.value);
   const { size } = shownText(widget, value, fonts);
   const cell = widget.comb ? innerSize(widget).width / widget.comb : 0;
@@ -217,7 +226,8 @@ function TextField(props: ViewProps<TextWidget>) {
     autoComplete: "off",
     spellCheck: false,
     onChange: (e: { target: { value: string } }) => actions.onChange(widget, e.target.value),
-    className: cn(FIELD, "resize-none text-start placeholder:text-slate-500", widget.required && !value && REQUIRED, invalid && INVALID),
+    onPaste: (e: ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => actions.onPaste(widget, e.currentTarget, e.clipboardData.getData("text")),
+    className: cn(FIELD, "resize-none text-start placeholder:text-slate-500", plain ? PLAIN : widget.required && !value && REQUIRED, invalid && INVALID),
     style: {
       padding: `0 ${PAD_X * scale}px`,
       ...letters(widget, value),
@@ -232,7 +242,14 @@ function TextField(props: ViewProps<TextWidget>) {
   if (cell > 0) {
     // One letter in the middle of each cell: a font with equal widths (0.6 em) and space between the letters.
     const gap = cell * scale - 0.6 * size * scale;
-    return <input {...shared} type="text" enterKeyHint="next" style={{ ...shared.style, fontFamily: cssFont(StandardFonts.Courier).fontFamily, letterSpacing: gap, padding: 0, paddingInlineStart: gap / 2 }} />;
+    const rtl = directionOf(value, "ltr") === "rtl";
+    // There is a space behind the last letter too. The input is wider by one space, or the browser scrolls it and cuts the first letter.
+    const style = { ...shared.style, fontFamily: cssFont(StandardFonts.Courier).fontFamily, letterSpacing: gap, padding: 0, paddingInlineStart: gap / 2, width: `calc(100% + ${gap}px)`, left: rtl ? "auto" : 0, right: rtl ? 0 : "auto" };
+    return (
+      <span className="absolute inset-0 overflow-hidden has-focus-visible:ring-2 has-focus-visible:ring-primary">
+        <input {...shared} type="text" enterKeyHint="next" style={style} className={cn(shared.className, "focus-visible:ring-0")} />
+      </span>
+    );
   }
   return <input {...shared} type="text" enterKeyHint="next" />;
 }
@@ -246,7 +263,7 @@ function CanvasSlot({ canvas }: { canvas: HTMLCanvasElement }) {
 }
 
 function ButtonField(props: ViewProps<ButtonWidget>) {
-  const { widget, value, scale, looks, room, actions } = props;
+  const { widget, value, scale, plain, looks, room, actions } = props;
   const on = value === widget.on;
   const look = on ? looks?.on : looks?.off;
   const grow = (side: number) => -Math.max(0, Math.min(room * scale, (TOUCH_SIZE - side * scale) / 2));
@@ -266,7 +283,7 @@ function ButtonField(props: ViewProps<ButtonWidget>) {
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-0 bg-blue-100/70 peer-hover:bg-blue-200/70 peer-focus-visible:ring-2 peer-focus-visible:ring-primary",
-          widget.required && !value && REQUIRED,
+          plain ? PLAIN : widget.required && !value && REQUIRED,
         )}
       />
       {look ? (
@@ -283,14 +300,14 @@ function ButtonField(props: ViewProps<ButtonWidget>) {
 }
 
 function ChoiceField(props: ViewProps<ChoiceWidget>) {
-  const { widget, scale, fonts, actions } = props;
+  const { widget, scale, plain, fonts, actions } = props;
   const values = ([] as string[]).concat(props.value);
   const labelOf = (v: string) => widget.options.find((o) => o.value === v)?.label ?? v;
   const text = values.map(labelOf).join(", ");
   const size = widget.open ? widget.fontSize || 12 : shownText(widget, text, fonts).size;
   const shared = {
     ...common(props, size),
-    className: cn(FIELD, widget.required && !text && REQUIRED),
+    className: cn(FIELD, plain ? PLAIN : widget.required && !text && REQUIRED),
     style: {
       padding: `0 ${PAD_X * scale}px`,
       ...letters(widget, text),
@@ -353,13 +370,13 @@ function ChoiceField(props: ViewProps<ChoiceWidget>) {
 
 function SignatureField(props: ViewProps<SignatureWidget>) {
   const m = useMessages().edit;
-  const { widget, scale, signed, actions } = props;
+  const { widget, scale, plain, signed, actions } = props;
   return (
     <button
       {...common(props, null)}
       type="button"
       onClick={() => actions.onSign(widget)}
-      className={cn(FIELD, "flex cursor-pointer items-center justify-center gap-1 overflow-hidden text-xs font-medium text-slate-600")}
+      className={cn(FIELD, "flex cursor-pointer items-center justify-center gap-1 overflow-hidden text-xs font-medium text-slate-600", plain && PLAIN)}
       aria-label={`${m.signature}: ${fieldTitle(widget)}`}
     >
       {!signed && <PenLine className="size-3.5 shrink-0" aria-hidden="true" />}

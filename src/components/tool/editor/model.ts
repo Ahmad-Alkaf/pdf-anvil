@@ -51,7 +51,6 @@ export interface ImageObj extends Base {
   type: "image";
   data: Uint8Array;
   mime: "image/png" | "image/jpeg";
-  url: string;
 }
 export interface PathObj extends Base {
   type: "path";

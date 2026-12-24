@@ -24,6 +24,9 @@ export interface PenStyle {
   color: string;
 }
 
+/** The sign of the signature tool, also outside of the toolbar. */
+export const SignatureIcon = Signature;
+
 interface Props {
   mode: Mode;
   /** False until the file is open, and while it is saved. */
@@ -93,7 +96,7 @@ export function Toolbar({ mode, enabled, canWrite, onMode, onSignature, text, pe
           {labeled(
             "edit-size",
             m.fontSize,
-            <select id="edit-size" value={text.size} onChange={(e) => text.onChange({ size: Number(e.target.value) })} className={`${SELECT} w-20 tabular-nums`}>
+            <select id="edit-size" value={text.size} onChange={(e) => text.onChange({ size: Number(e.target.value) })} className={`${SELECT} min-w-20 tabular-nums`}>
               {FONT_SIZES.map((s) => (
                 <option key={s} value={s}>
                   {format(m.pt, { n: s })}
@@ -126,7 +129,7 @@ export function Toolbar({ mode, enabled, canWrite, onMode, onSignature, text, pe
           {labeled(
             "pen-width",
             m.penWidth,
-            <select id="pen-width" value={pen.width} onChange={(e) => pen.onChange({ width: Number(e.target.value) })} className={`${SELECT} w-20 tabular-nums`}>
+            <select id="pen-width" value={pen.width} onChange={(e) => pen.onChange({ width: Number(e.target.value) })} className={`${SELECT} min-w-20 tabular-nums`}>
               {!PEN_WIDTHS.includes(pen.width) && <option value={pen.width}>{format(m.pt, { n: +pen.width.toFixed(1) })}</option>}
               {PEN_WIDTHS.map((w) => (
                 <option key={w} value={w}>

@@ -1,78 +1,78 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { EditObj, Work } from "./model";
 
-const EMPTY: Work = { objects: [], values: new Map() };
+export const EMPTY_WORK: Work = { objects: [], values: new Map() };
 const MAX_STEPS = 50;
 
-interface History {
+interface Steps {
   past: readonly Work[];
   now: Work;
   future: readonly Work[];
 }
 
-/** The objects and field values of the editor, with Undo and Redo. */
-export function useWork() {
-  const [history, setHistory] = useState<History>({ past: [], now: EMPTY, future: [] });
-  /** The latest state, readable inside pointer handlers before React renders again. */
-  const latest = useRef(history);
+/** The objects and field values of the editor, with Undo and Redo. It is not a part of a component, so it stays when the page of the site changes (session.ts). */
+export class WorkHistory {
+  private steps: Steps = { past: [], now: EMPTY_WORK, future: [] };
   /** True when the current gesture (a drag, typing in one box) has its Undo step already. */
-  const recorded = useRef(false);
+  private recorded = false;
+  private readonly listeners = new Set<() => void>();
 
-  const set = useCallback((next: History) => {
-    latest.current = next;
-    setHistory(next);
-  }, []);
+  readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => void this.listeners.delete(listener);
+  };
+  readonly getSteps = () => this.steps;
+  /** The latest work, readable inside pointer handlers before React renders again. */
+  readonly current = () => this.steps.now;
+
+  private set(steps: Steps) {
+    this.steps = steps;
+    for (const listener of this.listeners) listener();
+  }
 
   /** Change the work with an Undo step of its own. */
-  const commit = useCallback(
-    (change: (work: Work) => Work) => {
-      const { past, now } = latest.current;
-      set({ past: [...past.slice(1 - MAX_STEPS), now], now: change(now), future: [] });
-    },
-    [set],
-  );
+  readonly commit = (change: (work: Work) => Work) => {
+    const { past, now } = this.steps;
+    this.set({ past: [...past.slice(1 - MAX_STEPS), now], now: change(now), future: [] });
+  };
 
   /** A new gesture starts: its first change makes an Undo step, the others join it. */
-  const begin = useCallback((alreadyRecorded = false) => {
-    recorded.current = alreadyRecorded;
-  }, []);
+  readonly begin = (alreadyRecorded = false) => {
+    this.recorded = alreadyRecorded;
+  };
 
   /** Change the work as a part of the current gesture. */
-  const change = useCallback(
-    (update: (work: Work) => Work) => {
-      if (recorded.current) {
-        set({ ...latest.current, now: update(latest.current.now) });
-        return;
-      }
-      recorded.current = true;
-      commit(update);
-    },
-    [commit, set],
-  );
+  readonly change = (update: (work: Work) => Work) => {
+    if (this.recorded) {
+      this.set({ ...this.steps, now: update(this.steps.now) });
+      return;
+    }
+    this.recorded = true;
+    this.commit(update);
+  };
 
-  const undo = useCallback(() => {
-    const { past, now, future } = latest.current;
+  readonly undo = () => {
+    const { past, now, future } = this.steps;
     const last = past[past.length - 1];
-    if (last) set({ past: past.slice(0, -1), now: last, future: [...future, now] });
-    recorded.current = false;
-  }, [set]);
+    this.recorded = false;
+    if (last) this.set({ past: past.slice(0, -1), now: last, future: [...future, now] });
+  };
 
-  const redo = useCallback(() => {
-    const { past, now, future } = latest.current;
+  readonly redo = () => {
+    const { past, now, future } = this.steps;
     const next = future[future.length - 1];
-    if (next) set({ past: [...past, now], now: next, future: future.slice(0, -1) });
-    recorded.current = false;
-  }, [set]);
-
-  const reset = useCallback(() => set({ past: [], now: EMPTY, future: [] }), [set]);
-  const current = useCallback(() => latest.current.now, []);
-
-  return { work: history.now, current, commit, begin, change, undo, redo, reset, canUndo: history.past.length > 0, canRedo: history.future.length > 0 };
+    this.recorded = false;
+    if (next) this.set({ past: [...past, now], now: next, future: future.slice(0, -1) });
+  };
 }
 
-export type WorkHistory = ReturnType<typeof useWork>;
+/** The work of a history now. The component renders again after each change. */
+export function useWork(history: WorkHistory) {
+  const { past, now, future } = useSyncExternalStore(history.subscribe, history.getSteps, history.getSteps);
+  return { work: now, canUndo: past.length > 0, canRedo: future.length > 0 };
+}
 
 /** Change one object. */
 export const withObject =

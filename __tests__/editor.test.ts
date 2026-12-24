@@ -11,7 +11,7 @@ vi.mock("@/lib/fetch-asset", () => ({ fetchAsset: (url: string) => readAsset(url
 const page = { width: 400, height: 500 };
 const text = (value: string, more: Partial<TextObj> = {}): TextObj => ({ id: "t", type: "text", page: 0, x: 0, y: 40, w: 0, h: 0, text: value, size: 10, color: "#000000", font: "Helvetica", anchor: 100, ...more });
 const rect: RectObj = { id: "r", type: "rect", kind: "whiteout", page: 0, x: 10, y: 20, w: 100, h: 50 };
-const image: ImageObj = { id: "i", type: "image", page: 0, x: 10, y: 20, w: 100, h: 50, data: new Uint8Array(1), mime: "image/png", url: "blob:x" };
+const image: ImageObj = { id: "i", type: "image", page: 0, x: 10, y: 20, w: 100, h: 50, data: new Uint8Array(1), mime: "image/png" };
 const stroke: PathObj = { id: "p", type: "path", page: 0, x: 10, y: 20, w: 100, h: 50, points: [[{ x: 10, y: 20 }, { x: 110, y: 70 }]], color: "#0000ff", width: 2 };
 
 const setting = (direction: "ltr" | "rtl" = "ltr"): TextSetting => ({ pageWidth: page.width, direction, fonts: textEngine.fonts });
