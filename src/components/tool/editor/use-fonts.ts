@@ -7,10 +7,10 @@ import { cleanText } from "@/lib/text/layout";
 
 const getFonts = () => textEngine.fonts;
 
-/** Loads the fonts that the texts need. Texts with only WinAnsi letters use the standard fonts of PDF. */
+/** Loads the fonts for these texts. A text that uses a standard font of PDF is not one of them. */
 export function useFonts(texts: readonly string[]) {
   const fonts = useSyncExternalStore(textEngine.subscribe, getFonts, getFonts);
-  const needed = texts.filter((t) => !isWinAnsi(cleanText(t))).join("\n");
+  const needed = texts.join("\n");
   const ready = needed === "" || textEngine.isReady(needed);
   /** The text whose fonts did not load. Another text tries again by itself. */
   const [failed, setFailed] = useState<string | null>(null);

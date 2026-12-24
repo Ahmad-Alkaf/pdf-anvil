@@ -1,7 +1,7 @@
 import { directionOf, type Direction } from "@/lib/text/bidi";
 import { textEngine } from "@/lib/text/browser-engine";
 import { cleanText, type LoadedFont } from "@/lib/text/layout";
-import { isWinAnsi, LINE_HEIGHT, layoutTextBox, TALL_LINE_HEIGHT, type TextBoxLayout } from "@/lib/pdf/text-box";
+import { isStandard, LINE_HEIGHT, layoutTextBox, TALL_LINE_HEIGHT, type TextBoxLayout } from "@/lib/pdf/text-box";
 import type { Box, TextObj } from "./model";
 
 /** What the layout of a text box depends on, besides the box. */
@@ -21,6 +21,8 @@ export interface PlacedText extends Box {
 const MIN_WIDTH = 6;
 /** A text that starts close to the side of the page gets this width too: the box moves away from the side. In points. */
 const MIN_ROOM = 160;
+/** A long line breaks this far before the side of the page: many printers leave out the edge of the sheet. In points. */
+const EDGE = 24;
 /** Free room behind the last letter, so that the line in the text area does not break before the box grows. In em. */
 const SLACK = 1;
 
@@ -37,13 +39,13 @@ export function placeText(obj: TextObj, setting: TextSetting): PlacedText {
 
 function place(obj: TextObj, { pageWidth, direction, fonts }: TextSetting): PlacedText {
   const { text, size, font, anchor, y } = obj;
-  const standard = isWinAnsi(cleanText(text));
+  const standard = isStandard(text, direction);
   const layout = (width: number) => (standard || textEngine.isReady(text) ? layoutTextBox({ text, size, font, width, direction }, fonts) : null);
 
   let { x, w } = obj;
   if (anchor !== undefined) {
     const rtl = directionOf(cleanText(text), direction) === "rtl";
-    const room = Math.min(pageWidth, Math.max(rtl ? anchor : pageWidth - anchor, MIN_ROOM));
+    const room = Math.min(pageWidth, Math.max((rtl ? anchor : pageWidth - anchor) - EDGE, MIN_ROOM));
     const lines = layout(Infinity)?.lines;
     const longest = lines ? Math.max(0, ...lines.map((l) => l.width)) + SLACK * size : room;
     w = Math.min(room, Math.max(MIN_WIDTH * size, longest));

@@ -11,11 +11,13 @@
 
 import { PDFDict, PDFName, type PDFDocument, type PDFFont, type StandardFonts } from "pdf-lib";
 import type { TextEngine } from "@/lib/text/engine";
+import { cleanText } from "@/lib/text/layout";
 import { TextPainter } from "../draw-text";
 import { drawEdits, prepareText, type EditOp } from "../edit";
 import { PdfError } from "../errors";
 import { loadPdf, saveStamped } from "../load";
 import type { Progress } from "../progress";
+import { isStandard, isWinAnsi } from "../text-box";
 import { lostWidgets } from "./check";
 import { coveredWidgets } from "./cover";
 import { FieldLooks, widgetsOf } from "./look";
@@ -70,8 +72,8 @@ export async function saveEditor(job: SaveJob, engine: TextEngine, encryption: E
   const { encrypted, fill, modify } = form.permissions;
   if ((changed && !fill) || ((edits.length > 0 || lock) && !modify)) throw new PdfError("not-permitted");
   await prepareText(engine, [
-    ...edits.flatMap((op) => (op.type === "text" ? [op.text] : [])),
-    ...typedTexts(form, values).values(),
+    ...edits.flatMap((op) => (op.type === "text" && !isStandard(op.text, op.direction) ? [op.text] : [])),
+    ...[...typedTexts(form, values).values()].filter((text) => !isWinAnsi(cleanText(text))),
   ]);
 
   const doc = await loadPdf(encrypted ? await encryption.decrypt(bytes) : bytes);

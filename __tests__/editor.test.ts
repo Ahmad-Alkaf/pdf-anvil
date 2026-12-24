@@ -14,8 +14,21 @@ const rect: RectObj = { id: "r", type: "rect", kind: "whiteout", page: 0, x: 10,
 const image: ImageObj = { id: "i", type: "image", page: 0, x: 10, y: 20, w: 100, h: 50, data: new Uint8Array(1), mime: "image/png", url: "blob:x" };
 const stroke: PathObj = { id: "p", type: "path", page: 0, x: 10, y: 20, w: 100, h: 50, points: [[{ x: 10, y: 20 }, { x: 110, y: 70 }]], color: "#0000ff", width: 2 };
 
+const setting = (direction: "ltr" | "rtl" = "ltr"): TextSetting => ({ pageWidth: page.width, direction, fonts: textEngine.fonts });
+
+describe("placeText before the fonts are there", () => {
+  for (const value of ["050 123 4567", "+966 50 123", "50 %", "(2)", "12", "Sara", "ไทย", ""]) {
+    it(`has a place for "${value}" on a right-to-left page`, () => {
+      const { x, w, h, layout } = placeText(text(value, { anchor: 300 }), setting("rtl"));
+      expect(textEngine.fonts).toHaveLength(0);
+      expect([x + w <= 400, h > 0]).toEqual([true, true]);
+      // A line of digits has its groups in the order of the page: only the text engine can do that.
+      expect(layout?.standard ?? null).toBe(["12", "Sara", ""].includes(value) ? "Helvetica" : null);
+    });
+  }
+});
+
 describe("placeText", () => {
-  const setting = (direction: "ltr" | "rtl" = "ltr"): TextSetting => ({ pageWidth: page.width, direction, fonts: textEngine.fonts });
   const faces: string[] = [];
   beforeAll(async () => {
     vi.stubGlobal("document", { fonts: { add: (face: { family: string }) => faces.push(face.family) } });
@@ -45,9 +58,12 @@ describe("placeText", () => {
 
   it("breaks long text at the side of the page", () => {
     const long = placeText(text("one two three four five six seven eight nine ten ".repeat(4)), setting());
-    expect(long.x + long.w).toBeLessThanOrEqual(page.width);
+    expect(long.x).toBe(100);
+    expect(long.x + long.w).toBe(page.width - 24); // a printer leaves out the edge of the sheet
     expect(long.layout!.lines.length).toBeGreaterThan(2);
     expect(long.h).toBe(long.layout!.height);
+    const arabic = placeText(text("كلمة ".repeat(40), { anchor: 300 }), setting("rtl"));
+    expect([arabic.x, arabic.x + arabic.w]).toEqual([24, 300]);
   });
 
   it("moves away from the side when there is almost no room", () => {

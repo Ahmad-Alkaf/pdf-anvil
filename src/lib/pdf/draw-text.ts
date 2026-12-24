@@ -36,20 +36,39 @@ export class TextPainter {
   }
 
   /**
+   * The glyphs of the same letters: one of them has the text, and the others
+   * follow it, or come before it in right-to-left text.
+   */
+  private groups(glyphs: readonly PlacedGlyph[]): PlacedGlyph[][] {
+    const groups: PlacedGlyph[][] = [];
+    glyphs.forEach((glyph, i) => {
+      const last = groups[groups.length - 1];
+      const joins = glyph.rtl ? glyphs[i - 1]?.text === "" : glyph.text === "";
+      if (last && joins && last[0].rtl === glyph.rtl) last.push(glyph);
+      else groups.push([glyph]);
+    });
+    return groups;
+  }
+
+  /**
    * A glyph for more than one letter (the Arabic lam-alef, for example) becomes
    * one code for each letter, side by side: readers put right-to-left text in
    * order letter by letter, and one code with two letters comes out reversed.
    */
-  private codes(glyph: PlacedGlyph): Shown[] {
-    const font = this.font(glyph.font);
-    const width = this.outlines(glyph.font).advance(glyph.gid);
-    const letters = glyph.rtl ? splitGraphemes(glyph.text) : [glyph.text];
-    if (letters.length < 2) return [{ code: font.code(glyph.gid, glyph.text, width), x: glyph.x, y: glyph.y, width }];
-    const part = width / letters.length;
+  private codes(group: readonly PlacedGlyph[]): Shown[] {
+    const main = group.find((g) => g.text !== "") ?? group[0];
+    const font = this.font(main.font);
+    // A mark can stand to the left of its letter, but it takes no room.
+    const x = Math.min(...group.filter((g) => g === main || g.advance > 0).map((g) => g.x));
+    const width = group.length === 1 ? this.outlines(main.font).advance(main.gid) : Math.max(...group.map((g) => g.x + g.advance)) - x;
+    const parts = group.map((g) => ({ gid: g.gid, x: g.x - x, y: g.y - main.y }));
+    const letters = main.rtl ? splitGraphemes(main.text) : [main.text];
+    const part = width / Math.max(1, letters.length);
+    if (letters.length < 2) return [{ code: font.code(parts, main.text, width), x, y: main.y, width }];
     return letters.reverse().map((letter, i) => ({
-      code: font.code(i === 0 ? glyph.gid : null, letter, part),
-      x: glyph.x + i * part,
-      y: glyph.y,
+      code: font.code(i === 0 ? parts : [], letter, part),
+      x: x + i * part,
+      y: main.y,
       width: part,
     }));
   }
@@ -60,8 +79,9 @@ export class TextPainter {
     let i = 0;
     while (i < line.glyphs.length) {
       const id = line.glyphs[i].font;
-      const shown: Shown[] = [];
-      for (; i < line.glyphs.length && line.glyphs[i].font === id; i++) shown.push(...this.codes(line.glyphs[i]));
+      const start = i;
+      while (i < line.glyphs.length && line.glyphs[i].font === id) i++;
+      const shown = this.groups(line.glyphs.slice(start, i)).flatMap((group) => this.codes(group));
       out.push(setFontAndSize(fontKey(this.font(id).ref), round3(size)), setTextMatrix(1, 0, 0, 1, round3(x + shown[0].x * size), round3(y)));
 
       // The place after each code is known from its width; the array holds the difference, in thousandths.

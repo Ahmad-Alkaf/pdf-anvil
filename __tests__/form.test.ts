@@ -288,7 +288,21 @@ describe("text in a field", () => {
       return lines.map((line) => Math.round(line.x + (widthOf(line) * size) / 2));
     };
     expect(middles("AB1")).toEqual([10, 30, 50]);
-    expect(middles("سعد")).toEqual([110, 90, 70]);
+    expect(middles("سعد").sort((a, b) => a - b)).toEqual([70, 90, 110]);
+  });
+
+  it("keeps the order of a number in the cells of an Arabic text", () => {
+    const cells = (text: string, more: Partial<FieldBox> = {}) => {
+      const out = Array<string>(6).fill("");
+      const { size, lines } = layoutFieldText(text, { ...box, comb: 6, ...more }, engine.fonts);
+      for (const line of lines) out[Math.floor((line.x + (widthOf(line) * size) / 2) / 20)] = "glyphs" in line ? line.glyphs.glyphs[0].text : line.text;
+      return out.join("|");
+    };
+    expect(cells("سعد")).toBe("|||د|ع|س");
+    expect(cells("سعد123")).toBe("1|2|3|د|ع|س");
+    expect(cells("س12")).toBe("|||1|2|س");
+    expect(cells("س12", { align: "center" })).toBe("||1|2|س|");
+    expect(cells("AB1", { align: "end" })).toBe("|||A|B|1");
   });
 
   it("takes the standard font that is nearest to the font of the form", () => {

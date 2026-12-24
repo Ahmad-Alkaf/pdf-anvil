@@ -49,7 +49,9 @@ describe("text in the saved file", () => {
     fa: "نام خانوادگی",
     ur: "پاکستان ٹیلی",
     th: "ที่อยู่ปัจจุบัน",
+    "th with sara am": "น้ำผึ้ง ทำงาน ค้ำประกัน",
     hi: "नमस्ते",
+    "hi with joined letters": "हिन्दी विद्यार्थी क्षेत्र",
     ja: "氏名は山田です",
     ru: "Фамилия",
     el: "Όνομα",
@@ -78,6 +80,23 @@ describe("text in the saved file", () => {
       return Array.from({ length: count }, (_, gid) => font.path(gid));
     }));
     for (const glyph of wanted) expect(outlines.has(engine.outlines(glyph.font).path(glyph.gid)), glyph.text).toBe(true);
+  });
+
+  it("draws the glyphs of one letter group as one glyph, at their places", async () => {
+    const text = "น้ำ";
+    await engine.prepare(text);
+    const [{ file }] = fontsOf(await openPdf(await save([op(text)])));
+    const font = new TrueTypeFont(file);
+    const [line] = layoutTextBox(op(text), engine.fonts).lines;
+    const [, ...group] = "glyphs" in line ? line.glyphs.glyphs : [];
+    expect(group.map((g) => g.text)).toEqual(["้ำ", "", ""]);
+    const numbers = (path: string, dx = 0, dy = 0) => (path.match(/-?[\d.]+/g) ?? []).map((n, i) => Number(n) + (i % 2 === 0 ? dx : dy));
+    const wanted = group.flatMap((g) => numbers(engine.outlines(g.font).path(g.gid), g.x - group[0].x, g.y));
+    expect(wanted.length).toBeGreaterThan(50);
+    const drawn = numbers(font.path(2)); // glyph 1 is the first letter
+    expect(drawn).toHaveLength(wanted.length);
+    expect(Math.max(...drawn.map((n, i) => Math.abs(n - wanted[i])))).toBeLessThan(0.002);
+    expect(font.advance(2)).toBeCloseTo(group.reduce((sum, g) => sum + g.advance, 0), 2);
   });
 
   it("embeds only the letters of the text", async () => {

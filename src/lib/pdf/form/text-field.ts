@@ -6,7 +6,7 @@
 // standard PDF font, and other text the fonts of the text engine.
 
 import { StandardFonts } from "pdf-lib";
-import { directionOf } from "@/lib/text/bidi";
+import { bidiLevels, directionOf, visualRuns } from "@/lib/text/bidi";
 import { splitGraphemes } from "@/lib/text/breaks";
 import { cleanText, layoutText, lineExtent, wrapParagraph, type LoadedFont, type TextLine } from "@/lib/text/layout";
 import { isWinAnsi, metricsOf } from "../text-box";
@@ -158,20 +158,30 @@ function paragraphs(text: string, box: FieldBox, lay: Typesetter): FieldText {
   return { size, fits: fits || lines.length === 1, lines: lines.map((line, i) => ({ ...line.content, x: place(line, size, box), y: box.height - PAD_Y - size - i * size * FIELD_LINE_HEIGHT })) };
 }
 
-/** One letter in the middle of each cell, from the right for a right-to-left text. */
+/** The letters from left to right, as they stand on the page: a number in an Arabic text keeps its order. */
+function visualLetters(text: string): string[] {
+  const levels = bidiLevels(text, directionOf(text, "ltr"));
+  return visualRuns(levels, 0, text.length).flatMap(({ start, end, rtl }) => {
+    const letters = splitGraphemes(text.slice(start, end));
+    return rtl ? letters.reverse() : letters;
+  });
+}
+
+/** One letter in the middle of each cell. A right-to-left text starts in the last cell. */
 function cells(text: string, box: FieldBox, lay: Typesetter): FieldText {
   const cell = box.width / box.comb;
   const letters = splitGraphemes(text);
-  const shown = letters.slice(0, box.comb);
+  const shown = visualLetters(letters.slice(0, box.comb).join(""));
   const rtl = directionOf(text, "ltr") === "rtl";
   const free = box.comb - shown.length;
-  const first = box.align === "center" ? Math.floor(free / 2) : box.align === "end" && !rtl ? free : 0;
+  const before = box.align === "center" ? Math.floor(free / 2) : box.align === "end" && !rtl ? free : 0;
+  const first = rtl ? free - before : before;
   const lines = shown.map((letter) => lay(letter, Infinity)[0]);
   const { size, y } = row(lines, Math.min(ownSize(box), cell * 1.2), box);
   return {
     size,
     fits: letters.length <= box.comb,
-    lines: lines.map((line, i) => ({ ...line.content, x: ((rtl ? box.comb - 1 - first - i : first + i) + 0.5) * cell - (line.width * size) / 2, y })),
+    lines: lines.map((line, i) => ({ ...line.content, x: (first + i + 0.5) * cell - (line.width * size) / 2, y })),
   };
 }
 

@@ -2,10 +2,9 @@
 
 import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { X } from "lucide-react";
-import { FIRST_BASELINE, isWinAnsi, LINE_HEIGHT, TALL_LINE_HEIGHT } from "@/lib/pdf/text-box";
+import { FIRST_BASELINE, isStandard, LINE_HEIGHT, TALL_LINE_HEIGHT } from "@/lib/pdf/text-box";
 import { CSS_ENGINE_FONTS } from "@/lib/text/browser-engine";
 import type { Direction } from "@/lib/text/bidi";
-import { cleanText } from "@/lib/text/layout";
 import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import type { Messages } from "@/locales/types";
@@ -66,7 +65,7 @@ function cssBaseline(fontFamily: string, lineHeight: number): number {
 function TextInput({ obj, placed, direction, scale, invalid, onText, onTyping }: { obj: TextObj; placed: PlacedText } & Pick<Props, "direction" | "scale" | "invalid" | "onText" | "onTyping">) {
   const m = useMessages().edit;
   const ref = useRef<HTMLTextAreaElement>(null);
-  const standard = placed.layout ? placed.layout.standard : isWinAnsi(cleanText(obj.text)) ? obj.font : null;
+  const standard = placed.layout ? placed.layout.standard : isStandard(obj.text, direction) ? obj.font : null;
   const fontFamily = standard ? CSS_FONTS[standard] : CSS_ENGINE_FONTS;
   const lineHeight = standard ? LINE_HEIGHT : TALL_LINE_HEIGHT;
   const size = obj.size * scale;

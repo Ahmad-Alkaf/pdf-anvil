@@ -3,18 +3,18 @@
 //
 // Each different pair of glyph and characters gets its own code, so the text
 // in the file stays searchable: the ToUnicode map gives the characters of a
-// code, and one glyph can stand for different characters.
+// code, and one glyph can stand for different characters. Two or more glyphs
+// for the same characters (the Thai "ำ") get one code, because a reader shows
+// a code with no characters as a wrong letter.
 
 import { PDFString, type PDFDocument, type PDFRef } from "pdf-lib";
-import type { TrueTypeFont } from "@/lib/text/truetype";
+import type { GlyphPart, SubsetGlyph, TrueTypeFont } from "@/lib/text/truetype";
 
 /** Widths and metrics in a PDF font are in thousandths of the em. */
 const UNITS = 1000;
 
-interface Code {
-  gid: number | null;
+interface Code extends SubsetGlyph {
   text: string;
-  advance: number;
 }
 
 const hex4 = (n: number) => n.toString(16).padStart(4, "0");
@@ -33,13 +33,13 @@ export class EmbeddedFont {
     this.ref = doc.context.nextRef();
   }
 
-  /** The code of a glyph that shows `text`. `gid: null` is a code with no outline. */
-  code(gid: number | null, text: string, advance: number): string {
+  /** The code of the glyphs that show `text` together. No part: a code with no outline. */
+  code(parts: readonly GlyphPart[], text: string, advance: number): string {
     const width = Math.round(advance * UNITS) / UNITS;
-    const key = `${gid}|${text}|${width}`;
+    const key = `${parts.map(({ gid, x, y }) => `${gid},${x.toFixed(4)},${y.toFixed(4)}`).join(";")}|${text}|${width}`;
     let code = this.codeOf.get(key);
     if (code === undefined) {
-      this.codes.push({ gid, text, advance: width });
+      this.codes.push({ parts, text, advance: width });
       code = this.codes.length; // code 0 is .notdef
       this.codeOf.set(key, code);
     }

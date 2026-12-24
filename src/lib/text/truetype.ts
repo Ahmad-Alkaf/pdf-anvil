@@ -12,6 +12,19 @@ export interface FontMetrics {
   bbox: [number, number, number, number];
 }
 
+/** A glyph and its place in a larger glyph, in em from the origin. */
+export interface GlyphPart {
+  gid: number;
+  x: number;
+  y: number;
+}
+
+/** A glyph of a subset. No part: a glyph with no outline. More than one part: one glyph made of several. */
+export interface SubsetGlyph {
+  parts: readonly GlyphPart[];
+  advance: number;
+}
+
 interface Table {
   offset: number;
   length: number;
@@ -226,25 +239,52 @@ export class TrueTypeFont {
     }
   }
 
+  /** The record of a composite glyph that draws the parts at their places. */
+  private compose(parts: readonly GlyphPart[]): Uint8Array {
+    const { upem } = this.metrics;
+    const drawn = parts.filter(({ gid }) => this.record(gid).length >= 10);
+    if (drawn.length === 0) return new Uint8Array();
+    const bytes = new Uint8Array(10 + drawn.length * 8);
+    const out = new DataView(bytes.buffer);
+    let [left, bottom, right, top] = [Infinity, Infinity, -Infinity, -Infinity];
+    drawn.forEach(({ gid, x, y }, i) => {
+      const record = this.record(gid);
+      const view = new DataView(record.buffer, record.byteOffset, record.byteLength);
+      const [dx, dy] = [Math.round(x * upem), Math.round(y * upem)];
+      [left, bottom] = [Math.min(left, view.getInt16(2) + dx), Math.min(bottom, view.getInt16(4) + dy)];
+      [right, top] = [Math.max(right, view.getInt16(6) + dx), Math.max(top, view.getInt16(8) + dy)];
+      const at = 10 + i * 8;
+      out.setUint16(at, ARGS_ARE_WORDS | ARGS_ARE_XY | (i < drawn.length - 1 ? MORE_COMPONENTS : 0));
+      out.setUint16(at + 2, gid);
+      out.setInt16(at + 4, dx);
+      out.setInt16(at + 6, dy);
+    });
+    [-1, left, bottom, right, top].forEach((n, i) => out.setInt16(i * 2, n));
+    return bytes;
+  }
+
   /**
    * A TrueType font with only `glyphs`: glyph 0 is .notdef and glyph i + 1 is
-   * `glyphs[i]`. `null` makes a glyph with no outline. A glyph can occur more
-   * than once. It has the tables that a PDF viewer needs and no cmap: the PDF
-   * names the glyphs by number.
+   * `glyphs[i]`. A glyph can occur more than once. It has the tables that a
+   * PDF viewer needs and no cmap: the PDF names the glyphs by number.
    */
-  subset(glyphs: readonly { gid: number | null; advance: number }[]): Uint8Array {
+  subset(glyphs: readonly SubsetGlyph[]): Uint8Array {
     const { upem } = this.metrics;
-    const entries: { gid: number | null; advance: number }[] = [{ gid: 0, advance: 0.5 }, ...glyphs];
+    const whole = (gid: number, advance: number): SubsetGlyph => ({ parts: [{ gid, x: 0, y: 0 }], advance });
+    /** The glyph of the font that an entry shows as it is, or null. */
+    const original = ({ parts }: SubsetGlyph) => (parts.length === 1 && parts[0].x === 0 && parts[0].y === 0 ? parts[0].gid : null);
+    const entries: SubsetGlyph[] = [whole(0, 0.5), ...glyphs];
     const placeOf = new Map<number, number>();
-    entries.forEach(({ gid }, i) => {
+    entries.forEach((entry, i) => {
+      const gid = original(entry);
       if (gid !== null && !placeOf.has(gid)) placeOf.set(gid, i);
     });
 
     const records: Uint8Array[] = [];
     // The list grows in the loop: the parts of a composite glyph go to its end.
     for (let i = 0; i < entries.length; i++) {
-      const { gid } = entries[i];
-      const record = gid === null ? new Uint8Array() : this.record(gid).slice();
+      const gid = original(entries[i]);
+      const record = gid === null ? this.compose(entries[i].parts) : this.record(gid).slice();
       if (record.length >= 10 && new DataView(record.buffer).getInt16(0) < 0) {
         const view = new DataView(record.buffer);
         for (const part of this.components(record)) {
@@ -252,7 +292,7 @@ export class TrueTypeFont {
           if (place === undefined) {
             place = entries.length;
             placeOf.set(part.gid, place);
-            entries.push({ gid: part.gid, advance: 0 });
+            entries.push(whole(part.gid, 0));
           }
           view.setUint16(part.at, place);
         }
@@ -270,8 +310,9 @@ export class TrueTypeFont {
       at += pad4(record.length);
       loca.setUint32((i + 1) * 4, at);
       hmtx.setUint16(i * 4, Math.round(entries[i].advance * upem));
-      const { gid } = entries[i];
+      const gid = original(entries[i]);
       if (gid !== null) hmtx.setInt16(i * 4 + 2, this.bearing(gid));
+      else if (record.length > 0) hmtx.setInt16(i * 4 + 2, new DataView(record.buffer).getInt16(2));
     });
 
     const copy = (tag: string) => {
@@ -284,7 +325,16 @@ export class TrueTypeFont {
     const hhea = copy("hhea");
     new DataView(hhea.buffer).setUint16(34, count);
     const maxp = copy("maxp");
-    new DataView(maxp.buffer).setUint16(4, count);
+    const limits = new DataView(maxp.buffer);
+    limits.setUint16(4, count);
+    const most = Math.max(...entries.map(({ parts }) => parts.length));
+    if (most > 1) {
+      // Room for the glyphs of `compose`: points and contours (at 10 and 12), number of parts (28), and depth (30).
+      const grow = (at: number, value: number) => limits.setUint16(at, Math.min(0xffff, Math.max(limits.getUint16(at), value)));
+      for (const at of [10, 12]) grow(at, most * Math.max(limits.getUint16(at), limits.getUint16(at - 4)));
+      grow(28, most);
+      grow(30, limits.getUint16(30) + 1);
+    }
 
     return assemble([
       ["glyf", glyf],

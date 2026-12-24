@@ -9,6 +9,8 @@ import type { Point } from "@/lib/pdf/edit";
 import { changedFields, fieldTitle, isFillable, typedTexts, type FormWidget, type SignatureWidget } from "@/lib/pdf/form/model";
 import type { SaveJob } from "@/lib/pdf/form/save";
 import { shownText } from "@/lib/pdf/form/text-field";
+import { isStandard, isWinAnsi } from "@/lib/pdf/text-box";
+import { cleanText } from "@/lib/text/layout";
 import type { ButtonLooks } from "@/lib/pdf/render-page";
 import { useLocale } from "@/locales/context";
 import { format, plural } from "@/locales/format";
@@ -118,7 +120,11 @@ export function Editor({ tool, opened: { doc, sizes, form }, busy, progress, onS
   // ---- texts and their fonts -----------------------------------------------
 
   const fieldTexts = useMemo(() => typedTexts(form, values), [form, values]);
-  const texts = useMemo(() => [...objects.flatMap((o) => (o.type === "text" ? [o.text] : [])), ...fieldTexts.values()], [objects, fieldTexts]);
+  /** The texts that no standard font draws. */
+  const texts = useMemo(
+    () => [...objects.flatMap((o) => (o.type === "text" && !isStandard(o.text, direction) ? [o.text] : [])), ...[...fieldTexts.values()].filter((text) => !isWinAnsi(cleanText(text)))],
+    [objects, fieldTexts, direction],
+  );
   const { fonts, status: fontStatus, retry } = useFonts(texts);
   const placeOf = (obj: TextObj) => placeText(obj, { pageWidth: sizes[obj.page].width, direction, fonts });
   const boxOf = (obj: EditObj): Box => (obj.type === "text" ? placeOf(obj) : obj);

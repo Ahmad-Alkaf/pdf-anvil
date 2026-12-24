@@ -50,6 +50,16 @@ export function isWinAnsi(text: string): boolean {
   return true;
 }
 
+/**
+ * True when a standard PDF font draws the full text box. False: it needs the
+ * fonts of the text engine, also for "050 123 4567" on a right-to-left page,
+ * because the engine puts the groups of digits in order.
+ */
+export function isStandard(input: string, direction: Direction): boolean {
+  const text = cleanText(input);
+  return isWinAnsi(text) && text.split("\n").every((p) => directionOf(p, direction) === "ltr" || PLAIN_NUMBER.test(p));
+}
+
 export type BoxLine = {
   /** Left end of the line from the left side of the box, in points. */
   x: number;
@@ -76,7 +86,7 @@ export interface TextBoxInput {
 
 export function layoutTextBox({ text: input, size, width, font, direction }: TextBoxInput, fonts: readonly LoadedFont[]): TextBoxLayout {
   const text = cleanText(input);
-  const standard = isWinAnsi(text) && text.split("\n").every((p) => directionOf(p, direction) === "ltr" || PLAIN_NUMBER.test(p)) ? font : null;
+  const standard = isStandard(text, direction) ? font : null;
   const lineHeight = size * (standard ? LINE_HEIGHT : TALL_LINE_HEIGHT);
   const lines: BoxLine[] = [];
   const add = (lineWidth: number, rtl: boolean, content: { text: string } | { glyphs: TextLine }) =>

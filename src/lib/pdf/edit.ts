@@ -39,12 +39,11 @@ import {
 } from "pdf-lib";
 import type { Direction } from "@/lib/text/bidi";
 import type { TextEngine } from "@/lib/text/engine";
-import { cleanText } from "@/lib/text/layout";
 import type { TextPainter } from "./draw-text";
 import { drawUpright, jpegOrientation } from "./jpeg-orientation";
 import { PdfError } from "./errors";
 import type { Progress } from "./progress";
-import { FONT_NAMES, isWinAnsi, layoutTextBox, type EditFont } from "./text-box";
+import { FONT_NAMES, layoutTextBox, type EditFont } from "./text-box";
 
 export interface Point {
   x: number;
@@ -315,9 +314,9 @@ export async function drawEdits(doc: PDFDocument, edits: readonly EditOp[], engi
   onProgress?.(edits.length, edits.length, { key: "saving" });
 }
 
-/** Load the fonts for these texts. Throws when a character has no font: the editor says it before the save. */
+/** Load the fonts for texts that no standard font draws. Throws when a character has no font: the editor says it before the save. */
 export async function prepareText(engine: TextEngine, texts: readonly string[]): Promise<void> {
-  const text = texts.filter((t) => !isWinAnsi(cleanText(t))).join("\n");
+  const text = texts.join("\n");
   if (!text) return;
   await engine.prepare(text);
   const missing = engine.missing(text);
