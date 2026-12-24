@@ -5,7 +5,7 @@
 import { decodePDFRawStream, PDFDict, PDFName, PDFRawStream, type PDFContentStream, type PDFStream } from "pdf-lib";
 
 export interface LookContent {
-  /** Shows letters, each with a font that the look has. */
+  /** Shows the value: letters with a font that the look has, or a picture, for example a bar code. */
   text: boolean;
   /** Names a font that the look does not have. Some readers show nothing then. */
   missingFont: boolean;
@@ -16,6 +16,8 @@ export interface LookContent {
 const N = PDFName.of;
 const FILLS = new Set(["f", "F", "f*", "B", "B*", "b", "b*", "sh", "Do", "BI"]);
 const SHOWS = new Set(["Tj", "TJ", "'", '"']);
+/** A background and a border are a few areas. More are a drawing. */
+const MANY_AREAS = 8;
 /** What a look can show that this file cannot read: then the look counts as good. */
 const UNKNOWN: LookContent = { text: true, missingFont: false, area: true };
 
@@ -54,6 +56,7 @@ export function readLook(stream: PDFStream): LookContent {
   let font = "";
   let name = "";
   let letters = false;
+  let areas = 0;
   TOKEN.lastIndex = 0;
   for (let match = TOKEN.exec(content); match; match = TOKEN.exec(content)) {
     const token = match[0];
@@ -73,7 +76,7 @@ export function readLook(stream: PDFStream): LookContent {
       letters = false;
     } else if (FILLS.has(token)) {
       look.area = true;
-      if (token === "Do" || token === "BI" || token === "sh") return { ...look, text: true };
+      if (++areas > MANY_AREAS || token === "Do" || token === "BI" || token === "sh") return { ...look, text: true };
     }
   }
   return look;

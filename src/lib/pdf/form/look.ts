@@ -12,6 +12,7 @@ import {
   PDFHexString,
   PDFName,
   PDFNumber,
+  type PDFObject,
   PDFOperator,
   PDFRef,
   PDFStream,
@@ -48,6 +49,8 @@ export interface WidgetDict {
   page: PDFPage;
   /** 0-based. */
   pageIndex: number;
+  /** The entry of the page: a reference, or the dictionary itself. */
+  entry: PDFObject;
   dict: PDFDict;
 }
 
@@ -57,7 +60,7 @@ export function widgetsOf(doc: PDFDocument): WidgetDict[] {
     if (!annots) return [];
     return annots.asArray().flatMap((entry): WidgetDict[] => {
       const dict = doc.context.lookup(entry);
-      return dict instanceof PDFDict && dict.lookup(N("Subtype")) === N("Widget") && (dict.lookup(N("Rect")) as PDFArray | undefined)?.size?.() === 4 ? [{ page, pageIndex, dict }] : [];
+      return dict instanceof PDFDict && dict.lookup(N("Subtype")) === N("Widget") && (dict.lookup(N("Rect")) as PDFArray | undefined)?.size?.() === 4 ? [{ page, pageIndex, entry, dict }] : [];
     });
   });
 }
@@ -362,6 +365,30 @@ export function flattenFields(doc: PDFDocument, widgets: readonly WidgetDict[]) 
     else if (owner === form) doc.catalog.delete(N("AcroForm"));
     else gone.add(owner);
   }
+  // The order of the calculations names fields too.
+  const order = form?.lookup(N("CO"));
+  if (order instanceof PDFArray) form!.set(N("CO"), doc.context.obj(rest(order)));
+}
+
+/**
+ * The form of the document, with the field of each widget in its list. Some
+ * programs copy pages and leave the form behind: then the fields are on the
+ * page, but no reader finds them.
+ */
+export function completeForm(doc: PDFDocument, widgets: readonly WidgetDict[]): PDFDict {
+  const { context, catalog } = doc;
+  let form = catalog.lookup(N("AcroForm"));
+  if (!(form instanceof PDFDict)) catalog.set(N("AcroForm"), context.register((form = context.obj({}))));
+  let fields = (form as PDFDict).lookup(N("Fields"));
+  if (!(fields instanceof PDFArray)) (form as PDFDict).set(N("Fields"), (fields = context.obj([])));
+  const known = new Set((fields as PDFArray).asArray().map((field) => context.lookup(field)));
+  for (const { entry, dict } of widgets) {
+    const [root, below] = ancestry(dict).reverse();
+    if (known.has(root)) continue;
+    known.add(root);
+    (fields as PDFArray).push(below ? below.get(N("Parent"))! : entry);
+  }
+  return form as PDFDict;
 }
 
 /** The parents of the widgets, each one before its own parent. */

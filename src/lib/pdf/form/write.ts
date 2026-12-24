@@ -6,7 +6,7 @@ import { PDFBool, PDFDict, PDFHexString, PDFName, type PDFDocument } from "pdf-l
 import type { TextEngine } from "@/lib/text/engine";
 import { PdfError } from "../errors";
 import { isWinAnsi } from "../text-box";
-import { currentLook, fieldName, fieldType, flattenFields, holderOf, inherited, isPushButton, isVisible, onStates, rectOf, textToShow, type FieldLooks, type WidgetDict } from "./look";
+import { completeForm, currentLook, fieldName, fieldType, flattenFields, holderOf, inherited, isPushButton, isVisible, onStates, rectOf, textToShow, type FieldLooks, type WidgetDict } from "./look";
 import { readLook } from "./look-content";
 import { changedFields, fieldTitle, isEmpty, samePlace, shownValue, type ButtonWidget, type ChoiceWidget, type FieldValue, type FieldValues, type FormWidget, type PdfForm } from "./model";
 
@@ -105,11 +105,11 @@ export interface WrittenForm {
 
 /** `lock`: widgets to make a part of their page. */
 export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], form: PdfForm, values: FieldValues, lock: ReadonlySet<PDFDict>, engine: TextEngine, looks: FieldLooks): Promise<WrittenForm> {
-  const acroForm = doc.catalog.lookup(N("AcroForm"), PDFDict);
-  // The file says that its looks are not up to date: each reader must draw them again from the values.
-  const stale = acroForm.lookup(N("NeedAppearances")) === PDFBool.True;
   const changed = new Set(changedFields(form, values));
   const found = pairs(dicts, form);
+  const acroForm = changed.size > 0 ? completeForm(doc, found) : doc.catalog.lookupMaybe(N("AcroForm"), PDFDict);
+  // The file can say that its looks are not up to date: each reader must draw them again from the values.
+  const stale = acroForm?.lookup(N("NeedAppearances")) === PDFBool.True;
   // With no new value, only the fields that become a part of the page are written. The others stay as they are.
   const inScope = new Set(found.filter(({ dict }) => lock.has(dict)).map((p) => p.widget.field));
   const all = changed.size > 0 ? found : found.filter((p) => inScope.has(p.widget.field));
@@ -167,9 +167,9 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   if (stale && needsOurLooks && unwritable.length > 0) throw new PdfError("unsupported-characters", unwritable[0]);
   const noLook = dicts.some(({ dict }) => isPushButton(dict) && isVisible(dict) && !currentLook(dict));
   const redraw = stale && !needsOurLooks && (all.length < found.length || unwritable.length > 0 || noLook);
-  if (stale && !redraw) acroForm.delete(N("NeedAppearances"));
+  if (stale && !redraw) acroForm?.delete(N("NeedAppearances"));
   // The second copy of the form for Adobe programs. Adobe Reader shows it first, with the old values.
-  if (changed.size > 0) acroForm.delete(N("XFA"));
+  if (changed.size > 0) acroForm?.delete(N("XFA"));
   const locked = dicts.filter(({ dict }) => lock.has(dict));
   if (locked.length > 0) flattenFields(doc, locked);
   return { drawn, redraw, locked: new Set(all.filter(({ dict }) => lock.has(dict)).map((p) => p.widget)) };

@@ -152,6 +152,13 @@ describe("a drawing on a field", () => {
     expect(acroForm(doc).lookup(N("Fields"), PDFArray).asArray().map((ref) => doc.context.lookup(ref, PDFDict).lookup(N("T"))).some((t) => (t as PDFString).decodeText() === "sign")).toBe(false);
   });
 
+  it("leaves the order of the calculations without the field that is gone", async () => {
+    const bytes = await makeForm({ calculated: true });
+    const { x, y, w, h } = place(await read(bytes), "total");
+    const out = await openPdf(await save(bytes, {}, { edits: [{ type: "rect", page: 1, x, y: 500 - y - h, width: w, height: h, fill: "#ffffff" }] }));
+    expect(acroForm(out).lookup(N("CO"), PDFArray).size()).toBe(0);
+  });
+
   /** The read-only field has only letters: no background and no border. */
   const withLetters = () =>
     formWith(({ locked }, doc) => {
@@ -226,6 +233,26 @@ describe("the look of a field", () => {
     const normal = await save(await formWith(({ name }) => name[0].set(N("DA"), PDFString.of("/Helv 9 Tf 0 g"))), { "person.name": "سارة", notes: "Bold text", total: "Łucja 12" });
     const area = place(await read(out), "person.name");
     expect((await drawPage(out)).ink(area, await drawPage(normal))).toBeNull();
+  });
+
+  it("counts as good only when it shows something with fonts that it has", async () => {
+    const doc = await PDFDocument.create();
+    const font = doc.context.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Helvetica" });
+    const content = (operators: string) => {
+      const { text: shown, missingFont, area } = readLook(doc.context.stream(operators, { Resources: { Font: { Helv: font, "a#b": font } } }));
+      return [shown && "text", missingFont && "missing font", area && "area"].filter(Boolean).join(", ");
+    };
+    expect(content("")).toBe("");
+    expect(content("/Tx BMC q BT /Helv 9 Tf 2 5 Td () Tj ( ) Tj <20> Tj ET Q EMC")).toBe("");
+    expect(content("1 1 0 rg 0 0 100 20 re f 0 G 0 0 100 20 re S")).toBe("area");
+    expect(content("BT /Helv 9 Tf (A) Tj ET")).toBe("text");
+    expect(content("BT /Helv 9 Tf [(\\)\\(x) -20 (b)] TJ ET")).toBe("text");
+    expect(content("BT /a#23b 9 Tf <0041> Tj ET")).toBe("text");
+    expect(content("BT /Arial,Bold 9 Tf (A f (b) Do) Tj ET")).toBe("missing font");
+    expect(content("% /Im0 Do\nBT /Helv 9 Tf (A) ' ET")).toBe("text");
+    expect(content("q 1 0 0 1 0 0 cm /Im0 Do Q")).toBe("text, area");
+    // The bars of a bar code
+    expect(content("0 g " + Array.from({ length: 40 }, (_, i) => `${i * 3} 0 2 20 re f`).join(" "))).toBe("text, area");
   });
 
   it("is drawn again when it cannot show its value", async () => {
@@ -398,6 +425,21 @@ describe("values", () => {
       tight[0].set(N("Rect"), doc.context.obj([374.35, 420.15, 94.6, 400.05]));
     });
     expect(Object.fromEntries((await read(await save(bytes, { total: "1", tight: "2" }))).initial)).toMatchObject({ total: "1", tight: "2" });
+  });
+
+  it("fills fields that are only on the pages, because another program left the form behind", async () => {
+    for (const change of [
+      (doc: PDFDocument) => doc.catalog.delete(N("AcroForm")),
+      (doc: PDFDocument) => acroForm(doc).set(N("Fields"), doc.context.obj([acroForm(doc).lookup(N("Fields"), PDFArray).get(0)])),
+    ]) {
+      const bytes = await formWith((_, doc) => void change(doc));
+      const out = await save(bytes, { total: "12", "person.name": "منى", agree: "Yes" });
+      expect(Object.fromEntries((await read(out)).initial)).toMatchObject({ total: "12", "person.name": "منى", agree: "Yes" });
+      // 12 fields, each one time.
+      const fields = acroForm(await openPdf(out)).lookup(N("Fields"), PDFArray).asArray().map(String);
+      expect([fields.length, new Set(fields).size]).toEqual([12, 12]);
+      expect((await read(await save(bytes, { total: "12" }, { lock: true }))).widgets).toEqual([]);
+    }
   });
 
   it("writes fields with the names of parts of JavaScript", async () => {
