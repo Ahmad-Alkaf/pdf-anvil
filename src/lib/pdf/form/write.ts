@@ -143,11 +143,14 @@ export async function writeForm(doc: PDFDocument, dicts: readonly WidgetDict[], 
   }
 
   // 2. Looks.
+  // Chrome gives an empty field with no look the value of another field with the same name.
+  const names = new Map(form.widgets.map((w) => [w.field, w.name]));
+  const twins = new Set([...names].flatMap(([field, name]) => (field === name ? [] : [name])));
   const texts = all.flatMap(({ dict, widget }) => {
     if (widget.type !== "text" && widget.type !== "choice") return [];
     const text = textToShow(dict);
     if (text === null) return [];
-    return [{ dict, widget, text, isNew: written.has(widget.field) || stale || (text.trim() !== "" && !showsText(dict)) }];
+    return [{ dict, widget, text, isNew: written.has(widget.field) || stale || (twins.has(widget.name) && !currentLook(dict)) || (text.trim() !== "" && !showsText(dict)) }];
   });
   // On the page nobody can scroll in a field, so its value must fit, also in a look that stays as it is.
   const mustFit = ({ dict, text }: { dict: PDFDict; text: string }) => lock.has(dict) && !hidden.has(dict) && text.trim() !== "" && !isPassword(dict);

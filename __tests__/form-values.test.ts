@@ -65,6 +65,17 @@ describe("two filled copies of one form in one file", () => {
     });
   }
 
+  it("gives an empty field of the other copy a look, because Chrome fills it from the field with the same name", async () => {
+    const doc = await load(await copies(true));
+    for (const widget of dictsOf(doc).tight) widget.delete(N("AP"));
+    const bytes = await doc.save({ updateFieldAppearances: false });
+    const out = dictsOf(await load(await save(bytes, { tight: "One" })));
+    expect(out.tight.map((widget) => currentLook(widget) !== null)).toEqual([true, true]);
+    // A file with one field for each name keeps what it has.
+    const alone = await formWith(({ tight, total }) => [tight, total].forEach(([widget]) => widget.delete(N("AP"))));
+    expect(currentLook(dictsOf(await load(await save(alone, { tight: "One" }))).total[0])).toBeNull();
+  });
+
   it("changes a button of the second copy", async () => {
     const bytes = await copies(true);
     const [, agree] = (await read(bytes)).widgets.filter((w) => w.name === "agree");
