@@ -204,6 +204,7 @@ export interface Messages {
       starting: string;
       reading: string;
       saving: string;
+      checking: string;
       readingFile: string;
       image: string;
       placing: string;
@@ -340,15 +341,21 @@ export interface Messages {
     typeFirst: string;
     aes: string;
   };
+  /** The editor of the edit, sign, and fill pages. */
   edit: {
     toolbar: string;
     select: string;
     text: string;
+    check: string;
+    date: string;
+    signature: string;
     whiteout: string;
     highlight: string;
     image: string;
     draw: string;
     font: string;
+    /** Shown in place of the font names for text that the standard fonts cannot write. */
+    automaticFont: string;
     fontSize: string;
     pt: string;
     textColor: string;
@@ -357,12 +364,48 @@ export interface Messages {
     undoTitle: string;
     redo: string;
     redoTitle: string;
+    zoomIn: string;
+    zoomOut: string;
     prev: string;
     next: string;
     pagesStrip: string;
-    hints: { select: string; text: string; whiteout: string; highlight: string; image: string; draw: string };
+    hints: { select: string; text: string; check: string; date: string; whiteout: string; highlight: string; image: string; draw: string };
     /** The `hints` that name a mouse click or a key, written for a touch screen (tap, no keyboard). */
-    hintsTouch: { select: string; text: string };
+    hintsTouch: { select: string; text: string; check: string; date: string };
+    /** Label of the group of form fields for a screen reader. */
+    fields: string;
+    fieldCount: Plural;
+    /** Status line for a file with form fields. `{fields}` is `fieldCount`, `{pages}` is `common.pageCount`. */
+    formInfo: string;
+    formInfoTouch: string;
+    formSign: string; // {fields}, {pages}
+    formSignTouch: string;
+    toFields: string;
+    toFieldsTouch: string;
+    /** Status line of the fill page for a file with no form fields. */
+    noFields: string;
+    noFieldsTouch: string;
+    /** What the user must know about the file before the first key. */
+    notices: { xfa: string; locked: string; noFill: string; onlyFill: string; signed: string; calculates: string };
+    signatureHint: string;
+    signatureArea: string;
+    signatureInsert: string;
+    clear: string;
+    cancel: string;
+    /** `{chars}` lists characters that no font of the tool can write. Also stands alone beside the Save button. */
+    missing: string;
+    /** Follows `missing`, before the buttons with `place`. */
+    missingFix: string;
+    /** For fields whose text does not fit. Buttons with `place` can follow. */
+    tooLong: string;
+    cut: string; // {n}
+    place: string;
+    loadingFont: string;
+    fontFailed: string;
+    saveAnyway: string;
+    retry: string;
+    lock: string;
+    lockHint: string;
     textBox: string;
     emptyText: string;
     whiteoutRect: string;
@@ -374,7 +417,15 @@ export interface Messages {
     deleteItem: string;
     delete: string;
     note: string;
+    noteFields: string;
+    noteLocked: string;
+    noteLost: string; // {name}
+    backToEdit: string;
+    unsaved: { title: string; text: string; keep: string; discard: string }; // text: {name}
     addSomething: string;
+    fillFirst: string;
+    /** `{fields}` is `fieldCount`. */
+    filled: string;
     summary: string;
   };
 }

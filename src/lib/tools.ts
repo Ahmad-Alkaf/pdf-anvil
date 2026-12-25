@@ -22,7 +22,8 @@ export type ToolKind =
   | "compress"
   | "unlock"
   | "protect"
-  | "edit";
+  | "edit"
+  | "fill";
 
 export type ToolSlug =
   | "merge-pdf"
@@ -45,7 +46,8 @@ export type ToolSlug =
   | "unlock-pdf"
   | "protect-pdf"
   | "edit-pdf"
-  | "sign-pdf";
+  | "sign-pdf"
+  | "fill-pdf-form";
 
 export type ToolIcon =
   | "Combine"
@@ -58,7 +60,8 @@ export type ToolIcon =
   | "FileDown"
   | "LockOpen"
   | "Lock"
-  | "PenLine";
+  | "PenLine"
+  | "ClipboardPen";
 
 export interface ToolFaq {
   q: string;
@@ -215,7 +218,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "combine-pdf",
     kind: "merge",
     nav: false,
-    priority: 15, // Bing 369K
+    priority: 16, // Bing 369K
     name: "Combine PDF",
     navLabel: "Combine",
     title: "Combine PDF Files Online – Free PDF Combiner, No Upload",
@@ -273,7 +276,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "split-pdf",
     kind: "split",
     nav: true,
-    priority: 6, // Bing 0.7M
+    priority: 7, // Bing 0.7M
     name: "Split PDF",
     navLabel: "Split",
     title: "Split PDF Online – Extract Pages or Split by Range",
@@ -331,7 +334,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "extract-pdf-pages",
     kind: "split",
     nav: false,
-    priority: 19, // Bing 89K
+    priority: 20, // Bing 89K
     name: "Extract PDF Pages",
     navLabel: "Extract pages",
     title: "Extract Pages from PDF Online – Free PDF Splitter, No Upload",
@@ -389,7 +392,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "rotate-pdf",
     kind: "rotate",
     nav: true,
-    priority: 10, // Bing under 40K
+    priority: 11, // Bing under 40K
     name: "Rotate PDF",
     navLabel: "Rotate",
     title: "Rotate PDF Pages Online – Fix Sideways Pages Free",
@@ -433,7 +436,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "organize-pdf",
     kind: "organize",
     nav: true,
-    priority: 11, // Bing 38K
+    priority: 12, // Bing 38K
     name: "Organize PDF",
     navLabel: "Organize",
     title: "Organize PDF Pages – Reorder and Delete Pages Online",
@@ -479,7 +482,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "jpg-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 12, // Bing 2.0M
+    priority: 13, // Bing 2.0M
     name: "JPG to PDF",
     navLabel: "JPG to PDF",
     title: "JPG to PDF – Convert JPG Images to PDF Online, Free",
@@ -531,7 +534,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "png-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 16, // Bing 231K
+    priority: 17, // Bing 231K
     name: "PNG to PDF",
     navLabel: "PNG to PDF",
     title: "PNG to PDF – Convert PNG Images to PDF Online, Free",
@@ -572,7 +575,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "webp-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 21, // Bing under 40K
+    priority: 22, // Bing under 40K
     name: "WebP to PDF",
     navLabel: "WebP to PDF",
     title: "WebP to PDF – Convert WebP Images to PDF Online, Free",
@@ -664,7 +667,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "scan-to-pdf",
     kind: "images-to-pdf",
     nav: false,
-    priority: 20, // Bing 77K
+    priority: 21, // Bing 77K
     name: "Scan to PDF",
     navLabel: "Scan to PDF",
     title: "Scan Documents to PDF Online – Use Your Phone Camera, Free",
@@ -722,7 +725,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "pdf-to-jpg",
     kind: "pdf-to-images",
     nav: false,
-    priority: 13, // Bing 1.5M
+    priority: 14, // Bing 1.5M
     name: "PDF to JPG",
     navLabel: "PDF to JPG",
     title: "PDF to JPG – Convert PDF Pages to JPG Images Online",
@@ -774,7 +777,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "pdf-to-png",
     kind: "pdf-to-images",
     nav: false,
-    priority: 18, // Bing 169K
+    priority: 19, // Bing 169K
     name: "PDF to PNG",
     navLabel: "PDF to PNG",
     title: "PDF to PNG – Convert PDF Pages to PNG Images Online",
@@ -913,7 +916,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "reduce-pdf-size",
     kind: "compress",
     nav: false,
-    priority: 17, // Bing 190K
+    priority: 18, // Bing 190K
     name: "Reduce PDF Size",
     navLabel: "Reduce size",
     title: "Reduce PDF File Size Online – Free PDF Size Reducer, No Upload",
@@ -972,7 +975,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "unlock-pdf",
     kind: "unlock",
     nav: true,
-    priority: 8, // Bing 99K
+    priority: 9, // Bing 99K
     name: "Unlock PDF",
     navLabel: "Unlock",
     title: "Unlock PDF – Remove Password from PDF Online, Free, No Upload",
@@ -1028,7 +1031,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "protect-pdf",
     kind: "protect",
     nav: true,
-    priority: 9, // Bing under 40K
+    priority: 10, // Bing under 40K
     name: "Protect PDF",
     navLabel: "Protect",
     title: "Protect PDF – Add a Password to a PDF Online, Free, No Upload",
@@ -1089,7 +1092,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "pdf-viewer",
     kind: "view",
     nav: true,
-    priority: 7, // Bing 0.5M
+    priority: 8, // Bing 0.5M
     name: "PDF Viewer",
     navLabel: "View",
     title: "Open PDF File Online – Free PDF Viewer, No Upload",
@@ -1173,13 +1176,13 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save PDF",
     steps: [
       "Drop a PDF into the box, or click to choose it. Pick a page in the strip on the left.",
-      "Choose a tool in the toolbar. Click the page to add a text box, drag to draw a whiteout or a highlight, add an image, or draw with the pen. Drag an item to move it, pull its corner to resize it, and press Delete to remove it.",
+      "Choose a tool in the toolbar. Click the page to add a text, a check mark, or the date, drag to draw a whiteout or a highlight, add an image or a signature, or draw with the pen. Drag an item to move it, pull its corner to resize it, and press Delete to remove it.",
       "Click Save PDF. The edited file downloads at once.",
     ],
     faq: [
       {
         q: "What can I edit in a PDF with this tool?",
-        a: "You can put new content on top of any page: text boxes, white rectangles (whiteout), yellow highlights, images (PNG or JPG), and freehand lines drawn with the mouse or a finger. You can move, resize, and delete each item before you save. The original page content stays under it.",
+        a: "You can put new content on top of any page: text boxes, check marks, the date, a signature, white rectangles (whiteout), yellow highlights, images (PNG or JPG), and freehand lines drawn with the mouse or a finger. You can move, resize, and delete each item before you save. The original page content stays under it. If the PDF is a form, you can also type into its fields.",
       },
       {
         q: "Can I change the text that is already in the PDF?",
@@ -1187,7 +1190,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "How do I sign a PDF?",
-        a: "Choose the Draw tool and draw your signature on the page with the mouse, a pen, or your finger. Or choose Image and upload a photo of your signature as a PNG or JPG. Move the signature to the correct place, resize it, and click Save PDF. The Sign PDF page starts with the Draw tool selected.",
+        a: "Click Signature, draw your signature in the large area with the mouse, a pen, or your finger, and put it on the page. Or choose Image and upload a photo of your signature as a PNG or JPG. Move the signature to the correct place, resize it, and click Save PDF. With the Draw tool you can also sign directly on the page.",
       },
       {
         q: "Is my PDF uploaded to a server?",
@@ -1195,16 +1198,16 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Which fonts can I use?",
-        a: "Helvetica, Times, and Courier. These are the standard PDF fonts, so the file stays small and every PDF viewer shows them without an embedded font file. You can set the size and the color of each text box.",
+        a: "Helvetica, Times, and Courier for English and other Western European languages. For other letters the tool selects a font by itself and puts the letters that you use into the file, so each PDF viewer shows them. You can set the size and the color of each text box.",
       },
       {
-        q: "Why is a special character shown as a question mark?",
-        a: "The standard PDF fonts contain the Latin characters of Western European languages (the WinAnsi set). A character outside that set, such as a Chinese character, an emoji, or some symbols, cannot be encoded, so the tool writes a question mark in its place. Type the text with characters from the Latin alphabet, or add it as an image.",
+        q: "In which languages can I type?",
+        a: "In each language that uses Latin, Cyrillic, or Greek letters, and in Arabic, Persian, Urdu, Thai, Hindi, and Japanese. Arabic letters are connected and go from right to left, also with numbers and English words on the same line. The tool has no letters for Chinese, Korean, and some other languages, and no emoji: it tells you before you save.",
       },
       LIMIT_FAQ,
       FREE_FAQ,
     ],
-    related: ["sign-pdf", "organize-pdf", "pdf-viewer"],
+    related: ["fill-pdf-form", "sign-pdf", "organize-pdf", "pdf-viewer"],
     keywords: [
       "pdf editor",
       "pdf editor free",
@@ -1221,7 +1224,7 @@ export const TOOLS: readonly ToolDef[] = [
     slug: "sign-pdf",
     kind: "edit",
     nav: false,
-    priority: 14, // Bing 0.3M
+    priority: 15, // Bing 0.3M
     name: "Sign PDF",
     navLabel: "Sign",
     title: "Sign PDF Online – Draw or Upload Your Signature, Free, No Upload",
@@ -1238,7 +1241,7 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Save PDF",
     steps: [
       "Drop the PDF into the box, or click to choose it. Pick the page that needs the signature in the strip on the left.",
-      "The Draw tool is selected. Draw your signature on the page with the mouse, a pen, or your finger. Or click Image and upload a PNG or JPG of your signature. Drag it into place and pull the corner to resize it. Use the Text tool to add the date or your name.",
+      "Click Signature for a large area to sign in, or use the Draw tool to sign directly on the page with the mouse, a pen, or your finger. If the PDF is a form, you can also fill in its blue fields. You can also click Image and upload a PNG or JPG of your signature. Drag it into place and pull the corner to resize it. Use the Date and Text tools to add the date or your name.",
       "Click Save PDF. The signed file downloads at once.",
     ],
     faq: [
@@ -1256,11 +1259,11 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Can I sign on my phone?",
-        a: "Yes. The page works in the browser of a phone or a tablet. Draw with your finger or a stylus. Pinch to zoom the browser if the field is small. The file stays on the phone.",
+        a: "Yes. The page works in the browser of a phone or a tablet. Tap Signature and draw with your finger or a stylus in the large area, then move the signature to its place. The file stays on the phone.",
       },
       {
         q: "Can I add the date next to the signature?",
-        a: "Yes. Choose the Text tool, click the page, and type the date. You can set the font size and the color. Drag the text box next to the signature.",
+        a: "Yes. Choose the Date tool and click the page next to the signature. The tool writes the date of today in the format of your language. Click it again to change it as any text.",
       },
       {
         q: "Is my signed document uploaded?",
@@ -1269,7 +1272,7 @@ export const TOOLS: readonly ToolDef[] = [
       LIMIT_FAQ,
       FREE_FAQ,
     ],
-    related: ["edit-pdf", "protect-pdf", "merge-pdf"],
+    related: ["fill-pdf-form", "edit-pdf", "protect-pdf", "merge-pdf"],
     keywords: [
       "sign pdf",
       "esign pdf free",
@@ -1279,6 +1282,69 @@ export const TOOLS: readonly ToolDef[] = [
       "draw signature on pdf",
     ],
     defaults: { tool: "draw" },
+  },
+  {
+    slug: "fill-pdf-form",
+    kind: "fill",
+    nav: true,
+    priority: 6, // Bing, United States only: "pdf filler" 26K, "fillable pdf" 1.9K ("split pdf" 11K)
+    name: "Fill PDF Form",
+    navLabel: "Fill form",
+    title: "Fill PDF Form Online – Type, Check, Sign, Free, No Upload",
+    description:
+      "Fill in a PDF form in your browser: type into its fields, check boxes, add the date and a signature. Works in many languages. Free, no upload, no account.",
+    h1: "Fill in a PDF form",
+    intro:
+      "Type into the fields of a PDF form, check its boxes, sign it, and save it. A form with no fields works too: click the page and write. The file does not leave your device.",
+    icon: "ClipboardPen",
+    accept: PDF_ACCEPT,
+    multiple: false,
+    input: "pdf",
+    output: "pdf",
+    actionLabel: "Save PDF",
+    steps: [
+      "Drop the form into the box, or click to choose it.",
+      "Click a blue field and type. The Tab key goes to the next field. If the form has no fields, click the page and type there, and use the Check mark, Date, and Signature tools.",
+      "Click Save PDF. The form with your values downloads at once.",
+    ],
+    faq: [
+      {
+        q: "How do I fill in a PDF that has no fields?",
+        a: "Add the PDF. The Text tool is on: click the line where you want to write, and type. Then click the place of the next text. The Check mark tool puts a mark on a box, the Date tool writes the date of today, and the Signature tool opens a large area to sign in. You can move and resize each item before you save.",
+      },
+      {
+        q: "In which languages can I fill in the form?",
+        a: "In each language that uses Latin, Cyrillic, or Greek letters, and in Arabic, Persian, Urdu, Thai, Hindi, and Japanese. The tool puts the letters that you use into the file, so the form looks the same in other programs. The tool has no letters for Chinese, Korean, and some other languages, and no emoji: it tells you before you save.",
+      },
+      {
+        q: "Can other people change my values after I save the form?",
+        a: "Yes, the fields stay fields, so you or another person can open the form again and correct a value. If you do not want that, turn on \"Lock the fields\" before you save. The values then become a part of the page. Keep the original form if you want to fill it in again.",
+      },
+      {
+        q: "Why can I not fill in my form?",
+        a: "The owner of a PDF can turn off changes, and the tool respects that. Some forms of government offices are dynamic XFA forms, which only Adobe Acrobat and Adobe Reader can open: they show the text \"Please wait\" in other programs. In both cases the tool tells you when you open the file, before you type.",
+      },
+      {
+        q: "Does the tool calculate totals?",
+        a: "No. Some forms calculate a total with a script in Adobe Reader. This tool does not run scripts from a PDF. Type the totals yourself, and check them before you send the form. The tool tells you when a form has calculated fields.",
+      },
+      {
+        q: "Is my form uploaded to a server?",
+        a: "No. The form is opened, filled in, and saved by JavaScript on your own device. No file and no value is sent to us. The tool still works when the internet connection goes away after the page loads. Only the letters for Hindi and Japanese load when you type the first of them.",
+      },
+      LIMIT_FAQ,
+      FREE_FAQ,
+    ],
+    related: ["sign-pdf", "edit-pdf", "protect-pdf", "merge-pdf"],
+    keywords: [
+      "fill pdf form",
+      "pdf filler",
+      "pdf form filler",
+      "fill out pdf",
+      "fillable pdf",
+      "fill in pdf form online",
+      "type on pdf",
+    ],
   },
 ];
 

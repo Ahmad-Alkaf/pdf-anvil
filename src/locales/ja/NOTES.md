@@ -75,6 +75,12 @@ Style: polite です・ます for sentences; noun phrases for buttons, labels, a
 - `common.keywords` keeps exactly seven entries (the test compares array lengths).
 - `edit.whiteout`: "白塗り" is the term Japanese PDF editors use; "ホワイトアウト" (loanword, rejected) and "墨消し" (redaction, rejected: the tool does not redact and the FAQ says so).
 - `edit.draw`: "手書き" instead of "描画" because the tool label sits next to 署名 (signature) and Japanese users read "手書き署名"; "描画" was rejected as technical.
-- Edit tool and Japanese text: the standard PDF fonts (WinAnsi) cannot encode Japanese, so the text tool prints "?" for Japanese input. The English "special character" FAQ was rewritten as "日本語を入力すると「?」になるのはなぜですか？" on `edit-pdf`, with the workaround (type Latin text, or write the Japanese text in another app, screenshot it, and add it with the Image tool). Product suggestion for the owner: embed a Japanese font in the edit tool before promoting the Japanese edit page; until then, the sign page is the safer entry point because a drawn signature needs no font.
+- Edit tools and Japanese text: the text tool and the form fields write kana and kanji (Noto Sans JP, embedded as a subset). The Japanese pages load the font part with the common characters with the page; two parts with rare kanji load when they are necessary. The FAQ "日本語を入力できますか？" on `edit-pdf` says so.
 - `sign-pdf` title: English "Draw or Upload Your Signature ... No Upload" would contradict itself in Japanese ("アップロード" is the same word), so the title says "手書きまたは画像でサインを入れる".
 - `about.limits[2]`: "100 MiB" and the other units (MB, KB, DPI, px) stay in Latin, as is normal on Japanese tech sites.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `fill-pdf-form`, kind fill): pdf 文字入力 / pdf 書き込み. "pdf 文字入力" and "pdf 書き込み" are the typed phrases; "フォーム入力" is rare. The name is thus "PDFに文字入力", and the title starts with 書き込み.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form フォーム · field 入力欄 · check mark チェック · date 日付 · signature 署名 · lock 固定 · value 値.

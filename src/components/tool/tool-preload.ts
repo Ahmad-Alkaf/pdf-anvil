@@ -16,5 +16,6 @@ export const TOOL_PRELOAD: Record<ToolKind, ToolPreload> = {
   compress: { pdfjs: true },
   unlock: { qpdf: true },
   protect: { pdfjs: true, qpdf: true },
-  edit: { pdfjs: true },
+  edit: { pdfjs: true, qpdf: true, fonts: true },
+  fill: { pdfjs: true, qpdf: true, fonts: true },
 };

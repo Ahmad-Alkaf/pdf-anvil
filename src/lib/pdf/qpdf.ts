@@ -11,6 +11,7 @@ import {
   isEncryptedWith,
   loadEngine,
   protectWith,
+  restoreEncryptionWith,
   runWithEngine,
   unlockWith,
   type QpdfRun,
@@ -57,7 +58,7 @@ async function getRun(): Promise<RunQpdf> {
 async function mainThreadQpdf(): Promise<Qpdf> {
   const { glueUrl, wasmUrl } = assetUrls();
   const engine = await loadEngine(glueUrl, wasmUrl);
-  return { run: (input, args) => runWithEngine(engine, input, args), load: async () => {} };
+  return { run: (input, args, original) => runWithEngine(engine, input, args, original), load: async () => {} };
 }
 
 function workerQpdf(): Qpdf {
@@ -94,7 +95,7 @@ function workerQpdf(): Qpdf {
     failAll(event.message ? new PdfError("unknown", String(event.message).slice(0, 120)) : new PdfError("network")),
   );
 
-  const send = (job?: { input: Uint8Array; args: string[] }) =>
+  const send = (job?: QpdfRequest["job"]) =>
     new Promise<QpdfRun | null>((resolve, reject) => {
       if (failure) {
         reject(failure);
@@ -107,9 +108,9 @@ function workerQpdf(): Qpdf {
     });
 
   return {
-    run: async (input, args) => {
+    run: async (input, args, original) => {
       // Transfer a copy so the caller keeps its bytes.
-      const run = await send({ input: input.slice(), args });
+      const run = await send({ input: input.slice(), args, original });
       if (!run) throw new PdfError("unknown", "qpdf sent no result");
       return run;
     },
@@ -141,4 +142,9 @@ export async function unlockPdf(bytes: Uint8Array, password: string): Promise<Ui
 /** Add an AES-256 password to a PDF, with permissions for the user-password reader. */
 export async function protectPdf(bytes: Uint8Array, options: ProtectOptions): Promise<Uint8Array> {
   return protectWith(await getRun(), bytes, options);
+}
+
+/** Encrypt a changed copy in the same way as its original, which opens with no password. */
+export async function restoreEncryption(bytes: Uint8Array, original: Uint8Array): Promise<Uint8Array> {
+  return restoreEncryptionWith(await getRun(), bytes, original);
 }

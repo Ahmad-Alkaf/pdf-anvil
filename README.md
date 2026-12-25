@@ -2,7 +2,7 @@
 
 **PDF tools that run in your browser. Your files never leave your device.**
 
-Merge, split, compress, edit, sign, protect, and convert PDFs with no upload, no account, and no watermark.
+Merge, split, compress, edit, fill in, sign, protect, and convert PDFs with no upload, no account, and no watermark.
 A [KafLabs](https://kaflabs.com) product.
 
 [Open PDF Anvil](https://pdf-anvil.com) · [Self-host it](#self-host) · [Add a tool](#add-a-tool)
@@ -20,8 +20,9 @@ If PDF Anvil is useful to you, please star this repository. A star helps other p
 | [Organize PDF](https://pdf-anvil.com/organize-pdf) | Reorder pages by dragging them, and delete the pages you do not need. |
 | [Rotate PDF](https://pdf-anvil.com/rotate-pdf) | Rotate the whole document or only the pages you pick. |
 | [Compress PDF](https://pdf-anvil.com/compress-pdf) | Make a PDF smaller: lossless, balanced, or smallest. |
-| [Edit PDF](https://pdf-anvil.com/edit-pdf) | Add text, whiteout, highlights, and images on top of the pages. |
+| [Edit PDF](https://pdf-anvil.com/edit-pdf) | Add text in your language, whiteout, highlights, check marks, and images on top of the pages. |
 | [Sign PDF](https://pdf-anvil.com/sign-pdf) | Draw your signature or add an image of it, then put it on the page. |
+| [Fill PDF form](https://pdf-anvil.com/fill-pdf-form) | Fill in the fields of a PDF form, or type on a form that has no fields. |
 | [Protect PDF](https://pdf-anvil.com/protect-pdf) | Add a password. The file is encrypted with AES-256 in your browser. |
 | [Unlock PDF](https://pdf-anvil.com/unlock-pdf) | Remove the password from a PDF when you know the password. |
 | [Image to PDF](https://pdf-anvil.com/image-to-pdf) | Combine JPG, PNG, and WebP images into one PDF. |
@@ -36,6 +37,10 @@ Italian, Japanese, Portuguese, Thai, and Vietnamese.
 
 - Each tool runs in your browser with [pdf-lib](https://github.com/Hopding/pdf-lib),
   [pdf.js](https://github.com/mozilla/pdf.js), and [qpdf](https://github.com/qpdf/qpdf) compiled to WebAssembly.
+- Text that you type is shaped with [HarfBuzz](https://github.com/harfbuzz/harfbuzzjs), so Arabic, Hindi,
+  Thai, and Vietnamese letters are correct in the file. The fonts are parts of
+  [Noto](https://github.com/notofonts) and [Vazirmatn](https://github.com/rastikerdar/vazirmatn) under the
+  SIL Open Font License (`public/fonts/`), and the file gets only the letters that you use.
 - The site is a static export. It has no upload endpoint, no database, and no account system.
 - You can check it: open the developer tools of your browser, go to the Network tab, and use a tool.
   No request sends your file.
@@ -60,7 +65,7 @@ docker run -d --name pdf-anvil -p 8080:80 --restart unless-stopped ghcr.io/ahmad
 Then open http://localhost:8080. The tags are `latest`, the release version (for example `0.1.1`), and
 its minor line (for example `0.1`); the versions are on the
 [releases page](https://github.com/Ahmad-Alkaf/pdf-anvil/releases). The image holds only nginx and the
-static files (about 60 MB).
+static files (about 70 MB).
 
 To build the image yourself, for example for your own address (below), build it from the Git URL:
 
@@ -169,7 +174,7 @@ try `<path>.html` when `<path>` is not a file. In nginx: `try_files $uri $uri.ht
 Cloudflare header rules and is not a page.
 For the offline mode, send a long `Cache-Control` for `/pdfjs/` (a version folder; `docker/nginx.conf`
 uses one year): each tool page loads pdf.js into the browser cache after the page load and reads it
-from there when you add a file.
+from there when you add a file. `/qpdf/`, `/harfbuzz/`, and `/fonts/` are version folders too.
 
 Set `NEXT_PUBLIC_APP_URL` before the build if you want canonical links and the sitemap to use your own address.
 
@@ -181,7 +186,11 @@ npm run dev
 ```
 
 `npm run dev` and `npm run build` first run `scripts/copy-pdf-assets.mjs`, which copies the pdf.js
-worker, cmaps, fonts, and wasm files into `public/pdfjs/<version>/`. That folder is git-ignored.
+worker, cmaps, fonts, and wasm files into `public/pdfjs/<version>/`, and the wasm files of qpdf and
+HarfBuzz into `public/qpdf/` and `public/harfbuzz/`. These folders are git-ignored.
+
+The fonts for typed text are in the repository (`public/fonts/<version>/`). `scripts/build-fonts.py`
+makes them again from the original files.
 
 Other scripts:
 
@@ -217,7 +226,7 @@ The route, metadata, sitemap, header, footer, and related-tools links update fro
 ## Checks and license
 
 Run `npm run typecheck`, `npm run lint`, and `npm test` before submitting a change.
-Vitest checks the PDF operations, tool registry, locale contracts, and the self-host nginx headers.
+Vitest checks the PDF operations, text shaping, form fields, tool registry, locale contracts, and the self-host nginx headers.
 Run `npm run build` to check the static export.
 
 Copyright (C) KafLabs (https://kaflabs.com). PDF Anvil is open source under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you change it and run it as a network service, you must offer the changed source to its users. See the license for the conditions.

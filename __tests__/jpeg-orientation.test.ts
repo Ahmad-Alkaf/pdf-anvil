@@ -1,9 +1,9 @@
 import { decodePDFRawStream, PDFArray, PDFName, PDFRawStream } from "pdf-lib";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { applyEdits } from "@/lib/pdf/edit";
 import { imagesToPdf } from "@/lib/pdf/images-to-pdf";
 import { jpegOrientation, withoutOrientation } from "@/lib/pdf/jpeg-orientation";
+import { applyEdits } from "./helpers/edits";
 import { asFile, makeImage, makePdf, openPdf, pageSizes } from "./helpers/fixtures";
 
 const fit = { pageSize: "fit", orientation: "auto", margin: 0 } as const;

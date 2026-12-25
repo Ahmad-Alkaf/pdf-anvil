@@ -81,3 +81,9 @@ Style: short sentences, present tense, no marketing adjectives, German typograph
 - `pdfToImages.summary`: the arrow "→" is kept; it reads fine in German.
 - Gender of "PDF": German uses both "das PDF" and "die PDF(-Datei)". The copy avoids the bare noun with an article and says "PDF-Datei" (feminine) whenever an article is needed. Button labels such as "Gedrehte PDF speichern" follow the feminine short form, which is the everyday usage.
 - Intros never contain an abbreviation with a period ("z. B.") because `firstSentence()` cuts at the first ". "; "zum Beispiel" is written out everywhere.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `pdf-ausfuellen`, kind fill): pdf ausfüllen / pdf formular ausfüllen. "pdf ausfüllen" is typed much more than "pdf formular ausfüllen", so it is the slug, the name, and the start of the title. The h1 is "PDF-Formular ausfüllen" (starts with an acronym, see howToName).
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form Formular · field Feld · check mark Häkchen · date Datum · signature (tool) Unterschrift · lock sperren · value Wert · Tab key Tabulatortaste · Enter key Eingabetaste.

@@ -2,34 +2,24 @@
 // from node_modules/pdfstudio, the same files that scripts/copy-pdf-assets.mjs
 // copies to public/qpdf/<version>/ for the browser.
 import { readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { QPDF_VERSION } from "@/lib/pdf/qpdf";
 import {
   isEncryptedWith,
   loadEngine,
   protectWith,
-  runWithEngine,
+  restoreEncryptionWith,
   unlockWith,
-  type CreateQpdfModule,
-  type QpdfEngine,
   type RunQpdf,
 } from "@/lib/pdf/qpdf-core";
-import { QPDF_IN } from "@/lib/pdf/qpdf-args";
+import { QPDF_IN, QPDF_ORIGINAL, QPDF_OUT } from "@/lib/pdf/qpdf-args";
 import { makePdf, openPdf } from "./helpers/fixtures";
-
-const pkgDir = fileURLToPath(new URL("../node_modules/pdfstudio/", import.meta.url));
+import { loadQpdf, pdfstudioDir } from "./helpers/qpdf";
 
 let run: RunQpdf;
 
 beforeAll(async () => {
-  // The package exports map hides dist/wasm/qpdf.js; a file URL bypasses it.
-  const glue = (await import(pathToFileURL(`${pkgDir}dist/wasm/qpdf.js`).href)) as { default: CreateQpdfModule };
-  const engine: QpdfEngine = {
-    create: glue.default,
-    compiled: await WebAssembly.compile(readFileSync(`${pkgDir}dist/wasm/qpdf.wasm`)),
-  };
-  run = (input, args) => runWithEngine(engine, input, args);
+  run = await loadQpdf();
 });
 
 async function encryptionInfo(bytes: Uint8Array, password: string) {
@@ -52,8 +42,28 @@ const twoPages = () =>
 
 describe("qpdf asset version", () => {
   it("matches the installed pdfstudio version", () => {
-    const { version } = JSON.parse(readFileSync(`${pkgDir}package.json`, "utf8"));
+    const { version } = JSON.parse(readFileSync(`${pdfstudioDir}package.json`, "utf8"));
     expect(QPDF_VERSION).toBe(version);
+  });
+});
+
+describe("restoreEncryptionWith", () => {
+  it("gives a changed file the encryption, the passwords, and the permissions of the original", async () => {
+    for (const bits of ["256", "128"]) {
+      const flags = bits === "128" ? ["--use-aes=n", "--"] : ["--"];
+      const encrypt = await run(await twoPages(), ["--allow-weak-crypto", "--encrypt", "", "owner", bits, "--modify=form", "--extract=n", ...flags, QPDF_IN, QPDF_OUT]);
+      const original = encrypt.output!;
+      const changed = await openPdf(await unlockWith(run, original, ""));
+      changed.addPage([50, 50]);
+      const restored = await restoreEncryptionWith(run, await changed.save(), original);
+      expect(await encryptionInfo(restored, "")).toEqual(await encryptionInfo(original, ""));
+      expect((await encryptionInfo(restored, "owner")).ownerpasswordmatched).toBe(true);
+      expect((await openPdf(await unlockWith(run, restored, ""))).getPageCount()).toBe(3);
+    }
+  });
+
+  it("uses paths that the glue of qpdf reads without a TextDecoder", () => {
+    for (const path of [QPDF_IN, QPDF_OUT, QPDF_ORIGINAL]) expect(path.length, path).toBeLessThanOrEqual(16);
   });
 });
 

@@ -57,8 +57,14 @@ Nav pages 1-11 by local demand: unir (1.0M), comprimir (389K), editar (277K + 65
 - `howToName`: "Cómo {h1Lower} online gratis". Every h1 starts with an infinitive ("Unir archivos PDF", "Abrir y leer un PDF"), so the lowercased h1 reads as a verb phrase after "Cómo".
 - `errorDetails`: Spanish quotation marks « » replace the English straight quotes around `{part}`.
 - Plural of "PDF": invariable in Spanish ("dos PDF", "los PDF"), per RAE. "archivos PDF" is used where a countable noun reads better.
-- The edit-page FAQ about question marks adds "incluidas la ñ y las vocales con tilde" to the WinAnsi explanation, because a Spanish reader's first worry is whether their own letters work.
+- The edit-page FAQ about languages replaces the old FAQ about question marks: the text tool now writes each script that its fonts have.
 
 ## Term glossary (one term per concept)
 
 archivo (file), página (page), subir (upload), descargar (download), navegador (browser), dispositivo (device), recuadro (the drop box), contraseña (password), marca de agua (watermark), computadora (desktop computer), teléfono (phone), ratón (mouse), presionar (press a key), tocar (tap), hacer clic (click), arrastrar (drag), elegir (choose), añadir (add), quitar (remove a file / password), eliminar (delete a page or item), rotar (rotate), nítido (sharp), sin pérdida (lossless).
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `rellenar-pdf`, kind fill): rellenar pdf / escribir en pdf. "rellenar" (Spain, understood everywhere) in the copy; "llenar pdf" (Latin America) in the keywords, together with "escribir en pdf".
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form formulario · field campo · check mark (tool) Marca · box casilla · date fecha · signature firma · lock bloquear · value valor.

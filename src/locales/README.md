@@ -57,7 +57,7 @@ Export `pages: readonly LocalePage[]`. Each entry is one tool page of your langu
 
 ### (a) One nav page per kind, all kinds required
 
-`kind` is one of the values of `ToolKind` in `src/lib/tools.ts`: `merge`, `split`, `rotate`, `organize`, `images-to-pdf`, `pdf-to-images`, `view`, `compress`, `unlock`, `protect`, `edit`. Every kind must have exactly one page with `nav: true`. That page appears in the header, the home grid, and the footer. The English nav pages are the ones with `nav: true` in `src/lib/tools.ts`.
+`kind` is one of the values of `ToolKind` in `src/lib/tools.ts`: `merge`, `split`, `rotate`, `organize`, `images-to-pdf`, `pdf-to-images`, `view`, `compress`, `unlock`, `protect`, `edit`, `fill`. Every kind must have exactly one page with `nav: true`. That page appears in the header, the home grid, and the footer. The English nav pages are the ones with `nav: true` in `src/lib/tools.ts`.
 
 ### (b) Variants are optional
 

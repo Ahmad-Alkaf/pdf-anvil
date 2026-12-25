@@ -59,7 +59,13 @@ Style: "bạn" for the user, imperative for steps, sentence case in titles (Viet
 - `edit.whiteout`: no established Vietnamese word. "Che trắng" (cover with white) was chosen over "xóa trắng" (delete white), because the FAQ says the covered text stays in the file; "xóa" would promise removal.
 - `edit.text`: "Văn bản" for the tool and the text box (standard UI term), "chữ" when the copy talks about letters on the page. The English "Text" covers both.
 - `pdfToImages.summary`: the arrow "→" is kept; it reads fine in Vietnamese.
-- Edit tool and Vietnamese text: the standard PDF fonts (WinAnsi) cannot encode most Vietnamese letters (ă, ơ, ư, đ, and every tone-marked vowel), so the text tool prints "?" for them. The English "special character" FAQ was rewritten as "Vì sao chữ tiếng Việt có dấu hiện thành dấu hỏi?" on `chinh-sua-pdf`, with the workaround (type without diacritics, or add the text as an image). Product suggestion for the owner: embed a Vietnamese-capable font in the edit tool before promoting the Vietnamese edit and sign pages.
+- Edit tools and Vietnamese text: the text tool and the form fields write each Vietnamese letter with its marks (Noto Sans, embedded as a subset). The FAQ "Tôi có thể gõ tiếng Việt có dấu không?" on `edit-pdf` says so.
 - `sign-pdf` title: "Upload Your Signature" would contradict "No Upload" in Vietnamese ("tải lên" is the same word), so the title says "chèn ảnh chữ ký" (insert a signature image).
 - `common.keywords` keeps exactly seven entries because the test compares the flattened key set.
 - `about.limits[2]`: "100 MiB" and other units stay in Latin, as on Vietnamese tech sites.
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `dien-form-pdf`, kind fill): điền form pdf / điền biểu mẫu pdf. "form" is the word that people type, "biểu mẫu" is the correct word: the name has the first, the h1 and the copy have the second.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form biểu mẫu (form in the name) · field ô · check mark dấu tích · date ngày · signature chữ ký · lock khóa · value nội dung đã điền.

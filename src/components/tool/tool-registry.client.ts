@@ -28,4 +28,5 @@ export const TOOL_COMPONENTS: Record<ToolKind, ComponentType<ToolProps>> = {
   unlock: dynamic(() => import("./tools/unlock-tool").then((m) => m.UnlockTool), { ssr: false, loading: ToolPlaceholder }),
   protect: dynamic(() => import("./tools/protect-tool").then((m) => m.ProtectTool), { ssr: false, loading: ToolPlaceholder }),
   edit: dynamic(() => import("./tools/edit-tool").then((m) => m.EditTool), { ssr: false, loading: ToolPlaceholder }),
+  fill: dynamic(() => import("./tools/fill-tool").then((m) => m.FillTool), { ssr: false, loading: ToolPlaceholder }),
 };

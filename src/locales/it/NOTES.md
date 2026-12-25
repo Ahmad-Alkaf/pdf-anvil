@@ -62,10 +62,16 @@ Nav pages 1-11 by Italian demand: unisci (1), comprimere (2), modificare (3), di
 - `errorDetails`: Italian guillemets « » replace the English straight quotes around `{part}`. Guillemets also mark quoted UI labels in FAQ prose.
 - `footer.byline`: "Un prodotto di {brand}".
 - Plural of "PDF" and "file": both invariable in Italian ("due PDF", "i file"); `fileCount.other` therefore equals `fileCount.one` except for the number.
-- The edit-page FAQ about question marks adds the Italian accented vowels (à, è, é, ì, ò, ù) to the WinAnsi explanation, because an Italian reader's first worry is whether their own letters work.
+- The edit-page FAQ about languages replaces the old FAQ about question marks: the text tool now writes each script that its fonts have.
 - "Privacy by design" heading: "Sicuro e privato fin dalla progettazione" (the wording of the Italian GDPR translation), not the anglicism "per design".
 - `sign-pdf` title: "Disegna la firma o usa un'immagine" instead of "carica un'immagine", so the title does not say "upload" next to "senza caricare".
 
 ## Term glossary (one term per concept)
 
 file (file, invariable), pagina (page), caricare / caricamento (upload), scaricare / download (download, verb / noun), browser, dispositivo (device), computer (desktop computer), telefono (phone), riquadro (the drop box), password, filigrana (watermark), account, mouse, fai clic (click), tocca (tap), premi (press a key), trascina (drag), digita (type), scegli (choose), seleziona (select), aggiungi (add), rimuovi (remove a file or a password), elimina (delete a page or an item), ruota (rotate), riordina (reorder), nitido (sharp), senza perdita (lossless), ricodificare (re-encode), grafica vettoriale (vector graphics), crittografia / crittografato (encryption / encrypted), lettore PDF (PDF viewer or reader as a program; "visualizzatore" only in keywords), scheda (browser tab), popup, miniatura (thumbnail), elemento (item), font (typeface), bianchetto (whiteout), evidenziare / evidenziazione (highlight), gratis (free; "gratuito" as an adjective before a noun).
+
+## Fill PDF form
+
+- `fill-pdf-form` (slug `compilare-pdf`, kind fill): compilare pdf / scrivere su pdf. "compila pdf" and "scrivere su pdf" are keywords.
+- Priority 6, after the five tools of the desktop header. Each priority from 6 up in the lists above moved up by one.
+- Terms: form modulo · field campo · check mark spunta · box casella · date data · signature firma · lock bloccare · value valore.

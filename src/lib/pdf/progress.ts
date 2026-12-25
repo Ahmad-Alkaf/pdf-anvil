@@ -8,6 +8,8 @@
 export type ProgressStep =
   | { key: "reading" }
   | { key: "saving" }
+  /** Reads the saved file again. */
+  | { key: "checking" }
   | { key: "reading-file"; index: number; total: number }
   | { key: "image"; index: number; total: number }
   | { key: "placing"; index: number; total: number }

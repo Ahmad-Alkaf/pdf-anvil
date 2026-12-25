@@ -53,7 +53,8 @@ describe("TOOLS registry", () => {
     // ToolPlaceholder renders <Dropzone accept={tool.accept} multiple={tool.multiple} capture={tool.capture} />.
     for (const [line, kind] of clientRegistryEntries()) expect(line, kind).toContain("loading: ToolPlaceholder");
     for (const tool of NAV_TOOLS) {
-      const first = readSource(`../src/components/tool/tools/${tool.kind}-tool.tsx`).match(/<Dropzone\s[\s\S]*?\/>/)?.[0] ?? "";
+      const component = tool.kind === "fill" ? "edit" : tool.kind; // fill-tool.tsx only renders the EditTool
+      const first = readSource(`../src/components/tool/tools/${component}-tool.tsx`).match(/<Dropzone\s[\s\S]*?\/>/)?.[0] ?? "";
       expect(first, tool.kind).toContain("accept={tool.accept}");
       expect(first, tool.kind).not.toMatch(/\b(compact|label|disabled)\b/);
       expect(/\bmultiple(?!=\{false\})/.test(first), tool.kind).toBe(tool.multiple);
@@ -166,12 +167,20 @@ describe("TOOLS registry", () => {
     expect(viewer!.faq.some((f) => /what is a pdf reader/i.test(f.q))).toBe(true);
   });
 
+  it("registers fill as a nav tool that the other two pages of the editor point to", () => {
+    const fill = getTool("fill-pdf-form");
+    expect(fill).toMatchObject({ kind: "fill", nav: true, input: "pdf", output: "pdf", icon: "ClipboardPen", actionLabel: "Save PDF" });
+    expect(fill!.keywords).toEqual(expect.arrayContaining(["fill pdf form", "pdf filler", "fillable pdf"]));
+    expect(fill!.related).toEqual(expect.arrayContaining(["sign-pdf", "edit-pdf"]));
+    for (const slug of ["edit-pdf", "sign-pdf"]) expect(getTool(slug)!.related, slug).toContain("fill-pdf-form");
+  });
+
   it("registers edit as a nav tool with a sign-pdf variant that starts with the Draw tool", () => {
     const edit = getTool("edit-pdf");
     expect(edit).toMatchObject({ kind: "edit", nav: true, input: "pdf", output: "pdf", icon: "PenLine", actionLabel: "Save PDF" });
     expect(edit!.keywords).toEqual(expect.arrayContaining(["pdf editor", "pdf editor free", "edit pdf", "edit pdf online", "free pdf editor"]));
     expect(edit!.faq.some((f) => /change the text that is already/i.test(f.q))).toBe(true);
-    expect(edit!.faq.some((f) => /question mark/i.test(f.q))).toBe(true);
+    expect(edit!.faq.some((f) => /which languages can i type/i.test(f.q))).toBe(true);
     expect(edit!.faq.some((f) => /how do i sign/i.test(f.q))).toBe(true);
     expect(edit!.defaults?.tool).toBeUndefined();
     expect(edit!.related).toContain("sign-pdf");

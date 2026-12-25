@@ -15,21 +15,22 @@ export interface PdfDocumentState {
 }
 
 const EMPTY: PdfDocumentState = { doc: null, pageCount: 0, loading: false, error: null };
+const LOADING: PdfDocumentState = { ...EMPTY, loading: true };
 
 /**
  * Open a File with pdf.js for page count and thumbnails.
  * The buffer given to pdf.js is transferred to its worker, so this hook reads
  * its own copy and never shares bytes with pdf-lib.
  */
-export function usePdfDocument(file: File | null): PdfDocumentState {
+export function usePdfDocument(file: Pick<File, "arrayBuffer"> | null): PdfDocumentState {
   const messages = useMessages();
-  const [state, setState] = useState<PdfDocumentState>(EMPTY);
-  const [trackedFile, setTrackedFile] = useState<File | null>(file);
+  const [state, setState] = useState<PdfDocumentState>(file ? LOADING : EMPTY);
+  const [trackedFile, setTrackedFile] = useState(file);
 
   // Adjust state during render when the file changes (no setState in effect).
   if (file !== trackedFile) {
     setTrackedFile(file);
-    setState(file ? { ...EMPTY, loading: true } : EMPTY);
+    setState(file ? LOADING : EMPTY);
   }
 
   useEffect(() => {

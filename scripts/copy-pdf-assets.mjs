@@ -5,8 +5,10 @@
 //     (used by src/lib/pdf/pdfjs.ts)
 //   - qpdf compiled to WebAssembly (glue + wasm from the pdfstudio package)
 //     -> public/qpdf/<version>/    (used by src/lib/pdf/qpdf.ts)
+//   - HarfBuzz compiled to WebAssembly (from the harfbuzzjs package)
+//     -> public/harfbuzz/<version>/    (used by src/lib/text/browser-engine.ts)
 // Runs before `next dev` and `next build` (npm pre-scripts).
-// public/pdfjs/ and public/qpdf/ are git-ignored and regenerated on every run.
+// public/pdfjs/, public/qpdf/, and public/harfbuzz/ are git-ignored and regenerated on every run.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,4 +53,9 @@ copyPackageAssets("pdfjs-dist", "pdfjs", [
 copyPackageAssets("pdfstudio", "qpdf", [
   ["dist/wasm/qpdf.js", "qpdf.js"],
   ["dist/wasm/qpdf.wasm", "qpdf.wasm"],
+]);
+
+copyPackageAssets("harfbuzzjs", "harfbuzz", [
+  ["LICENSE", "LICENSE.txt"],
+  ["dist/harfbuzz.wasm", "harfbuzz.wasm"],
 ]);

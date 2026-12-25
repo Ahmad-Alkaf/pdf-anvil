@@ -2,9 +2,15 @@
 // failed qpdf run to a PdfError. No I/O, no wasm: this file is unit-tested.
 import { PdfError } from "./errors";
 
-/** Paths inside the in-memory file system of one qpdf run. */
+/**
+ * Paths inside the in-memory file system of one qpdf run. At most 16
+ * characters: the glue of qpdf reads a longer path with TextDecoder from the
+ * wasm memory, and Chromium 156 refuses that ("must not be resizable").
+ */
 export const QPDF_IN = "/job/in.pdf";
 export const QPDF_OUT = "/job/out.pdf";
+/** A second input file: the original of an encrypted form. */
+export const QPDF_ORIGINAL = "/job/orig.pdf";
 
 export interface ProtectOptions {
   /** Password needed to open the file. Required. */
@@ -47,6 +53,14 @@ export function protectArgs(options: ProtectOptions): string[] {
     QPDF_IN,
     QPDF_OUT,
   ];
+}
+
+/**
+ * Encrypt with the keys, passwords, and permissions of the original file,
+ * which opens with no password. Some old forms use weak encryption: it stays as it was.
+ */
+export function restoreEncryptionArgs(): string[] {
+  return ["--allow-weak-crypto", `--copy-encryption=${QPDF_ORIGINAL}`, "--encryption-file-password=", QPDF_IN, QPDF_OUT];
 }
 
 /** Map a failed qpdf run to a PdfError with a user message. Never echoes a password. */

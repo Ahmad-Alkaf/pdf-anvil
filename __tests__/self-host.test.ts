@@ -72,6 +72,14 @@ describe("self-host nginx config (docker/nginx.conf)", () => {
     expect(pattern.test("/\tevil.com/")).toBe(false);
   });
 
+  it("lets the browser keep the files in a version folder, on Cloudflare and with nginx", () => {
+    // /qpdf/ has no rule for Cloudflare.
+    for (const folder of ["pdfjs", "fonts", "harfbuzz"]) {
+      expect(cloudflareHeaders, folder).toContain(`/${folder}/*\n  Cache-Control: public, max-age=31536000, immutable`);
+      expect(nginxConf, folder).toMatch(new RegExp(`location /${folder}/ \\{\\s*expires 1y;`));
+    }
+  });
+
   it("does not serve the Cloudflare header file", () => {
     expect(nginxConf).toMatch(/location = \/_headers \{\s*return 404;\s*\}/);
   });

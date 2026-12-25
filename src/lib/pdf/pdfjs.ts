@@ -7,7 +7,7 @@
 // with a dynamic import and never during SSR.
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
-import { PdfError } from "./errors";
+import { fetchAsset } from "@/lib/fetch-asset";
 
 type Pdfjs = typeof import("pdfjs-dist");
 
@@ -83,18 +83,13 @@ const preloaded = new Map<string, Promise<void>>();
 function preloadFile(url: string): Promise<void> {
   let promise = preloaded.get(url);
   if (!promise) {
-    promise = (async () => {
-      let response = await fetch(url);
-      // public/_headers gives the one-year header to a 404 under /pdfjs/ too:
-      // replace a stored error response one time.
-      if (!response.ok) response = await fetch(url, { cache: "reload" });
-      if (!response.ok) throw new PdfError("network"); // no detail: the URL is not for the user
-      // Read the whole body: the browser keeps only a complete response.
-      await response.arrayBuffer();
-    })().catch((err: unknown) => {
-      preloaded.delete(url);
-      throw err;
-    });
+    promise = fetchAsset(url).then(
+      () => {},
+      (err: unknown) => {
+        preloaded.delete(url);
+        throw err;
+      },
+    );
     preloaded.set(url, promise);
   }
   return promise;

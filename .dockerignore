@@ -5,6 +5,7 @@ node_modules
 coverage
 public/pdfjs
 public/qpdf
+public/harfbuzz
 .env*
 !.env.example
 .claude

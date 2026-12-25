@@ -43,6 +43,8 @@ export function progressLabel(m: Messages, step: ProgressStep | undefined): stri
       return p.reading;
     case "saving":
       return p.saving;
+    case "checking":
+      return p.checking;
     case "reading-file":
       return format(p.readingFile, { i: step.index, total: step.total });
     case "image":

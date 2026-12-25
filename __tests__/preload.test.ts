@@ -322,7 +322,7 @@ describe("qpdf worker", () => {
     const input = new Uint8Array([1]);
     await listener!({ data: { id: 2, glueUrl: "g", wasmUrl: "w", job: { input, args: ["--check"] } } });
     expect(loadEngine).toHaveBeenCalledTimes(1);
-    expect(runWithEngine).toHaveBeenCalledWith({ engine: true }, input, ["--check"]);
+    expect(runWithEngine).toHaveBeenCalledWith({ engine: true }, input, ["--check"], undefined);
     expect(postMessage).toHaveBeenLastCalledWith(
       { id: 2, ok: true, run: { exitCode: 0, stdout: "", stderr: "", output: null } },
       [],
