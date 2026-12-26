@@ -104,9 +104,9 @@ function fillHoles({ data, width, height }: Plane, hole: Uint8Array): Plane {
  * shadow or a printed picture. A shadow is even and has the color of the paper: there the light is dark.
  * Else it is a picture, and the light comes from the paper around it.
  *
- * `pictures`: the part of the page that is a picture, 0 to 1.
+ * `small`: the small copy of the page. `pictures`: the part of the page that is a picture, 0 to 1.
  */
-export function paperLight(page: Pixels): { light: Plane[]; pictures: number } {
+export function paperLight(page: Pixels): { light: Plane[]; small: Plane[]; pictures: number } {
   const small = shrink(page, SMALL);
   const { width, height } = small[0];
   const logs = small.map(logarithm);
@@ -134,27 +134,27 @@ export function paperLight(page: Pixels): { light: Plane[]; pictures: number } {
   // A bright place in a picture belongs to the picture.
   const picture = Uint8Array.from(extreme(extreme(pictures, PRINT, 1), PRINT, -1).data);
   const light = first.map((channel, c) => {
-    const data = channel.data.map((v, i) => Math.max(v, slow[c][i] * Math.max(part(0, i), part(1, i), part(2, i)) * (1 - SAME_COLOR)));
+    const data = channel.data.map((v, i) => Math.max(1, v, slow[c][i] * Math.max(part(0, i), part(1, i), part(2, i)) * (1 - SAME_COLOR)));
     return boxBlur(fillHoles({ ...channel, data }, picture), 2);
   });
-  return { light, pictures: picture.reduce((sum, v) => sum + v, 0) / picture.length };
+  return { light, small, pictures: picture.reduce((sum, v) => sum + v, 0) / picture.length };
 }
 
-/** Calls `visit` for each row of the page (or for one of `step` rows), with the light at each pixel of the row for the three channels. */
-export function eachRow({ width, height }: Pixels, light: Plane[], visit: (y: number, rows: Float32Array[]) => void, step = 1) {
-  const { width: w, height: h } = light[0];
+/** Calls `visit` for each row of the page (or for one of `step` rows), with the value of each small plane at each pixel of the row. */
+export function eachRow({ width, height }: Pixels, planes: Plane[], visit: (y: number, rows: Float32Array[]) => void, step = 1) {
+  const { width: w, height: h } = planes[0];
   const place = (i: number, size: number, small: number) => Math.min(small - 1, Math.max(0, ((i + 0.5) * small) / size - 0.5));
   const left = Int32Array.from({ length: width }, (_, x) => Math.max(0, Math.min(w - 2, Math.floor(place(x, width, w)))));
   const part = Float32Array.from({ length: width }, (_, x) => place(x, width, w) - left[x]);
-  const rows = light.map(() => new Float32Array(width));
+  const rows = planes.map(() => new Float32Array(width));
   const line = new Float32Array(w);
   for (let y = 0; y < height; y += step) {
     const v = place(y, height, h);
     const y0 = Math.max(0, Math.min(h - 2, Math.floor(v)));
-    light.forEach(({ data }, c) => {
+    planes.forEach(({ data }, c) => {
       for (let x = 0; x < w; x++) line[x] = data[y0 * w + x] + (data[(y0 + 1) * w + x] - data[y0 * w + x]) * (v - y0);
       const row = rows[c];
-      for (let x = 0; x < width; x++) row[x] = Math.max(1, line[left[x]] + (line[left[x] + 1] - line[left[x]]) * part[x]);
+      for (let x = 0; x < width; x++) row[x] = line[left[x]] + (line[left[x] + 1] - line[left[x]]) * part[x];
     });
     visit(y, rows);
   }

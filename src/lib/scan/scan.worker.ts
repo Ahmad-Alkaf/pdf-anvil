@@ -11,7 +11,7 @@ import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, ren
 /** Corners are a part of the photo, 0 to 1, as the page is turned. */
 export type ScanJob =
   | { kind: "open"; file: Blob }
-  | { kind: "preview"; photo: Blob; corners: Quad; look: Look | null; full: boolean }
+  | { kind: "preview"; photo: Blob; corners: Quad; look: Look | null; full: boolean; trim: boolean }
   | ({ kind: "page"; file: Blob } & PageJob);
 
 export interface OpenedPhoto {
@@ -102,14 +102,14 @@ async function open(file: Blob): Promise<OpenedPhoto> {
   return { photo: await jpeg(canvas, 0.85), width, height, paper };
 }
 
-async function preview({ photo, corners, look, full }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
+async function preview({ photo, corners, look, full, trim }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
   const { canvas, context } = await draw(photo, () => SCREEN);
   const { width, height } = canvas;
   const page = previewPage(
     context.getImageData(0, 0, width, height),
     mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height })),
     look,
-    full,
+    { full, trim },
   );
   return { image: await toJpeg(page, 0.85), best: page.best, colorful: page.colorful };
 }

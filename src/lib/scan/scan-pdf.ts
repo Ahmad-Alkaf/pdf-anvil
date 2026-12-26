@@ -16,6 +16,8 @@ export interface ScanPage extends Shape {
   /** Quarter turns to the right. */
   turns: number;
   look: Look;
+  /** See PageJob. */
+  trim: boolean;
 }
 
 /** Corners are a part of the photo here. */
@@ -30,8 +32,8 @@ export async function scanToPdf(pages: ScanPage[], size: SheetSize, render: Rend
     const target = doc.addPage([sheet.width * POINTS, sheet.height * POINTS]);
     for (const { page: index, x, y, width, height, round } of sheet.pages) {
       onProgress?.(index, pages.length, { key: "image", index: index + 1, total: pages.length });
-      const { file, corners, turns, look, full } = pages[index];
-      const image = await render({ file, corners: turned(corners, turns), look, width, height, round, full });
+      const { file, corners, turns, look, trim } = pages[index];
+      const image = await render({ file, corners: turned(corners, turns), look, width, height, round, trim });
       const ref = image.jpeg
         ? (await doc.embedJpg(image.jpeg)).ref
         : doc.context.register(

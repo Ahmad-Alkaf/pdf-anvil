@@ -46,6 +46,19 @@ describe("a clean page", () => {
     expect(inkIn(inkOf(photo, measured), 420, 60, 490, 120, 60)).toBeGreaterThan(0.08);
   });
 
+  it("keeps the palest part of a pencil line in black and white, and does not make the letters fat", () => {
+    const line = (x: number, y: number): Rgb | null => {
+      const v = 210 + 21 * Math.sin(x / 10);
+      return y >= 490 && y < 493 && x >= 60 && x < 360 ? [v, v, v] : null;
+    };
+    const photo = lit(letter(line));
+    const ink = inkOf(photo, measure(photo));
+    expect(inkIn(ink, 420, 60, 491, 300, 1)).toBeGreaterThan(0.95);
+    const strokes = inkIn(letter().data.filter((_, i) => i % 4 === 0).map((v) => (v < 100 ? 1 : 0)) as unknown as Uint8Array, 420, 45, 60, 330, 400);
+    expect(inkIn(ink, 420, 45, 60, 330, 400) / strokes).toBeGreaterThan(0.85);
+    expect(inkIn(ink, 420, 45, 60, 330, 400) / strokes).toBeLessThan(1.15);
+  });
+
   it("keeps white text on a dark block in black and white, and has no ink on empty paper", () => {
     const photo = lit(letter(box(0, 0, 420, 50, NAVY), text(40, 15, 200, 21, [250, 250, 250])), shadow);
     const ink = inkOf(photo, measure(photo));
@@ -83,23 +96,30 @@ describe("the best look", () => {
     const sheet = lit(paint(270, 428, [245, 245, 242], text(20, 40, 220, 300)));
     expect(isColorful(card, measure(card))).toBe(true);
     expect(isColorful(sheet, measure(sheet))).toBe(false);
-    expect(previewPage(card, corners(card), null, false)).toMatchObject({ best: "photo", colorful: true });
-    expect(previewPage(sheet, corners(sheet), null, false)).toMatchObject({ best: "gray", colorful: false });
+    expect(previewPage(card, corners(card), null, { full: false, trim: true })).toMatchObject({ best: "photo", colorful: true });
+    expect(previewPage(sheet, corners(sheet), null, { full: false, trim: true })).toMatchObject({ best: "gray", colorful: false });
     // The look of the user wins.
-    expect(previewPage(card, corners(card), "bw", false).ink).toBeDefined();
+    expect(previewPage(card, corners(card), "bw", { full: false, trim: true }).ink).toBeDefined();
   });
 });
 
 describe("renderPage", () => {
   const photo = lit(letter());
   const corners = quad(0, 0, 420, 0, 420, 594, 0, 594);
-  const job = { corners, width: 210, height: 297, round: false, full: false };
+  const job = { corners, width: 210, height: 297, round: false, trim: true };
 
   it("has at most 200 dots for each inch, and no more dots than the photo has", () => {
     expect(renderPage(photo, { ...job, look: "gray", width: 21, height: 29.7 })).toMatchObject({ width: 165, height: 234 });
     expect(renderPage(photo, { ...job, look: "gray" })).toMatchObject({ width: 420, height: 594 });
     // Black and white: two times as many, so that the letters are smooth.
     expect(renderPage(photo, { ...job, look: "bw" })).toMatchObject({ width: 840, height: 1188 });
+  });
+
+  it("leaves out the line at the edge of a paper, but nothing inside the corners of the user", () => {
+    const framed = paint(420, 594, [245, 245, 242], (x, y) => (x < 1 || y < 1 || x > 418 || y > 592 ? [20, 20, 20] : null));
+    const edge = (trim: boolean) => meanOf(renderPage(framed, { ...job, look: "photo", trim }).pixels!, 100, 0, 200, 1)[0];
+    expect(edge(true)).toBeGreaterThan(200);
+    expect(edge(false)).toBeLessThan(60);
   });
 
   it("has no table at the round corners of a card", () => {

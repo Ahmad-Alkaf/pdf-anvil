@@ -12,10 +12,13 @@ const DPI: Record<Look, number> = { color: 200, gray: 200, photo: 300, bw: 300 }
 /** Radius of the corners of a plastic card, as a part of its long side. */
 const CARD_CORNER = 3.18 / 85.6;
 
-/** The edge of a paper is not sharp in a photo. This part of each side goes away, on A4 less than 1 mm, and the dark line with it. */
+/**
+ * The edge of a paper is not sharp in a photo. This part of each side goes away, on A4 less than 1 mm, and
+ * the dark line with it. Only for a paper that the tool is sure of: the corners of the user stay as they are.
+ */
 const TRIM = 0.003;
 
-function trim(corners: Quad): Quad {
+function inside(corners: Quad): Quad {
   const [a, b, c, d, e, f, g, h] = rectToQuad(1, 1, corners);
   return mapQuad(corners, (_, i) => {
     const u = i === 1 || i === 2 ? 1 - TRIM : TRIM;
@@ -40,8 +43,8 @@ export interface PageJob {
   height: number;
   /** A plastic card with round corners. */
   round: boolean;
-  /** The corners are the full photo. */
-  full: boolean;
+  /** The corners are the edge of a paper: the page is without the line at the edge. */
+  trim: boolean;
 }
 
 /** `ink`: 1 for black, 0 for white. */
@@ -60,11 +63,11 @@ export interface PageFacts {
 }
 
 /** The page for the screen. Without a look, it has the best one. */
-export function previewPage(photo: Pixels, corners: Quad, look: Look | null, full: boolean): PageImage & PageFacts {
+export function previewPage(photo: Pixels, corners: Quad, look: Look | null, { full, trim }: { full: boolean; trim: boolean }): PageImage & PageFacts {
   const ratio = paperRatio(corners, photo.width, photo.height);
   const [across, down] = edges(corners);
   const long = Math.min(PREVIEW, Math.max(across, down));
-  const page = straighten(photo, full ? corners : trim(corners), Math.max(8, Math.round(ratio > 1 ? long : long * ratio)), Math.max(8, Math.round(ratio > 1 ? long / ratio : long)));
+  const page = straighten(photo, trim ? inside(corners) : corners, Math.max(8, Math.round(ratio > 1 ? long : long * ratio)), Math.max(8, Math.round(ratio > 1 ? long / ratio : long)));
   const measured = measure(page);
   const colorful = isColorful(page, measured);
   // The pattern and the photo of a card are a part of it.
@@ -84,13 +87,13 @@ export function usefulScale(corners: Quad, { look, width, height }: Pick<PageJob
 }
 
 /** The page for the PDF. */
-export function renderPage(photo: Pixels, { corners, look, width, height, round, full }: PageJob): PageImage {
+export function renderPage(photo: Pixels, { corners, look, width, height, round, trim }: PageJob): PageImage {
   const [across, down] = edges(corners);
   // More pixels than the photo has only make the file larger. In black and white they make the letters smooth.
   const most = look === "bw" ? 2 : 1;
   const perMm = Math.min(DPI[look] / 25.4, most * Math.max(across / width, down / height));
   const size = (mm: number) => Math.max(8, Math.round(mm * perMm));
-  const page = straighten(photo, full ? corners : trim(corners), size(width), size(height));
+  const page = straighten(photo, trim ? inside(corners) : corners, size(width), size(height));
   if (round) clearCorners(page);
   return looked(page, look);
 }

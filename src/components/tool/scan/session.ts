@@ -167,7 +167,7 @@ async function refresh(id: string) {
       const page = find(id);
       if (!page?.photo) return;
       const { corners, turns, look, source } = page;
-      const made = await previewPage({ photo: page.photo.small, corners: turned(corners, turns), look, full: source === "full" });
+      const made = await previewPage({ photo: page.photo.small, corners: turned(corners, turns), look, full: source === "full", trim: isSure(page) });
       const now = find(id);
       if (!now) return;
       if (now.preview) URL.revokeObjectURL(now.preview);
@@ -254,6 +254,9 @@ export function leavePages() {
 /** The tool has a guess for the corners, and the user did not see it yet. */
 export const needsLook = ({ photo, source, seen }: Page) => source === "paper" && !seen && photo?.paper?.sure === false;
 
+/** The corners are those of the tool, and it is sure that they are the edge of the paper. */
+const isSure = ({ photo, source }: Page) => source === "paper" && photo?.paper?.sure === true;
+
 export function shapeOf({ photo, corners, turns, source, colorful }: Page): Shape {
   const { width, height } = photo!;
   const points = mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height }));
@@ -262,4 +265,4 @@ export function shapeOf({ photo, corners, turns, source, colorful }: Page): Shap
 
 /** The pages with a photo, for scanToPdf(). */
 export const readyPages = (pages: readonly Page[]): ScanPage[] =>
-  pages.flatMap((page) => (page.photo ? [{ ...shapeOf(page), file: page.photo.file, corners: page.corners, turns: page.turns, look: lookOf(page) ?? "color" }] : []));
+  pages.flatMap((page) => (page.photo ? [{ ...shapeOf(page), file: page.photo.file, corners: page.corners, turns: page.turns, look: lookOf(page) ?? "color", trim: isSure(page) }] : []));

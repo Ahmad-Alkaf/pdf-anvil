@@ -62,7 +62,7 @@ describe("layoutSheets", () => {
 });
 
 describe("scanToPdf", () => {
-  const page = (more: Partial<ScanPage> = {}): ScanPage => ({ ...A4, file: new Blob(["photo"]), corners: FULL_PHOTO, turns: 0, look: "gray", ...more });
+  const page = (more: Partial<ScanPage> = {}): ScanPage => ({ ...A4, file: new Blob(["photo"]), corners: FULL_PHOTO, turns: 0, look: "gray", trim: true, ...more });
 
   it("makes one page for each sheet, one photo at a time, in the order of the list", async () => {
     const jpeg = await makeImage("jpeg", 30, 40);
