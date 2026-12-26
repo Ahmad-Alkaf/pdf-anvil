@@ -72,6 +72,17 @@ export function previewPage(photo: Pixels, corners: Quad, look: Look | null, ful
   return { ...looked(page, look ?? best, measured), best, colorful };
 }
 
+/**
+ * How much smaller the photo can be before the PDF page loses something: the far edge of the paper, which
+ * is the shortest one, still has a pixel for each pixel of the page. A larger photo only costs time and memory.
+ */
+export function usefulScale(corners: Quad, { look, width, height }: Pick<PageJob, "look" | "width" | "height">): number {
+  const perMm = DPI[look] / 25.4;
+  const across = Math.min(distance(corners[0], corners[1]), distance(corners[3], corners[2]));
+  const down = Math.min(distance(corners[0], corners[3]), distance(corners[1], corners[2]));
+  return Math.min(1, perMm * Math.max(width / across, height / down));
+}
+
 /** The page for the PDF. */
 export function renderPage(photo: Pixels, { corners, look, width, height, round, full }: PageJob): PageImage {
   const [across, down] = edges(corners);

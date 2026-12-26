@@ -26,7 +26,7 @@ If PDF Anvil is useful to you, please star this repository. A star helps other p
 | [Protect PDF](https://pdf-anvil.com/protect-pdf) | Add a password. The file is encrypted with AES-256 in your browser. |
 | [Unlock PDF](https://pdf-anvil.com/unlock-pdf) | Remove the password from a PDF when you know the password. |
 | [Image to PDF](https://pdf-anvil.com/image-to-pdf) | Combine JPG, PNG, and WebP images into one PDF. |
-| [Scan to PDF](https://pdf-anvil.com/scan-to-pdf) | Take a photo of each page with your phone camera and get one PDF. |
+| [Scan to PDF](https://pdf-anvil.com/scan-to-pdf) | Take a photo of a paper with your phone. The tool finds the paper, makes the page straight, and removes shadows. Two sides of an ID card fit on one page. |
 | [PDF to Image](https://pdf-anvil.com/pdf-to-image) | Turn PDF pages into JPG or PNG files at the resolution you choose. |
 | [PDF Viewer](https://pdf-anvil.com/pdf-viewer) | Read, zoom, and print a PDF. |
 

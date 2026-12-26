@@ -10,16 +10,23 @@ const RED = 0.3;
 const GREEN = 0.59;
 const BLUE = 0.11;
 
-/** Each value of the page as a part of the light: empty paper is about 1. `out` has 4 values for each pixel. */
-function levels(page: Pixels, light: Plane[], each: (i: number, r: number, g: number, b: number) => void, step = 1) {
+type Row = Float32Array;
+
+/**
+ * Calls `each` for each row of the page (or for one of `step` rows), with the values of its pixels as a
+ * part of the light: empty paper is about 1. A place outside of the photo is empty paper.
+ */
+function levels(page: Pixels, light: Plane[], each: (y: number, red: Row, green: Row, blue: Row) => void, step = 1) {
   const { data, width } = page;
-  const visit = (y: number, [red, green, blue]: Float32Array[]) => {
-    for (let x = 0; x < width; x += step) {
-      const i = y * width + x;
-      // A place outside of the photo is empty paper.
-      if (data[i * 4 + 3] === 0) each(i, 2, 2, 2);
-      else each(i, data[i * 4] / red[x], data[i * 4 + 1] / green[x], data[i * 4 + 2] / blue[x]);
+  const [r, g, b] = [0, 1, 2].map(() => new Float32Array(width));
+  const visit = (y: number, [red, green, blue]: Row[]) => {
+    for (let x = 0, at = y * width * 4; x < width; x++, at += 4) {
+      const outside = data[at + 3] === 0;
+      r[x] = outside ? 2 : data[at] / red[x];
+      g[x] = outside ? 2 : data[at + 1] / green[x];
+      b[x] = outside ? 2 : data[at + 2] / blue[x];
     }
+    each(y, r, g, b);
   };
   eachRow(page, light, visit, step);
 }
@@ -51,29 +58,25 @@ export function measure(page: Pixels): Measured {
   const { light: brightest, pictures } = paperLight(page);
   // Grain makes the brightest values too bright, most in the blue. Without this correction, white paper gets yellow.
   const each = brightest.map(() => new Uint32Array(LEVELS));
-  const [reds, greens, blues] = each;
-  const countEach = (_: number, r: number, g: number, b: number) => {
-    reds[Math.round(r * 100)]++;
-    greens[Math.round(g * 100)]++;
-    blues[Math.round(b * 100)]++;
-  };
+  const countEach = (_: number, ...rows: Row[]) =>
+    rows.forEach((row, c) => {
+      for (let x = 0; x < row.length; x += SPARSE) each[c][Math.round(row[x] * 100)]++;
+    });
   levels(page, brightest, countEach, SPARSE);
   const papers = each.map((counts) => paperOf(counts) / 100);
   const light = brightest.map((channel, c) => ({ ...channel, data: channel.data.map((v) => v * papers[c]) }));
 
   const counts = new Uint32Array(LEVELS);
   let total = 0;
-  levels(
-    page,
-    light,
-    (_, r, g, b) => {
-      const v = Math.round((RED * r + GREEN * g + BLUE * b) * 100);
-      if (v >= LEVELS) return;
+  const countGray = (_: number, r: Row, g: Row, b: Row) => {
+    for (let x = 0; x < r.length; x += SPARSE) {
+      const v = Math.round((RED * r[x] + GREEN * g[x] + BLUE * b[x]) * 100);
+      if (v >= LEVELS) continue;
       counts[v]++;
       total++;
-    },
-    SPARSE,
-  );
+    }
+  };
+  levels(page, light, countGray, SPARSE);
   const paper = paperOf(counts);
   let white = paper;
   while (white > 80 && counts[white] > counts[paper] * 0.1) white--;
@@ -96,22 +99,23 @@ export function cleanPage(page: Pixels, look: "color" | "gray", { light, white, 
   const out = new Uint8ClampedArray(width * height * 4);
   // A dark color is not a black: with the full correction, a dark red or blue would lose its color.
   const tone = curve(look === "gray" ? black / white : black / white / 2);
-  levels(page, light, (i, red, green, blue) => {
-    const at = i * 4;
-    if (look === "gray") {
-      out[at] = out[at + 1] = out[at + 2] = 255 * tone((RED * red + GREEN * green + BLUE * blue) / white);
-    } else {
-      // The three channels change by the same factor, so a color stays the same color.
-      const r = Math.min(1, red / white);
-      const g = Math.min(1, green / white);
-      const b = Math.min(1, blue / white);
-      const most = Math.max(r, g, b, 0.01);
-      const factor = (255 * tone(most)) / most;
-      out[at] = r * factor;
-      out[at + 1] = g * factor;
-      out[at + 2] = b * factor;
+  levels(page, light, (y, red, green, blue) => {
+    for (let x = 0, at = y * width * 4; x < width; x++, at += 4) {
+      if (look === "gray") {
+        out[at] = out[at + 1] = out[at + 2] = 255 * tone((RED * red[x] + GREEN * green[x] + BLUE * blue[x]) / white);
+      } else {
+        // The three channels change by the same factor, so a color stays the same color.
+        const r = Math.min(1, red[x] / white);
+        const g = Math.min(1, green[x] / white);
+        const b = Math.min(1, blue[x] / white);
+        const most = Math.max(r, g, b, 0.01);
+        const factor = (255 * tone(most)) / most;
+        out[at] = r * factor;
+        out[at + 1] = g * factor;
+        out[at + 2] = b * factor;
+      }
+      out[at + 3] = 255;
     }
-    out[at + 3] = 255;
   });
   return { data: out, width, height };
 }
@@ -124,8 +128,8 @@ export function inkOf(page: Pixels, { light, white, black }: Measured): Uint8Arr
   const { width, height } = page;
   const tone = curve(black / white);
   const gray = plane(width, height);
-  levels(page, light, (i, r, g, b) => {
-    gray.data[i] = tone((RED * r + GREEN * g + BLUE * b) / white);
+  levels(page, light, (y, r, g, b) => {
+    for (let x = 0; x < width; x++) gray.data[y * width + x] = tone((RED * r[x] + GREEN * g[x] + BLUE * b[x]) / white);
   });
   const around = boxBlur(gray, Math.round(Math.max(width, height) / 100)).data;
   const smooth = boxBlur(gray, 1).data;
@@ -177,13 +181,16 @@ export function bestLook(page: Pixels, { light, white }: Measured): Exclude<Look
   let total = 0;
   let paper = 0;
   let color = 0;
-  levels(page, light, (_, red, green, blue) => {
-    const least = Math.min(1, Math.min(red, green, blue) / white);
-    const most = Math.min(1, Math.max(red, green, blue) / white);
-    total++;
-    if (least > 0.8) paper++;
-    if (most - least > 0.25) color++;
-  }, 2);
+  const count = (_: number, red: Row, green: Row, blue: Row) => {
+    for (let x = 0; x < red.length; x += 2) {
+      const least = Math.min(1, Math.min(red[x], green[x], blue[x]) / white);
+      const most = Math.min(1, Math.max(red[x], green[x], blue[x]) / white);
+      total++;
+      if (least > 0.8) paper++;
+      if (most - least > 0.25) color++;
+    }
+  };
+  levels(page, light, count, 2);
   if (paper < total / 2) return "photo";
   return color > total * 0.0003 ? "color" : "gray";
 }

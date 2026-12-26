@@ -6,7 +6,7 @@ import type { Look } from "./clean";
 import { type FoundPaper, findPaper } from "./find-paper";
 import { mapQuad, type Quad } from "./geometry";
 import type { Pixels } from "./pixels";
-import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage } from "./render";
+import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage, usefulScale } from "./render";
 
 /** Corners are a part of the photo, 0 to 1, as the page is turned. */
 export type ScanJob =
@@ -58,8 +58,8 @@ const UPRIGHT: Record<Orientation, (w: number, h: number) => [number, number, nu
 
 class UnreadableImage extends Error {}
 
-/** The upright photo, at most `longSide` pixels long. Browsers do not agree on the EXIF orientation here, so this file obeys it itself. */
-async function draw(file: Blob, longSide: number) {
+/** The upright photo. `longSide` gets the size of the photo, and gives the longest side to draw. Browsers do not agree on the EXIF orientation here, so this file obeys it itself. */
+async function draw(file: Blob, longSide: (width: number, height: number) => number) {
   let bytes: Uint8Array | null = new Uint8Array(await file.arrayBuffer());
   const orientation = jpegOrientation(bytes);
   const stored = orientation === 1 ? file : new Blob([withoutOrientation(bytes) as BlobPart], { type: file.type });
@@ -69,7 +69,7 @@ async function draw(file: Blob, longSide: number) {
   });
   const { width: w, height: h } = bitmap;
   const [width, height] = orientation >= 5 ? [h, w] : [w, h];
-  const scale = Math.min(1, longSide / Math.max(width, height));
+  const scale = Math.min(1, longSide(width, height) / Math.max(width, height));
   const canvas = new OffscreenCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.fillStyle = "#fff"; // behind a transparent PNG
@@ -97,13 +97,13 @@ async function toJpeg(image: PageImage, quality: number): Promise<Blob> {
 }
 
 async function open(file: Blob): Promise<OpenedPhoto> {
-  const { canvas, context, width, height } = await draw(file, SCREEN);
+  const { canvas, context, width, height } = await draw(file, () => SCREEN);
   const paper = findPaper(context.getImageData(0, 0, canvas.width, canvas.height));
   return { photo: await jpeg(canvas, 0.85), width, height, paper };
 }
 
 async function preview({ photo, corners, look, full }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
-  const { canvas, context } = await draw(photo, SCREEN);
+  const { canvas, context } = await draw(photo, () => SCREEN);
   const { width, height } = canvas;
   const page = previewPage(
     context.getImageData(0, 0, width, height),
@@ -115,7 +115,9 @@ async function preview({ photo, corners, look, full }: Extract<ScanJob, { kind: 
 }
 
 async function page({ file, corners, ...job }: Extract<ScanJob, { kind: "page" }>): Promise<RenderedPage> {
-  const { canvas, context } = await draw(file, LARGEST);
+  const useful = (width: number, height: number) =>
+    Math.max(width, height) * usefulScale(mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height })), job);
+  const { canvas, context } = await draw(file, (width, height) => Math.min(LARGEST, useful(width, height)));
   const points = mapQuad(corners, ({ x, y }) => ({ x: x * canvas.width, y: y * canvas.height }));
   // Only the part with the paper: the pixels of a 12 megapixel photo need 48 MB.
   const left = Math.max(0, Math.floor(Math.min(...points.map((p) => p.x))) - 2);
