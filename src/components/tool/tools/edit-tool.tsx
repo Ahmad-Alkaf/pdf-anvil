@@ -158,7 +158,7 @@ export function EditTool({ tool }: { tool: ToolPage }) {
             />
           ))}
       </div>
-      {asking && <UnsavedDialog name={file.name} onKeep={() => setAsking(false)} onDiscard={reset} />}
+      {asking && <UnsavedDialog title={m.unsaved.title} text={format(m.unsaved.text, { name: file.name })} discard={m.unsaved.discard} onKeep={() => setAsking(false)} onDiscard={reset} />}
     </>
   );
 }
