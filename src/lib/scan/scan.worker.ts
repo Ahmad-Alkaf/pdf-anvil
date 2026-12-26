@@ -1,0 +1,156 @@
+// Web Worker of the scan tool: opens photos, finds the paper, and makes the pages, so that the page
+// stays quick. Started by scanner.ts. A request without a job only loads the script (the preload).
+import { zlibSync } from "fflate";
+import { jpegOrientation, type Orientation, withoutOrientation } from "@/lib/pdf/exif";
+import type { Look } from "./clean";
+import { type FoundPaper, findPaper } from "./find-paper";
+import { mapQuad, type Quad } from "./geometry";
+import type { Pixels } from "./pixels";
+import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage } from "./render";
+
+/** Corners are a part of the photo, 0 to 1, as the page is turned. */
+export type ScanJob =
+  | { kind: "open"; file: Blob }
+  | { kind: "preview"; photo: Blob; corners: Quad; look: Look | null; full: boolean }
+  | ({ kind: "page"; file: Blob } & PageJob);
+
+export interface OpenedPhoto {
+  /** An upright copy for the screen and for the preview. */
+  photo: Blob;
+  /** Size of the upright photo in the file. */
+  width: number;
+  height: number;
+  paper: FoundPaper | null;
+}
+
+export interface PagePreview extends PageFacts {
+  image: Blob;
+}
+
+/** `bits`: one bit for each pixel, compressed with zlib. */
+export type RenderedPage = { width: number; height: number } & ({ jpeg: Uint8Array; bits?: undefined } | { bits: Uint8Array; jpeg?: undefined });
+
+export interface ScanRequest {
+  id: number;
+  job?: ScanJob;
+}
+
+export type ScanResponse =
+  | { id: number; ok: true; result: OpenedPhoto | PagePreview | RenderedPage | null }
+  | { id: number; ok: false; reason: "image" | "memory" };
+
+/** Long side of the copy for the screen. */
+const SCREEN = 1400;
+/** Long side of the photo for the PDF. An iPhone canvas has at most 16.7 megapixels. */
+const LARGEST = 4096;
+
+/** The canvas transformation that turns the stored pixels (w x h) upright. */
+const UPRIGHT: Record<Orientation, (w: number, h: number) => [number, number, number, number, number, number]> = {
+  1: () => [1, 0, 0, 1, 0, 0],
+  2: (w) => [-1, 0, 0, 1, w, 0],
+  3: (w, h) => [-1, 0, 0, -1, w, h],
+  4: (_, h) => [1, 0, 0, -1, 0, h],
+  5: () => [0, 1, 1, 0, 0, 0],
+  6: (_, h) => [0, 1, -1, 0, h, 0],
+  7: (w, h) => [0, -1, -1, 0, h, w],
+  8: (w) => [0, -1, 1, 0, 0, w],
+};
+
+class UnreadableImage extends Error {}
+
+/** The upright photo, at most `longSide` pixels long. Browsers do not agree on the EXIF orientation here, so this file obeys it itself. */
+async function draw(file: Blob, longSide: number) {
+  let bytes: Uint8Array | null = new Uint8Array(await file.arrayBuffer());
+  const orientation = jpegOrientation(bytes);
+  const stored = orientation === 1 ? file : new Blob([withoutOrientation(bytes) as BlobPart], { type: file.type });
+  bytes = null;
+  const bitmap = await createImageBitmap(stored).catch(() => {
+    throw new UnreadableImage();
+  });
+  const { width: w, height: h } = bitmap;
+  const [width, height] = orientation >= 5 ? [h, w] : [w, h];
+  const scale = Math.min(1, longSide / Math.max(width, height));
+  const canvas = new OffscreenCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  context.fillStyle = "#fff"; // behind a transparent PNG
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = "high";
+  context.scale(canvas.width / width, canvas.height / height);
+  context.transform(...UPRIGHT[orientation](w, h));
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return { canvas, context, width, height };
+}
+
+const jpeg = (canvas: OffscreenCanvas, quality: number) => canvas.convertToBlob({ type: "image/jpeg", quality });
+
+async function toJpeg(image: PageImage, quality: number): Promise<Blob> {
+  const { width, height, ink } = image;
+  let data = image.pixels?.data;
+  if (!data) {
+    data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let i = 0; i < ink!.length; i++) if (ink![i]) data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 0;
+  }
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d")!.putImageData(new ImageData(data as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
+  return jpeg(canvas, quality);
+}
+
+async function open(file: Blob): Promise<OpenedPhoto> {
+  const { canvas, context, width, height } = await draw(file, SCREEN);
+  const paper = findPaper(context.getImageData(0, 0, canvas.width, canvas.height));
+  return { photo: await jpeg(canvas, 0.85), width, height, paper };
+}
+
+async function preview({ photo, corners, look, full }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
+  const { canvas, context } = await draw(photo, SCREEN);
+  const { width, height } = canvas;
+  const page = previewPage(
+    context.getImageData(0, 0, width, height),
+    mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height })),
+    look,
+    full,
+  );
+  return { image: await toJpeg(page, 0.85), best: page.best, colorful: page.colorful };
+}
+
+async function page({ file, corners, ...job }: Extract<ScanJob, { kind: "page" }>): Promise<RenderedPage> {
+  const { canvas, context } = await draw(file, LARGEST);
+  const points = mapQuad(corners, ({ x, y }) => ({ x: x * canvas.width, y: y * canvas.height }));
+  // Only the part with the paper: the pixels of a 12 megapixel photo need 48 MB.
+  const left = Math.max(0, Math.floor(Math.min(...points.map((p) => p.x))) - 2);
+  const top = Math.max(0, Math.floor(Math.min(...points.map((p) => p.y))) - 2);
+  const right = Math.min(canvas.width, Math.ceil(Math.max(...points.map((p) => p.x))) + 2);
+  const bottom = Math.min(canvas.height, Math.ceil(Math.max(...points.map((p) => p.y))) + 2);
+  const photo: Pixels = context.getImageData(left, top, right - left, bottom - top);
+  canvas.width = canvas.height = 1; // frees the memory now
+  const image = renderPage(photo, { ...job, corners: mapQuad(points, ({ x, y }) => ({ x: x - left, y: y - top })) });
+  const { width, height } = image;
+  if (image.ink) return { width, height, bits: zlibSync(packInk(image.ink, width, height), { level: 9 }) };
+  return { width, height, jpeg: new Uint8Array(await (await toJpeg(image, 0.8)).arrayBuffer()) };
+}
+
+// The tsconfig lib is "dom"; this file runs in a worker scope.
+const scope = self as unknown as {
+  postMessage(message: ScanResponse, transfer?: Transferable[]): void;
+  addEventListener(type: "message", listener: (event: MessageEvent<ScanRequest>) => void): void;
+};
+
+async function run(job: ScanJob) {
+  if (job.kind === "open") return open(job.file);
+  return job.kind === "preview" ? preview(job) : page(job);
+}
+
+// One job at a time: two large photos at the same time can need more memory than a phone gives.
+let last: Promise<void> = Promise.resolve();
+scope.addEventListener("message", ({ data: { id, job } }) => {
+  last = last.then(async () => {
+    try {
+      const result = job ? await run(job) : null;
+      const bytes = result && ("jpeg" in result ? result.jpeg : "bits" in result ? result.bits : undefined);
+      scope.postMessage({ id, ok: true, result }, bytes ? [bytes.buffer as ArrayBuffer] : []);
+    } catch (err) {
+      scope.postMessage({ id, ok: false, reason: err instanceof UnreadableImage ? "image" : "memory" });
+    }
+  });
+});
