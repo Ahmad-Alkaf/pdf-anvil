@@ -96,6 +96,15 @@ describe("a page", () => {
     expect(state().pages.map((p) => p.name)).toEqual(["a.jpg", "b.jpg", "c.jpg"]);
     expect(state().removed).toBeNull();
   });
+
+  it("can come back when a photo that did not open is removed after it", async () => {
+    openPhoto.mockResolvedValueOnce(photo({ sure: true })).mockRejectedValueOnce(new PdfError("unsupported-image"));
+    session.addPhotos(files("good.jpg", "bad.heic"));
+    await settled();
+    for (const { id } of state().pages) session.removePage(id);
+    session.undoRemove();
+    expect(state().pages.map((p) => p.name)).toEqual(["good.jpg"]);
+  });
 });
 
 describe("work that is not saved", () => {

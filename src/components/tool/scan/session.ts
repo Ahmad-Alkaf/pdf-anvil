@@ -220,13 +220,13 @@ function free({ photo, preview }: Page) {
 export function removePage(id: string) {
   const index = state.pages.findIndex((page) => page.id === id);
   if (index < 0) return;
-  if (state.removed) free(state.removed.page);
   const page = state.pages[index];
+  // A photo that did not open is no loss: Undo keeps the page before it.
+  if (page.photo && state.removed) free(state.removed.page);
   set({
     pages: state.pages.filter((other) => other !== page),
     open: null,
-    // A photo that did not open is no loss.
-    removed: page.photo ? { page, index } : null,
+    removed: page.photo ? { page, index } : state.removed,
   });
 }
 

@@ -34,6 +34,7 @@ import {
   needsLook,
   openEditor,
   readyPages,
+  removePage,
   setLook,
   setSize,
   shapeOf,
@@ -118,6 +119,7 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   }
 
   const ready = pages.filter((page) => page.photo);
+  const failed = pages.filter((page) => page.error && !page.photo);
   const waiting = pages.some((page) => !page.error && !page.preview);
   const unsure = pages.filter(needsLook);
   const sheets = layoutSheets(ready.map(shapeOf), size);
@@ -163,6 +165,13 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
         />
         {size === "cards" && <p className="w-full text-sm text-muted-foreground">{t.idCardHint}</p>}
       </div>
+      {failed.length > 0 && (
+        // Beside the button, because the tile can be far away: the PDF will not have these photos.
+        <ErrorBanner
+          message={`${failed.map((page) => `\u2068${page.name}\u2069`).join(", ")}: ${messages.errors[failed[0].error!]}`}
+          onDismiss={() => failed.forEach((page) => removePage(page.id))}
+        />
+      )}
       {runner.error && <ErrorBanner message={runner.error} onDismiss={runner.reset} />}
       <ActionBar
         label={unsure.length > 0 ? plural(t.checkPages, unsure.length) : tool.actionLabel}
