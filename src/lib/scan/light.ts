@@ -114,17 +114,27 @@ export function paperLight(page: Pixels): { light: Plane[]; small: Plane[]; pict
   const first = small.map((channel, c) => {
     const soft = surface(logs[c], FAST).data;
     const wide = boxBlur(extreme(extreme(channel, PRINT, 1), PRINT, -1), 1);
-    return { ...wide, data: wide.data.map((v, i) => Math.min(v + 1, soft[i])) };
+    for (let i = 0; i < soft.length; i++) wide.data[i] = Math.min(wide.data[i] + 1, soft[i]);
+    return wide;
   });
-  const part = (c: number, i: number) => first[c].data[i] / slow[c][i];
-  const dark = plane(width, height).data.map((_, i) => (part(0, i) + part(1, i) + part(2, i)) / 3);
+  // Each value as a part of the light around it, their mean, and the largest of the three.
+  const [red, green, blue] = first.map((channel, c) => {
+    const parts = new Float32Array(channel.data);
+    for (let i = 0; i < parts.length; i++) parts[i] /= slow[c][i];
+    return parts;
+  });
+  const dark = new Float32Array(red.length);
+  const most = new Float32Array(red.length);
+  for (let i = 0; i < dark.length; i++) {
+    dark[i] = (red[i] + green[i] + blue[i]) / 3;
+    most[i] = Math.max(red[i], green[i], blue[i]);
+  }
   const pictures = plane(width, height);
   for (const area of areas(width, height, (i) => dark[i] < DARK)) {
     let color = 0;
     let change = 0;
     for (const i of area) {
-      const [r, g, b] = [part(0, i), part(1, i), part(2, i)];
-      color += (Math.max(r, g, b) - Math.min(r, g, b)) / dark[i];
+      color += (most[i] - Math.min(red[i], green[i], blue[i])) / dark[i];
       if (i % width < width - 1) change += Math.abs(Math.log(dark[i + 1] / dark[i]));
       if (i + width < dark.length) change += Math.abs(Math.log(dark[i + width] / dark[i]));
     }
@@ -134,7 +144,8 @@ export function paperLight(page: Pixels): { light: Plane[]; small: Plane[]; pict
   // A bright place in a picture belongs to the picture.
   const picture = Uint8Array.from(extreme(extreme(pictures, PRINT, 1), PRINT, -1).data);
   const light = first.map((channel, c) => {
-    const data = channel.data.map((v, i) => Math.max(1, v, slow[c][i] * Math.max(part(0, i), part(1, i), part(2, i)) * (1 - SAME_COLOR)));
+    const data = new Float32Array(channel.data);
+    for (let i = 0; i < data.length; i++) data[i] = Math.max(1, data[i], slow[c][i] * most[i] * (1 - SAME_COLOR));
     return boxBlur(fillHoles({ ...channel, data }, picture), 2);
   });
   return { light, small, pictures: picture.reduce((sum, v) => sum + v, 0) / picture.length };

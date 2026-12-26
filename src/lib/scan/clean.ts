@@ -291,7 +291,7 @@ export function bestLook(page: Pixels, { light, white }: Measured): Exclude<Look
   let paper = 0;
   let color = 0;
   const count = (_: number, red: Row, green: Row, blue: Row) => {
-    for (let x = 0; x < red.length; x += 2) {
+    for (let x = 0; x < red.length; x += 3) {
       const least = Math.min(1, Math.min(red[x], green[x], blue[x]) / white);
       const most = Math.min(1, Math.max(red[x], green[x], blue[x]) / white);
       total++;
@@ -299,7 +299,7 @@ export function bestLook(page: Pixels, { light, white }: Measured): Exclude<Look
       if (most - least > 0.25) color++;
     }
   };
-  levels(page, light, count, 2);
+  levels(page, light, count, 3);
   if (paper < total / 2) return "photo";
   return color > total * 0.0003 ? "color" : "gray";
 }
