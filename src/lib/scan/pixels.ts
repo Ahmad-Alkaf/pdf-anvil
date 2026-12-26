@@ -117,3 +117,38 @@ export function boxBlur({ data, width, height }: Plane, radius: number): Plane {
   pass(across, both, width, height, 1, width);
   return { data: both, width, height };
 }
+
+/** Steps of quantile() for a value of 1. */
+const STEPS = 200;
+
+/** In the square around each pixel, `part` of the values are darker than the result. The values are 0 to about 1. */
+export function quantile({ data, width, height }: Plane, radius: number, part: number): Plane {
+  const out = plane(width, height);
+  const steps = Uint8Array.from(data, (v) => Math.min(255, v * STEPS));
+  const counts = new Uint16Array(256);
+  for (let y = 0; y < height; y++) {
+    const [top, bottom] = [Math.max(0, y - radius), Math.min(height - 1, y + radius)];
+    counts.fill(0);
+    // The square goes to the right: one column comes in, one goes out. `below`: how many values are less than `level`.
+    let total = 0;
+    let level = 0;
+    let below = 0;
+    const column = (x: number, change: 1 | -1) => {
+      if (x < 0 || x >= width) return;
+      for (let i = top * width + x; i <= bottom * width + x; i += width) {
+        counts[steps[i]] += change;
+        if (steps[i] < level) below += change;
+        total += change;
+      }
+    };
+    for (let x = 0; x < radius; x++) column(x, 1);
+    for (let x = 0; x < width; x++) {
+      column(x + radius, 1);
+      column(x - radius - 1, -1);
+      while (below > total * part) below -= counts[--level];
+      while (below + counts[level] <= total * part) below += counts[level++];
+      out.data[y * width + x] = (level + 0.5) / STEPS;
+    }
+  }
+  return out;
+}

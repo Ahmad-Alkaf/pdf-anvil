@@ -1,6 +1,6 @@
 // Makes a photo of a page look like a page: white paper, no shadow, dark text.
 import { eachRow, paperLight } from "./light";
-import { boxBlur, type Pixels, type Plane, shrink } from "./pixels";
+import { type Pixels, type Plane, quantile, shrink } from "./pixels";
 
 /** "photo": the page as it is in the photo, only straight and with full brightness. */
 export type Look = "color" | "gray" | "bw" | "photo";
@@ -35,7 +35,7 @@ function levels(page: Pixels, light: Plane[], each: (y: number, red: Row, green:
 /** What each look needs to know about a page. */
 export interface Measured {
   light: Plane[];
-  /** The mean brightness around each place, as a part of the light. */
+  /** The brightness around each place, as a part of the light: of the paper, or of the block behind a letter. */
   around: Plane;
   /** The part of the page that is a picture, 0 to 1. */
   pictures: number;
@@ -71,7 +71,9 @@ export function measure(page: Pixels): Measured {
   const papers = each.map((counts) => paperOf(counts) / 100);
   const light = brightest.map((channel, c) => ({ ...channel, data: channel.data.map((v) => v * papers[c]) }));
   const [r, g, b] = small.map((channel, c) => channel.data.map((v, i) => v / light[c].data[i]));
-  const around = boxBlur({ ...light[0], data: r.map((v, i) => RED * v + GREEN * g[i] + BLUE * b[i]) }, AROUND);
+  const gray = { ...light[0], data: r.map((v, i) => RED * v + GREEN * g[i] + BLUE * b[i]) };
+  // Not the mean: a thin line does not change this value, and the edge of a gray block is not darker than the block.
+  const around = quantile(gray, AROUND, 1 / 3);
 
   const counts = new Uint32Array(LEVELS);
   let total = 0;
@@ -140,20 +142,26 @@ export function cleanPage(page: Pixels, look: "color" | "gray", { light, around,
 /** A regular pattern of dots shows a flat color between black and white, as in a newspaper. */
 const DOTS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
-/** So many standard deviations from the paper, a value is not grain. */
-const GRAINS = 3.5;
+/** Grain is seldom so many standard deviations darker than the paper. */
+const GRAINS = 3;
+/** Both places of a pair are on the bright side of the paper, so their mean squared difference is only this part of the variance. */
+const HALVES = 2 * (1 - 2 / Math.PI);
+/** While inkOf() works, a place that can be ink has 1 more than its darkness, in tenths of the limit for ink. */
+const TENTHS = 10;
+const SURE = TENTHS + 1;
+/** A mark with less weight is grain. Its weight is the darkness that grain does not have, summed over its area. The unit of the area is a square with 1/1000 of the long side. */
+const LIGHTEST = 0.5;
 
-/** Marks in the result of inkOf() while it works. */
-const SURE = 2;
-const MAYBE = 3;
+/** Empty paper, as a byte. */
+const PAPER_BYTE = 200;
 
 /** Black and white: 1 for ink, 0 for paper. */
 export function inkOf(page: Pixels, { light, around, white, black }: Measured): Uint8Array {
   const { width, height } = page;
-  // Bytes, because a page of 300 dpi has 8 million pixels.
+  // Bytes, because a page of 300 dpi has 8 million pixels. Grain goes above the paper, so there is room for it.
   const gray = new Uint8ClampedArray(width * height);
   levels(page, light, (y, r, g, b) => {
-    for (let x = 0, i = y * width; x < width; x++, i++) gray[i] = 240 * (RED * r[x] + GREEN * g[x] + BLUE * b[x]);
+    for (let x = 0, i = y * width; x < width; x++, i++) gray[i] = PAPER_BYTE * (RED * r[x] + GREEN * g[x] + BLUE * b[x]);
   });
   const tone = curve(black / white);
   const reach = Math.max(1, Math.round(Math.max(width, height) / 1500));
@@ -174,7 +182,7 @@ export function inkOf(page: Pixels, { light, around, white, black }: Measured): 
       const l = x > 0 ? x - 1 : x;
       const r = x < width - 1 ? x + 1 : x;
       const sum = gray[above + l] + gray[above + x] + gray[above + r] + gray[here + l] + gray[here + r] + gray[below + l] + gray[below + x] + gray[below + r];
-      value[x] = (sum + 10 * gray[here + x]) / (18 * 240);
+      value[x] = (sum + 10 * gray[here + x]) / (18 * PAPER_BYTE);
     }
     for (let x = 0; x < width; x++) {
       let least = value[x];
@@ -183,18 +191,20 @@ export function inkOf(page: Pixels, { light, around, white, black }: Measured): 
     }
   };
   // Ink is darker than its surroundings, by more than the grain of the paper: the noise of the camera and
-  // the texture. The paper has as much grain on its bright side, where no ink is.
-  let bright = 1;
+  // the texture. The grain is the difference between two near places of empty paper: the light is the same there.
+  let pairs = 1;
   let squares = 0;
   for (let y = 0; y < height; y += 8) {
     read(y);
-    for (const v of values[y % window]) {
-      if (v <= 1) continue;
-      squares += (v - 1) ** 2;
-      bright++;
+    const value = values[y % window];
+    for (let x = 8; x < width; x++) {
+      if (value[x] < 1 || value[x - 8] < 1) continue;
+      squares += (value[x] - value[x - 8]) ** 2;
+      pairs++;
     }
   }
-  const sure = Math.max(0.06, GRAINS * Math.sqrt(squares / bright));
+  const grain = Math.sqrt(squares / pairs / HALVES) + 0.001;
+  const sure = Math.max(0.06, GRAINS * grain);
 
   for (let y = 0; y < reach && y < height; y++) read(y);
   eachRow(page, [around], (y, [mean]) => {
@@ -209,10 +219,10 @@ export function inkOf(page: Pixels, { light, around, white, black }: Measured): 
         for (const low of lows) if (low[x] < least) least = low[x];
         // The soft edge of a dark letter is not a pale letter.
         if (difference < (mean[x] - least) * 0.45) continue;
-        ink[i] = difference > sure ? SURE : MAYBE;
-        if (difference > sure) starts.push(i);
-      } else if (difference > -sure) {
-        // Neither a letter nor beside one: paper, or a part of a wide block.
+        ink[i] = Math.min(255, 1 + (TENTHS * difference) / sure);
+        if (ink[i] >= SURE) starts.push(i);
+      } else if (difference > -Math.max(sure, (white - mean[x]) * 0.35)) {
+        // Neither a dark letter nor a bright letter on a dark block: paper, or a part of a wide block.
         const flat = tone(v / white);
         if (flat < 0.4 || (flat < 0.75 && DOTS[(y & 3) * 4 + (x & 3)] > flat)) ink[i] = 1;
       }
@@ -220,23 +230,26 @@ export function inkOf(page: Pixels, { light, around, white, black }: Measured): 
   });
 
   // A pale pencil line has only some places that are dark enough. All that touches them is the same line.
-  // A line or a dot of ink is not smaller than about 0.3 mm. What is smaller is the grain of the paper.
-  const speck = (Math.max(width, height) / 1000) ** 2;
+  // Grain is small and pale. A dot of ink is small but dark, and a pencil line is pale but long.
+  const weightOf = (mark: number) => Math.max(0, ((mark - 1) / TENTHS) * (sure / grain) - GRAINS);
+  const lightest = LIGHTEST * (Math.max(width, height) / 1000) ** 2;
   for (const start of starts) {
-    if (ink[start] !== SURE) continue;
+    if (ink[start] < SURE) continue;
     const line = [start];
+    let weight = weightOf(ink[start]);
     ink[start] = 1;
     for (let n = 0; n < line.length; n++) {
       const i = line[n];
       for (const next of [i - width - 1, i - width, i - width + 1, i - 1, i + 1, i + width - 1, i + width, i + width + 1]) {
-        if (!(ink[next] >= SURE)) continue;
+        if (!(ink[next] > 1)) continue;
+        weight += weightOf(ink[next]);
         ink[next] = 1;
         line.push(next);
       }
     }
-    if (line.length < speck) for (const i of line) ink[i] = 0;
+    if (weight < lightest) for (const i of line) ink[i] = 0;
   }
-  for (let i = 0; i < ink.length; i++) if (ink[i] === MAYBE) ink[i] = 0;
+  for (let i = 0; i < ink.length; i++) if (ink[i] > 1) ink[i] = 0;
   return ink;
 }
 

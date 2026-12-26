@@ -12,7 +12,7 @@ export const NAVY: Rgb = [25, 50, 95];
 export const PENCIL: Rgb = [188, 188, 190];
 const PAPER: Rgb = [246, 245, 242];
 
-function random(seed: number) {
+export function random(seed: number) {
   let a = seed;
   return () => {
     a = (a + 0x6d2b79f5) | 0;

@@ -1,9 +1,9 @@
 // The look of a page: white paper without shadows, and nothing of the print lost.
 import { describe, expect, it } from "vitest";
 import { bestLook, brighten, cleanPage, inkOf, isColorful, measure } from "@/lib/scan/clean";
-import type { Pixels } from "@/lib/scan/pixels";
+import { type Pixels, quantile } from "@/lib/scan/pixels";
 import { packInk, previewPage, renderPage } from "@/lib/scan/render";
-import { box, INK, letter, meanOf, NAVY, paint, PENCIL, photograph, quad, RED, type Rgb, text } from "./helpers/scan-photo";
+import { box, INK, letter, meanOf, NAVY, paint, PENCIL, photograph, quad, random, RED, type Rgb, text } from "./helpers/scan-photo";
 
 /** The page fills the photo, so that these tests only see the light. */
 const lit = (page: Pixels, light: (x: number, y: number) => number = () => 0.8) =>
@@ -16,6 +16,15 @@ const inkIn = (ink: Uint8Array, width: number, x: number, y: number, w: number, 
   for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) n += ink[py * width + px];
   return n / (w * h);
 };
+
+describe("quantile", () => {
+  it("does not see a thin line, and keeps the edge of a block", () => {
+    const [width, height] = [40, 30];
+    const data = Float32Array.from({ length: width * height }, (_, i) => (i % width === 30 ? 0.3 : i % width < 15 ? 0.8 : 1));
+    const at = quantile({ data, width, height }, 4, 1 / 3).data;
+    for (const [x, value] of [[0, 0.8], [14, 0.8], [18, 1], [29, 1], [30, 1], [39, 1]]) expect(at[12 * width + x]).toBeCloseTo(value, 1);
+  });
+});
 
 describe("a clean page", () => {
   it("has white paper, also in a shadow, and dark text", () => {
@@ -57,6 +66,23 @@ describe("a clean page", () => {
     const strokes = inkIn(letter().data.filter((_, i) => i % 4 === 0).map((v) => (v < 100 ? 1 : 0)) as unknown as Uint8Array, 420, 45, 60, 330, 400);
     expect(inkIn(ink, 420, 45, 60, 330, 400) / strokes).toBeGreaterThan(0.85);
     expect(inkIn(ink, 420, 45, 60, 330, 400) / strokes).toBeLessThan(1.15);
+  });
+
+  it("has no specks in black and white on a photo from a dark room, but each small dot", () => {
+    const [width, height] = [840, 1188];
+    const dots = [...Array(20).keys()].map((i) => box(60 + i * 36, 900, 4, 4, INK));
+    const page = paint(width, height, [246, 245, 242], text(90, 120, 660, 600), ...dots);
+    // Grain of a phone: strong, and wider than one pixel.
+    const next = random(3);
+    const normal = () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next());
+    const grain = Float32Array.from({ length: (width * height) / 4 }, () => 5 * normal());
+    for (let i = 0; i < width * height; i++) {
+      const more = grain[((i / width) >> 1) * (width / 2) + ((i % width) >> 1)];
+      for (let c = 0; c < 3; c++) page.data[i * 4 + c] = page.data[i * 4 + c] * 0.4 + more;
+    }
+    const ink = inkOf(page, measure(page));
+    expect(inkIn(ink, width, 20, 950, 800, 220)).toBeLessThan(0.001);
+    for (let i = 0; i < 20; i++) expect(inkIn(ink, width, 60 + i * 36, 900, 4, 4)).toBeGreaterThan(0.7);
   });
 
   it("keeps white text on a dark block in black and white, and has no ink on empty paper", () => {
