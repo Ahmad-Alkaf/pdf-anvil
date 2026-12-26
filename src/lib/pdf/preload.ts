@@ -12,13 +12,16 @@ export interface ToolPreload {
   qpdf?: boolean;
   /** HarfBuzz and the fonts for typed text. */
   fonts?: boolean;
+  /** The worker of the scan tool. */
+  scanner?: boolean;
 }
 
 /** Never rejects: if a load fails, the tool loads the code again when a file is added. */
-export async function preloadTool({ pdfjs, qpdf, fonts }: ToolPreload, locale: string): Promise<void> {
+export async function preloadTool({ pdfjs, qpdf, fonts, scanner }: ToolPreload, locale: string): Promise<void> {
   const jobs: Promise<void>[] = [];
   if (pdfjs) jobs.push(import("./pdfjs").then((m) => m.preloadPdfjs()));
   if (qpdf) jobs.push(import("./qpdf").then((m) => m.preloadQpdf()));
   if (fonts) jobs.push(import("@/lib/text/browser-engine").then((m) => m.preloadFonts(locale)));
+  if (scanner) jobs.push(import("@/lib/scan/scanner").then((m) => m.preloadScanner()));
   await Promise.allSettled(jobs);
 }

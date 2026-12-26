@@ -59,7 +59,7 @@ export interface LocalePage {
   /** Show a "Take a photo" button that opens the phone camera (image tools only). */
   capture?: boolean;
   /** Initial option values for the tool component. */
-  defaults?: { format?: "jpg" | "png"; pageSize?: "fit" | "a4" | "letter"; tool?: "select" | "text" | "draw" };
+  defaults?: { format?: "jpg" | "png"; tool?: "select" | "text" | "draw" };
 }
 
 /** Facts of a tool kind that every locale inherits from the English registry. */
@@ -80,6 +80,8 @@ export interface ToolPage extends KindSpec {
   actionLabel: string;
   capture?: boolean;
   defaults?: LocalePage["defaults"];
+  /** Only on the page with the camera. */
+  scan?: ScanText;
 }
 
 /** A string that changes with a count. `{n}` is the count. */
@@ -91,6 +93,61 @@ export interface Plural {
 export interface TitledText {
   title: string;
   text: string;
+}
+
+/**
+ * The texts of the scan tool. They are not in `Messages`, because every page has all of `Messages`
+ * in its HTML, and only one page needs these.
+ */
+export interface ScanText {
+  /** While a photo opens. */
+  looking: string;
+  /** What the tool knows about the corners of the paper. */
+  found: string;
+  unsure: string;
+  notFound: string;
+  fullPhoto: string;
+  moved: string;
+  /** The four corners cannot be a paper: two sides cross. */
+  crossed: string;
+  topLeft: string;
+  topRight: string;
+  bottomRight: string;
+  bottomLeft: string;
+  /** Label of a corner for a screen reader. `{corner}` is one of the four names above. */
+  corner: string;
+  cornerMoved: string;
+  useFullPhoto: string;
+  findPaper: string;
+  turn: string;
+  /** The two views of a page on a phone. */
+  view: string;
+  photo: string;
+  result: string;
+  look: string;
+  color: string;
+  gray: string;
+  blackAndWhite: string;
+  blackAndWhiteHint: string;
+  original: string;
+  originalHint: string;
+  doneLabel: string;
+  /** `{i}` of `{total}`. */
+  page: string;
+  openPage: string;
+  movePage: string;
+  /** After the user deleted a page. "Undo" is beside it. */
+  deleted: string;
+  /** Marks on a page in the list. */
+  markCheck: string;
+  markFullPhoto: string;
+  /** The button in the place of "Create PDF" while the user must look at pages. */
+  checkPages: Plural;
+  idCard: string;
+  idCardHint: string;
+  hint: string;
+  hintTouch: string;
+  discard: { title: string; text: string; confirm: string };
 }
 
 /**
@@ -433,6 +490,7 @@ export interface Messages {
 export interface LocaleBundle {
   meta: LocaleMeta;
   messages: Messages;
+  scan: ScanText;
   pages: readonly LocalePage[];
   /** "This page exists in Spanish", written in that language. Shown to visitors of another locale. */
   suggestion: string;

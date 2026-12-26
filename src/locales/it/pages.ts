@@ -538,24 +538,24 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scansionare in PDF",
     title: "Scansionare documenti in PDF online – Con la fotocamera del telefono, gratis",
     description:
-      "Scansiona documenti in PDF con la fotocamera del telefono o con foto che hai già. Ordina le pagine e scegli A4 o Lettera. Gratis, privato, nulla viene caricato.",
+      "Scansiona fogli in PDF con la fotocamera del telefono. Lo strumento trova il foglio, raddrizza la pagina e toglie le ombre. Gratis, privato, senza upload.",
     h1: "Scansionare documenti in PDF",
     intro:
-      "Scatta una foto di ogni pagina con la fotocamera del telefono, oppure aggiungi foto che hai già. Metti le pagine in ordine e ottieni un solo PDF. Nulla viene caricato.",
+      "Scatta una foto di ogni pagina con la fotocamera del telefono, oppure aggiungi foto che hai già. Lo strumento trova il foglio, raddrizza la pagina e la pulisce. Ottieni un solo PDF e nulla viene caricato.",
     actionLabel: "Crea PDF",
     steps: [
       "Tocca Scatta una foto e fotografa la prima pagina. Oppure tocca il riquadro per aggiungere foto che hai già.",
-      "Ripeti per ogni pagina. Trascina le pagine nell'ordine che vuoi e scegli un formato pagina.",
-      "Tocca Crea PDF. Il file viene scaricato subito.",
+      "Controlla i 4 angoli del foglio e scegli Colori, Grigio o Bianco e nero. Ripeti per ogni pagina.",
+      "Metti le pagine in ordine e tocca Crea PDF. Il file viene scaricato subito.",
     ],
     faq: [
       {
         q: "Come scansiono un documento con il telefono?",
-        a: "Apri questa pagina sul telefono. Tocca Scatta una foto. Si apre la fotocamera. Fotografa la prima pagina e confermala. Tocca di nuovo Scatta una foto per la pagina successiva. Quando tutte le pagine sono nell'elenco, tocca Crea PDF. Il PDF viene salvato sul telefono.",
+        a: "Apri questa pagina sul telefono e tocca Scatta una foto. Fotografa la pagina e conferma la foto. Lo strumento trova il foglio e mostra i suoi 4 angoli. Trascina un angolo se non è al posto giusto, poi tocca Fatto. Fai lo stesso con la pagina successiva. Alla fine tocca Crea PDF. Il PDF viene salvato sul telefono.",
       },
       {
         q: "Posso usarlo su un computer?",
-        a: "Sì. Su un computer, il pulsante Scatta una foto apre la normale finestra di scelta dei file. Scegli foto o scansioni che hai già sul computer, mettile in ordine e crea il PDF.",
+        a: "Sì. Su un computer, il pulsante Scatta una foto apre la normale finestra di scelta dei file. Scegli foto che hai già sul computer. Anche lì lo strumento raddrizza e pulisce le pagine.",
       },
       {
         q: "Le mie foto vengono caricate su un server?",
@@ -563,21 +563,28 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Come ottengo pagine dritte e leggibili?",
-        a: "Metti il documento su una superficie piana con uno sfondo uniforme. Usa una buona luce ed evita le ombre della mano o del telefono. Tieni il telefono parallelo alla pagina e riempi l'inquadratura con la pagina. Tocca lo schermo per mettere a fuoco prima di scattare. Lo strumento non ritaglia e non raddrizza la foto.",
+        a: "Lo strumento corregge l'angolazione e toglie le ombre. Una buona foto aiuta: metti il foglio ben disteso su un tavolo di un altro colore, usa una buona luce e tieni tutti e 4 gli angoli nella foto. Tocca lo schermo per mettere a fuoco prima di scattare. Lo strumento non può spianare un foglio incurvato o piegato.",
+      },
+      {
+        q: "Cosa succede se lo strumento non trova il foglio?",
+        a: "Te lo dice e usa la foto intera. Trascina i 4 angoli sugli angoli del foglio e la pagina diventa dritta. Se lo strumento non è sicuro di una pagina, ti chiede di controllare gli angoli prima di creare il PDF.",
+      },
+      {
+        q: "Come scansiono fronte e retro di una carta d'identità su una pagina?",
+        a: "Scatta una foto del fronte e una del retro. Nell'elenco delle pagine, scegli «Carta d'identità» come formato pagina. I due lati vanno su una sola pagina, uno sopra l'altro, a grandezza reale.",
       },
       {
         q: "Quale formato pagina devo scegliere?",
-        a: "Scegli A4 o Lettera (Letter) per avere pagine normali da stampare, con la foto centrata. A4 è il formato predefinito. Scegli «Adatta all'immagine» per dare a ogni pagina le dimensioni esatte della foto, senza margini.",
+        a: "«Automatico» crea pagine A4 o Lettera quando il foglio ha quella forma e mantiene la forma degli altri fogli, come uno scontrino. Scegli A4 o Lettera (Letter) per avere tutte le pagine della stessa dimensione. Scegli «Adatta all'immagine» per avere pagine senza margini.",
       },
       {
         q: "Posso scansionare molte pagine in un solo PDF?",
-        a: "Sì. Scatta una foto per pagina. Ogni foto diventa una pagina, nell'ordine dell'elenco. Non c'è limite di pagine. Trascina una pagina in alto o in basso per cambiare l'ordine.",
+        a: "Sì. Scatta una foto di ogni pagina. Il PDF contiene le pagine nell'ordine dell'elenco. Non c'è limite di pagine. Trascina una pagina per cambiare l'ordine.",
       },
       FREE_FAQ,
     ],
     related: ["image-to-pdf", "jpg-to-pdf", "compress-pdf", "organize-pdf"],
     keywords: ["scansionare in pdf", "scansionare documenti in pdf", "scansione pdf con telefono", "scanner pdf gratis", "fotocamera in pdf", "scannerizzare in pdf"],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

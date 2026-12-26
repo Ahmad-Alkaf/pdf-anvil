@@ -23,7 +23,7 @@ export function ImagesToPdfTool({ tool }: { tool: ToolPage }) {
   const messages = useMessages();
   const m = messages.imagesToPdf;
   const [items, setItems] = useState<FileItem[]>([]);
-  const [pageSize, setPageSize] = useState<PageSizeOption>(tool.defaults?.pageSize ?? "a4");
+  const [pageSize, setPageSize] = useState<PageSizeOption>("a4");
   const [orientation, setOrientation] = useState<OrientationOption>("auto");
   const [margin, setMargin] = useState<number>(36);
   const runner = useToolRunner();
@@ -90,7 +90,7 @@ export function ImagesToPdfTool({ tool }: { tool: ToolPage }) {
     return <ResultPanel results={runner.results} zipName="images.zip" onStartOver={reset} />;
   }
 
-  if (items.length === 0) return <Dropzone accept={tool.accept} multiple onFiles={addFiles} capture={tool.capture} />;
+  if (items.length === 0) return <Dropzone accept={tool.accept} multiple onFiles={addFiles} />;
 
   return (
     <div className="space-y-4">
@@ -143,7 +143,7 @@ export function ImagesToPdfTool({ tool }: { tool: ToolPage }) {
         compact
         label={m.addMore}
         disabled={runner.busy}
-        capture={tool.capture}
+       
       />
 
       {runner.error && <ErrorBanner message={runner.error} onDismiss={runner.reset} />}

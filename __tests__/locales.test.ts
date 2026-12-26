@@ -51,7 +51,7 @@ function flatten(value: unknown, path = "", out: Record<string, string> = {}): R
   return out;
 }
 
-const EN_FLAT = flatten(en.messages);
+const EN_FLAT = { ...flatten(en.messages), ...flatten({ scan: en.scan }) };
 
 describe("locale folders", () => {
   it("finds the English folder", () => {
@@ -147,7 +147,7 @@ describe("locale folders", () => {
       });
 
       it("has a complete messages object with no empty string and the English placeholders", () => {
-        const flat = flatten(bundle.messages);
+        const flat = { ...flatten(bundle.messages), ...flatten({ scan: bundle.scan }) };
         for (const [key, english] of Object.entries(EN_FLAT)) {
           const text = flat[key];
           expect(typeof text, `${code} ${key}`).toBe("string");

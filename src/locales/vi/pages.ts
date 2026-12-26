@@ -514,24 +514,24 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scan sang PDF",
     title: "Scan tài liệu sang PDF online – Dùng camera điện thoại, miễn phí",
     description:
-      "Scan giấy tờ thành file PDF bằng camera điện thoại hoặc ảnh có sẵn. Sắp thứ tự trang và chọn khổ A4 hoặc Letter. Miễn phí, riêng tư, không có gì được tải lên.",
+      "Quét giấy tờ thành PDF bằng camera điện thoại. Công cụ tìm tờ giấy, làm thẳng trang và xóa bóng tối. Miễn phí, riêng tư, không tải gì lên.",
     h1: "Scan tài liệu sang PDF",
     intro:
-      "Chụp từng trang bằng camera điện thoại, hoặc thêm ảnh bạn đã có sẵn. Sắp thứ tự trang và nhận một file PDF. Không có gì được tải lên.",
+      "Chụp ảnh từng trang bằng camera điện thoại, hoặc thêm ảnh bạn đã có. Công cụ tìm tờ giấy, làm thẳng trang và làm sạch trang. Bạn nhận được một file PDF, và không có gì được tải lên.",
     actionLabel: "Tạo PDF",
     steps: [
       "Chạm Chụp ảnh và chụp trang đầu tiên. Hoặc chạm vào ô để thêm ảnh có sẵn.",
-      "Lặp lại cho từng trang. Kéo các trang vào đúng thứ tự và chọn khổ trang.",
-      "Chạm Tạo PDF. File được tải xuống ngay.",
+      "Kiểm tra 4 góc của tờ giấy và chọn Màu, Xám hoặc Đen trắng. Lặp lại với từng trang.",
+      "Sắp xếp các trang và chạm vào Tạo PDF. File được tải xuống ngay.",
     ],
     faq: [
       {
         q: "Làm sao để scan tài liệu bằng điện thoại?",
-        a: "Mở trang này trên điện thoại. Chạm Chụp ảnh. Camera mở ra. Chụp trang đầu tiên và xác nhận. Chạm Chụp ảnh lần nữa cho trang tiếp theo. Khi tất cả các trang đã có trong danh sách, chạm Tạo PDF. File PDF được lưu trên điện thoại của bạn.",
+        a: "Mở trang này trên điện thoại và chạm vào Chụp ảnh. Chụp trang giấy và xác nhận ảnh. Công cụ tìm tờ giấy và hiện 4 góc. Kéo góc nào chưa đúng chỗ, rồi chạm vào Xong. Làm tương tự với trang tiếp theo. Cuối cùng, chạm vào Tạo PDF. File PDF được lưu trên điện thoại.",
       },
       {
         q: "Tôi có thể dùng trên máy tính không?",
-        a: "Có. Trên máy tính, nút Chụp ảnh mở hộp chọn file thông thường. Chọn ảnh hoặc bản scan đã có trên máy, sắp thứ tự và tạo file PDF.",
+        a: "Được. Trên máy tính, nút Chụp ảnh mở cửa sổ chọn file bình thường. Hãy chọn ảnh có sẵn trên máy tính. Công cụ cũng làm thẳng và làm sạch các trang ở đó.",
       },
       {
         q: "Ảnh của tôi có bị tải lên máy chủ không?",
@@ -539,15 +539,23 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Làm sao để trang scan thẳng và dễ đọc?",
-        a: "Đặt tài liệu trên mặt phẳng với nền trơn. Dùng ánh sáng tốt và tránh bóng của tay hay điện thoại. Giữ điện thoại song song với trang và để trang chiếm trọn khung hình. Chạm vào màn hình để lấy nét trước khi chụp. Công cụ không cắt hay nắn thẳng ảnh.",
+        a: "Công cụ sửa góc chụp và xóa bóng tối. Ảnh tốt sẽ giúp ích: đặt tờ giấy phẳng trên mặt bàn khác màu, dùng ánh sáng tốt và để cả 4 góc nằm trong ảnh. Chạm vào màn hình để lấy nét trước khi chụp. Công cụ không thể làm phẳng tờ giấy bị cong hoặc bị gấp.",
+      },
+      {
+        q: "Nếu công cụ không tìm thấy tờ giấy thì sao?",
+        a: "Công cụ sẽ báo cho bạn và dùng toàn bộ ảnh. Kéo 4 góc đến các góc của tờ giấy, và trang sẽ thẳng. Nếu công cụ không chắc về một trang, công cụ sẽ yêu cầu bạn kiểm tra các góc trước khi tạo PDF.",
+      },
+      {
+        q: "Làm sao để quét hai mặt căn cước trên một trang?",
+        a: "Chụp một ảnh mặt trước và một ảnh mặt sau. Trong danh sách trang, chọn \"Thẻ căn cước\" làm khổ trang. Hai mặt nằm trên một trang, mặt này trên mặt kia, theo kích thước thật của thẻ.",
       },
       {
         q: "Tôi nên chọn khổ trang nào?",
-        a: "Chọn A4 hoặc Letter để có trang in bình thường với ảnh nằm giữa. A4 là mặc định. Chọn “Vừa với ảnh” để mỗi trang có đúng kích thước của ảnh, không có lề.",
+        a: "\"Tự động\" tạo trang A4 hoặc Letter khi tờ giấy có hình dạng đó, và giữ hình dạng của các loại giấy khác, như hóa đơn. Chọn A4 hoặc Letter để mọi trang có cùng kích thước. Chọn \"Vừa với ảnh\" để có trang không có lề.",
       },
       {
         q: "Tôi có thể scan nhiều trang vào một file PDF không?",
-        a: "Có. Chụp mỗi trang một ảnh. Mỗi ảnh thành một trang theo thứ tự trong danh sách. Không giới hạn số trang. Kéo trang lên hoặc xuống để đổi thứ tự.",
+        a: "Được. Chụp một ảnh cho mỗi trang. File PDF có các trang theo thứ tự của danh sách. Không giới hạn số trang. Kéo một trang để đổi thứ tự.",
       },
       FREE_FAQ,
     ],
@@ -561,7 +569,6 @@ export const pages: readonly LocalePage[] = [
       "quét tài liệu sang pdf",
       "cách scan tài liệu thành file pdf",
     ],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

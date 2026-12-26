@@ -540,24 +540,24 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Digitalizar",
     title: "Digitalizar Documentos para PDF Online – Com a Câmera do Celular, Grátis",
     description:
-      "Digitalize documentos em papel para PDF com a câmera do celular ou com fotos que você já tem. Coloque as páginas em ordem, escolha A4 ou Carta. Grátis, sem envio.",
+      "Digitalize papéis para PDF com a câmera do celular. A ferramenta encontra o papel, endireita a página e tira as sombras. Grátis, privado, sem envio.",
     h1: "Digitalizar documentos para PDF",
     intro:
-      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. Coloque as páginas em ordem e receba um único PDF. Nenhum arquivo é enviado.",
+      "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. A ferramenta encontra o papel, endireita a página e limpa a imagem. Você recebe um único PDF, e nenhum arquivo é enviado.",
     actionLabel: "Criar PDF",
     steps: [
       "Toque em Tirar uma foto e fotografe a primeira página. Ou toque na caixa para adicionar fotos que você já tem.",
-      "Repita para cada página. Arraste as páginas para a ordem certa e escolha um tamanho de página.",
-      "Toque em Criar PDF. O arquivo é baixado na hora.",
+      "Confira os 4 cantos do papel e escolha Cor, Cinza ou Preto e branco. Repita para cada página.",
+      "Coloque as páginas em ordem e toque em Criar PDF. O arquivo é baixado na hora.",
     ],
     faq: [
       {
         q: "Como digitalizo um documento com o celular?",
-        a: "Abra esta página no celular. Toque em Tirar uma foto. A câmera abre. Fotografe a primeira página e confirme. Toque em Tirar uma foto de novo para a próxima página. Quando todas as páginas estiverem na lista, toque em Criar PDF. O PDF é salvo no celular.",
+        a: "Abra esta página no celular e toque em Tirar uma foto. Fotografe a página e confirme a foto. A ferramenta encontra o papel e mostra os 4 cantos. Arraste um canto se ele não estiver no lugar certo e toque em Concluir. Faça o mesmo com a próxima página. No fim, toque em Criar PDF. O PDF é salvo no celular.",
       },
       {
         q: "Posso usar isso em um computador?",
-        a: "Sim. No computador, o botão Tirar uma foto abre o seletor de arquivos normal. Escolha fotos ou digitalizações que já estão no computador, coloque em ordem e crie o PDF.",
+        a: "Sim. No computador, o botão Tirar uma foto abre o seletor de arquivos normal. Escolha fotos que já estão no computador. A ferramenta também endireita e limpa as páginas ali.",
       },
       {
         q: "Minhas fotos são enviadas para um servidor?",
@@ -565,15 +565,23 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Como consigo páginas retas e legíveis?",
-        a: "Coloque o documento em uma superfície plana com fundo liso. Use boa iluminação e evite sombras da mão ou do celular. Segure o celular paralelo à página e preencha o quadro com a página. Toque na tela para focar antes de fotografar. A ferramenta não recorta nem endireita a foto.",
+        a: "A ferramenta corrige o ângulo e tira as sombras. Uma boa foto ajuda: coloque o papel esticado em uma mesa de outra cor, use boa iluminação e deixe os 4 cantos dentro da foto. Toque na tela para focar antes de fotografar. A ferramenta não consegue alisar um papel curvado ou dobrado.",
+      },
+      {
+        q: "E se a ferramenta não encontrar o papel?",
+        a: "Ela avisa você e usa a foto inteira. Arraste os 4 cantos até os cantos do papel, e a página fica reta. Se a ferramenta não tiver certeza sobre uma página, ela pede que você confira os cantos antes de criar o PDF.",
+      },
+      {
+        q: "Como digitalizo frente e verso do RG em uma página?",
+        a: "Tire uma foto da frente e uma foto do verso. Na lista de páginas, escolha \"Documento de identidade\" como tamanho da página. Os dois lados ficam em uma página, um acima do outro, no tamanho real de um cartão.",
       },
       {
         q: "Qual tamanho de página devo escolher?",
-        a: "Escolha A4 ou Carta (Letter) para ter páginas normais de impressão com a foto centralizada. A4 é o padrão. Escolha \"Ajustar à imagem\" para que cada página tenha o tamanho exato da foto, sem margens.",
+        a: "\"Automática\" cria páginas A4 ou Carta quando o papel tem esse formato e mantém o formato de outros papéis, como um recibo. Escolha A4 ou Carta (Letter) para que todas as páginas tenham o mesmo tamanho. Escolha \"Ajustar à imagem\" para ter páginas sem margens.",
       },
       {
         q: "Posso digitalizar muitas páginas em um único PDF?",
-        a: "Sim. Tire uma foto por página. Cada foto vira uma página, na ordem da lista. Não há limite de páginas. Arraste uma página para cima ou para baixo para mudar a ordem.",
+        a: "Sim. Tire uma foto de cada página. O PDF tem as páginas na ordem da lista. Não há limite de páginas. Arraste uma página para mudar a ordem.",
       },
       FREE_FAQ,
     ],
@@ -586,7 +594,6 @@ export const pages: readonly LocalePage[] = [
       "scanner pdf celular",
       "tirar foto e transformar em pdf",
     ],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

@@ -6,7 +6,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { TOOL_PRELOAD } from "@/components/tool/tool-preload";
-import type { ToolKind } from "@/lib/tools";
+import type { ToolView } from "@/components/tool/tool-registry.client";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
@@ -34,7 +34,7 @@ function closure(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("TOOL_PRELOAD", () => {
-  for (const kind of Object.keys(TOOL_PRELOAD) as ToolKind[]) {
+  for (const kind of Object.keys(TOOL_PRELOAD) as ToolView[]) {
     it(`matches what the ${kind} tool loads`, () => {
       const files = [...closure(join(src, "components/tool/tools", `${kind}-tool.tsx`))].map((f) => relative(src, f));
       const usesPdfjs = files.includes("lib/pdf/pdfjs.ts");
@@ -43,6 +43,7 @@ describe("TOOL_PRELOAD", () => {
       expect(Boolean(TOOL_PRELOAD[kind].pdfjs)).toBe(usesPdfjs);
       expect(Boolean(TOOL_PRELOAD[kind].qpdf)).toBe(usesQpdf);
       expect(Boolean(TOOL_PRELOAD[kind].fonts)).toBe(usesFonts);
+      expect(Boolean(TOOL_PRELOAD[kind].scanner)).toBe(files.includes("lib/scan/scanner.ts"));
     });
   }
 });

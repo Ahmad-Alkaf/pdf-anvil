@@ -488,24 +488,24 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Escanear a PDF",
     title: "Escanear documentos a PDF online – Con la cámara del teléfono, gratis",
     description:
-      "Escanea documentos en papel a PDF con la cámara de tu teléfono o con fotos que ya tienes. Ordena las páginas y elige A4 o Carta. Gratis, privado, sin subir nada.",
+      "Escanea papeles a PDF con la cámara de tu teléfono. La herramienta encuentra el papel, endereza la página y quita las sombras. Gratis, privado, sin subir nada.",
     h1: "Escanear documentos a PDF",
     intro:
-      "Toma una foto de cada página con la cámara de tu teléfono, o añade fotos que ya tienes. Ordena las páginas y obtén un solo PDF. No se sube nada.",
+      "Toma una foto de cada página con la cámara de tu teléfono, o añade fotos que ya tienes. La herramienta encuentra el papel, endereza la página y la limpia. Obtienes un solo PDF y no se sube nada.",
     actionLabel: "Crear PDF",
     steps: [
       "Toca Tomar una foto y fotografía la primera página. O toca el recuadro para añadir fotos que ya tienes.",
-      "Repite con cada página. Ordena las páginas arrastrándolas y elige un tamaño de página.",
-      "Toca Crear PDF. El archivo se descarga al instante.",
+      "Revisa las 4 esquinas del papel y elige Color, Gris o Blanco y negro. Repite con cada página.",
+      "Ordena las páginas y toca Crear PDF. El archivo se descarga al instante.",
     ],
     faq: [
       {
         q: "¿Cómo escaneo un documento con el teléfono?",
-        a: "Abre esta página en tu teléfono. Toca Tomar una foto. Se abre la cámara. Fotografía la primera página y confírmala. Toca Tomar una foto otra vez para la página siguiente. Cuando todas las páginas estén en la lista, toca Crear PDF. El PDF se guarda en tu teléfono.",
+        a: "Abre esta página en tu teléfono y toca Tomar una foto. Fotografía la página y confirma la foto. La herramienta encuentra el papel y muestra sus 4 esquinas. Arrastra una esquina si no está en su sitio y toca Listo. Haz lo mismo con la página siguiente. Al final, toca Crear PDF. El PDF se guarda en tu teléfono.",
       },
       {
         q: "¿Puedo usarlo en una computadora?",
-        a: "Sí. En una computadora, el botón Tomar una foto abre el selector de archivos normal. Elige fotos o escaneos que ya tengas en la computadora, ponlos en orden y crea el PDF.",
+        a: "Sí. En una computadora, el botón Tomar una foto abre el selector de archivos normal. Elige fotos que ya tengas en la computadora. Ahí la herramienta también endereza y limpia las páginas.",
       },
       {
         q: "¿Mis fotos se suben a un servidor?",
@@ -513,21 +513,28 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Cómo consigo páginas rectas y legibles?",
-        a: "Pon el documento sobre una superficie plana con un fondo liso. Usa buena luz y evita las sombras de tu mano o del teléfono. Sostén el teléfono paralelo a la página y llena el encuadre con la página. Toca la pantalla para enfocar antes de tomar la foto. La herramienta no recorta ni endereza la foto.",
+        a: "La herramienta corrige el ángulo y quita las sombras. Una buena foto ayuda: pon el papel plano sobre una mesa de otro color, usa buena luz y deja las 4 esquinas dentro de la foto. Toca la pantalla para enfocar antes de tomar la foto. La herramienta no puede alisar un papel curvado o doblado.",
+      },
+      {
+        q: "¿Qué pasa si la herramienta no encuentra el papel?",
+        a: "Te lo dice y usa la foto completa. Arrastra las 4 esquinas hasta las esquinas del papel y la página queda recta. Si la herramienta no está segura de una página, te pide que revises las esquinas antes de crear el PDF.",
+      },
+      {
+        q: "¿Cómo escaneo los dos lados de un documento de identidad en una página?",
+        a: "Toma una foto del frente y otra del reverso. En la lista de páginas, elige «Documento de identidad» como tamaño de página. Los dos lados quedan en una página, uno encima del otro, al tamaño real de una tarjeta.",
       },
       {
         q: "¿Qué tamaño de página debo elegir?",
-        a: "Elige A4 o Carta (Letter) para obtener páginas normales para imprimir, con la foto centrada. A4 es la opción por defecto. Elige «Ajustar a la imagen» para que cada página tenga el tamaño exacto de la foto, sin márgenes.",
+        a: "«Automática» crea páginas A4 o Carta cuando tu papel tiene esa forma, y conserva la forma de otros papeles, como un recibo. Elige A4 o Carta para que todas las páginas tengan el mismo tamaño. Elige «Ajustar a la imagen» para obtener páginas sin márgenes.",
       },
       {
         q: "¿Puedo escanear muchas páginas en un solo PDF?",
-        a: "Sí. Toma una foto por página. Cada foto se convierte en una página, en el orden de la lista. No hay límite de páginas. Arrastra una página hacia arriba o hacia abajo para cambiar el orden.",
+        a: "Sí. Toma una foto de cada página. El PDF tiene las páginas en el orden de la lista. No hay límite de páginas. Arrastra una página para cambiar el orden.",
       },
       FREE_FAQ,
     ],
     related: ["image-to-pdf", "jpg-to-pdf", "compress-pdf", "organize-pdf"],
     keywords: ["escanear a pdf", "escanear documentos a pdf", "escanear con el celular a pdf", "escáner pdf gratis", "cámara a pdf"],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

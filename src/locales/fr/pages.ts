@@ -491,24 +491,24 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scanner en PDF",
     title: "Scanner un document en PDF en ligne – Avec l'appareil photo du téléphone, gratuit",
     description:
-      "Scannez des documents papier en PDF avec l'appareil photo de votre téléphone ou des photos existantes. Classez les pages, choisissez A4 ou Lettre US. Gratuit, privé.",
+      "Scannez du papier en PDF avec l'appareil photo du téléphone. L'outil trouve la feuille, redresse la page et enlève les ombres. Gratuit, privé, sans envoi.",
     h1: "Scanner des documents en PDF",
     intro:
-      "Prenez une photo de chaque page avec l'appareil photo de votre téléphone, ou ajoutez des photos que vous avez déjà. Classez les pages et obtenez un seul PDF. Rien n'est téléversé.",
+      "Prenez une photo de chaque page avec l'appareil photo de votre téléphone, ou ajoutez des photos que vous avez déjà. L'outil trouve la feuille, redresse la page et la nettoie. Vous obtenez un seul PDF, et rien n'est téléversé.",
     actionLabel: "Créer le PDF",
     steps: [
       "Touchez Prendre une photo et photographiez la première page. Ou touchez la zone pour ajouter des photos que vous avez déjà.",
-      "Répétez pour chaque page. Faites glisser les pages dans l'ordre et choisissez une taille de page.",
-      "Touchez Créer le PDF. Le fichier se télécharge aussitôt.",
+      "Vérifiez les 4 coins de la feuille et choisissez Couleur, Gris ou Noir et blanc. Répétez pour chaque page.",
+      "Classez les pages et touchez Créer le PDF. Le fichier se télécharge aussitôt.",
     ],
     faq: [
       {
         q: "Comment scanner un document avec mon téléphone ?",
-        a: "Ouvrez cette page sur votre téléphone. Touchez Prendre une photo. L'appareil photo s'ouvre. Photographiez la première page et validez. Touchez de nouveau Prendre une photo pour la page suivante. Quand toutes les pages sont dans la liste, touchez Créer le PDF. Le PDF est enregistré sur votre téléphone.",
+        a: "Ouvrez cette page sur votre téléphone et touchez Prendre une photo. Photographiez la page et validez la photo. L'outil trouve la feuille et montre ses 4 coins. Faites glisser un coin s'il n'est pas à la bonne place, puis touchez Terminé. Faites de même pour la page suivante. À la fin, touchez Créer le PDF. Le PDF est enregistré sur votre téléphone.",
       },
       {
         q: "Puis-je l'utiliser sur un ordinateur ?",
-        a: "Oui. Sur un ordinateur, le bouton Prendre une photo ouvre le sélecteur de fichiers habituel. Choisissez des photos ou des scans déjà présents sur votre ordinateur, classez-les et créez le PDF.",
+        a: "Oui. Sur un ordinateur, le bouton Prendre une photo ouvre le sélecteur de fichiers habituel. Choisissez des photos déjà présentes sur votre ordinateur. L'outil y redresse et nettoie aussi les pages.",
       },
       {
         q: "Mes photos sont-elles téléversées sur un serveur ?",
@@ -516,21 +516,28 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Comment obtenir des pages droites et lisibles ?",
-        a: "Posez le document sur une surface plane avec un fond uni. Utilisez une bonne lumière et évitez les ombres de votre main ou du téléphone. Tenez le téléphone parallèle à la page et remplissez le cadre avec la page. Touchez l'écran pour faire la mise au point avant de prendre la photo. L'outil ne recadre pas et ne redresse pas la photo.",
+        a: "L'outil corrige l'angle et enlève les ombres. Une bonne photo aide : posez la feuille à plat sur une table d'une autre couleur, utilisez une bonne lumière et gardez les 4 coins dans la photo. Touchez l'écran pour faire la mise au point avant de prendre la photo. L'outil ne peut pas aplatir une feuille courbée ou pliée.",
+      },
+      {
+        q: "Que se passe-t-il si l'outil ne trouve pas la feuille ?",
+        a: "Il vous le dit et utilise la photo entière. Faites glisser les 4 coins sur les coins de la feuille, et la page devient droite. Si l'outil n'est pas sûr d'une page, il vous demande de vérifier les coins avant de créer le PDF.",
+      },
+      {
+        q: "Comment scanner le recto et le verso d'une carte d'identité sur une page ?",
+        a: "Prenez une photo du recto et une photo du verso. Dans la liste des pages, choisissez « Carte d'identité » comme taille de page. Les deux côtés sont placés sur une page, l'un au-dessus de l'autre, à la taille réelle d'une carte.",
       },
       {
         q: "Quelle taille de page choisir ?",
-        a: "Choisissez A4 ou Lettre US pour obtenir des pages imprimables classiques, avec la photo centrée. A4 est le réglage par défaut. Choisissez « Ajuster à l'image » pour que chaque page ait la taille exacte de la photo, sans marges.",
+        a: "« Automatique » donne des pages A4 ou Lettre US quand votre feuille a cette forme, et garde la forme des autres papiers, comme un ticket de caisse. Choisissez A4 ou Lettre US pour avoir la même taille partout. Choisissez « Ajuster à l'image » pour des pages sans marges.",
       },
       {
         q: "Puis-je scanner plusieurs pages dans un seul PDF ?",
-        a: "Oui. Prenez une photo par page. Chaque photo devient une page, dans l'ordre de la liste. Il n'y a pas de limite de pages. Faites glisser une page vers le haut ou vers le bas pour changer l'ordre.",
+        a: "Oui. Prenez une photo de chaque page. Le PDF contient les pages dans l'ordre de la liste. Il n'y a pas de limite de pages. Faites glisser une page pour changer l'ordre.",
       },
       FREE_FAQ,
     ],
     related: ["image-to-pdf", "jpg-to-pdf", "compress-pdf", "organize-pdf"],
     keywords: ["scanner en pdf", "scanner un document en pdf", "scanner des documents en pdf", "scanner avec son téléphone en pdf", "numériser en pdf", "appareil photo en pdf"],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

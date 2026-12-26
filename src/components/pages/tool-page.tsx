@@ -8,7 +8,7 @@ import { toolJsonLd } from "@/lib/seo";
 import { getLocaleBundle, resolveRelated, toToolPage, type Locale, type LocalePage } from "@/locales";
 
 export function ToolPage({ locale, page }: { locale: Locale; page: LocalePage }) {
-  const { messages } = getLocaleBundle(locale);
+  const { messages, scan } = getLocaleBundle(locale);
   const m = messages.toolShell;
 
   return (
@@ -19,7 +19,8 @@ export function ToolPage({ locale, page }: { locale: Locale; page: LocalePage })
         <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg">{page.intro}</p>
       </header>
 
-      <ToolShell tool={toToolPage(page)} />
+      {/* Only the scan page gets its texts: the props of this component are in the HTML of the page. */}
+      <ToolShell tool={page.capture ? { ...toToolPage(page), scan } : toToolPage(page)} />
 
       <div className="mx-auto mt-16 max-w-4xl space-y-14">
         <HowItWorks steps={page.steps} title={m.howItWorks} />
