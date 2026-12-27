@@ -41,6 +41,26 @@ describe("layoutSheets", () => {
     expect(photo.width / photo.height).toBeCloseTo(0.75);
   });
 
+  it("does not stretch A4 to Letter, or Letter to A4", () => {
+    for (const [paper, format, ratio] of [[A4, "letter", 210 / 297], [LETTER, "a4", 215.9 / 279.4], [LEGAL, "a4", 215.9 / 355.6], [shape(297 / 210), "letter", 297 / 210]] as const) {
+      const [sheet] = layoutSheets([paper], format);
+      const [page] = sheet.pages;
+      expect(page.width / page.height).toBeCloseTo(ratio, 5);
+      expect([page.x * 2 + page.width, page.y * 2 + page.height]).toEqual([expect.closeTo(sheet.width, 5), expect.closeTo(sheet.height, 5)]);
+    }
+    // The photo shows A4 with a small error: the page still fills the sheet.
+    expect(size(layoutSheets([shape(0.68)], "a4")[0].pages[0])).toEqual([210, 297]);
+  });
+
+  it("gives a long screenshot the width of the paper, and one long page", () => {
+    const [sheet] = layoutSheets([shape(1080 / 9000, { full: true })], "auto");
+    expect(size(sheet)).toEqual([210, 1750]);
+    expect(size(sheet.pages[0])).toEqual([210, 1750]);
+    // A PDF page has a largest size. A phone screen and a long receipt are not that long.
+    expect(layoutSheets([shape(1 / 40, { full: true })], "auto")[0].height).toBe(5000);
+    expect(layoutSheets([shape(1080 / 2400, { full: true }), RECEIPT], "auto").map((s) => s.height)).toEqual([297, 297]);
+  });
+
   it("puts both sides of a card on one sheet, at the real size", () => {
     for (const choice of ["auto", "cards"] as const) {
       const sheets = layoutSheets([FRONT, FRONT, FRONT], choice);

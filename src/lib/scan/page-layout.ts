@@ -47,8 +47,10 @@ const GAP = 20;
 const NEAR = 0.045;
 /** The same for a photo that the user calls a card. A4 on its side is a little farther away. */
 const CARD_NEAR = 0.08;
-/** A format that the user chose: up to this difference, the page fills the sheet. */
-const FILL = 0.1;
+/** A picture with longer proportions than this is not a photo of a camera, but for example a long screenshot. */
+const LONG = 2.5;
+/** The longest page that a PDF can have is 5080 mm. */
+const LONGEST = 5000;
 
 const difference = (a: number, b: number) => Math.abs(Math.log(a / b));
 /** How far the proportions of a page are from those of a size, on its side or upright. */
@@ -57,6 +59,9 @@ const offFrom = (ratio: number, [short, long]: Size) => difference(Math.min(rati
 const along = ([short, long]: Size, ratio: number): Size => (ratio > 1 ? [long, short] : [short, long]);
 /** The largest box with this ratio in a size. */
 const fit = ([width, height]: Size, ratio: number): Size => (width / height > ratio ? [height * ratio, height] : [width, width / ratio]);
+
+/** How many times longer than the longest photo a picture is, and 1 for a photo. Such a picture gets more pixels, because its text is as small as before. */
+export const extraLength = (width: number, height: number) => Math.max(1, Math.max(width / height, height / width) / LONG);
 
 /** True for the proportions of a plastic card. A sheet of Legal paper has almost the same ones, so this is no proof. */
 export const hasCardShape = (ratio: number) => offFrom(ratio, CARD) < NEAR;
@@ -104,17 +109,23 @@ export function layoutSheets(shapes: Shape[], size: SheetSize): Sheet[] {
       return;
     }
     cards = null;
-    const format = !chosen && offFrom(ratio, FORMATS.legal) < NEAR ? "legal" : usual;
-    const sheet = along(FORMATS[format], ratio);
-    const fills = !full && size !== "photo" && offFrom(ratio, FORMATS[format]) < (chosen ? FILL : NEAR);
+    // The format of the paper itself. A photo gives its proportions with a small error.
+    const own = full ? undefined : ([usual, "a4", "letter", "legal"] as const).find((name) => offFrom(ratio, FORMATS[name]) < NEAR);
+    const fills = size !== "photo" && (own === usual || own === "legal");
     if (fills || chosen) {
-      const [width, height] = fills ? sheet : fit(sheet, ratio);
+      const format = chosen ?? own!;
+      const sheet = along(FORMATS[format], ratio);
+      const paper = own ? along(FORMATS[own], ratio) : [ratio, 1];
+      // In another format than its own, the page keeps its proportions and gets a white margin.
+      const [width, height] = fit(sheet, paper[0] / paper[1]);
       const placed = { page, x: (sheet[0] - width) / 2, y: (sheet[1] - height) / 2, width, height, round: false };
       sheets.push({ width: sheet[0], height: sheet[1], format, pages: [placed] });
       return;
     }
-    // The shape of the photo, in the usual format.
-    const [width, height] = fit(along(FORMATS[usual], ratio), ratio);
+    // The shape of the photo, in the usual format. A long screenshot is as wide as the paper, so that its text is not too small.
+    const [short] = FORMATS[usual];
+    const long = Math.min(LONGEST, short * Math.max(ratio, 1 / ratio));
+    const [width, height] = full && extraLength(ratio, 1) > 1 ? fit(along([short, long], ratio), ratio) : fit(along(FORMATS[usual], ratio), ratio);
     sheets.push({ width, height, format: null, pages: [{ page, x: 0, y: 0, width, height, round: false }] });
   });
   return sheets;

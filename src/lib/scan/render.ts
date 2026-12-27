@@ -2,6 +2,7 @@
 import { CARD_CORNER, isPlasticCard } from "./card";
 import { bestLook, brighten, cleanPage, inkOf, type Look, measure } from "./clean";
 import { distance, mapQuad, paperRatio, type Quad, rectToQuad } from "./geometry";
+import { extraLength } from "./page-layout";
 import type { Pixels } from "./pixels";
 import { straighten } from "./straighten";
 
@@ -9,6 +10,8 @@ import { straighten } from "./straighten";
 const PREVIEW = 1000;
 /** Pixels for each inch of the PDF page. Black and white has no gray to smooth the letters, so it needs more. */
 const DPI: Record<Look, number> = { color: 200, gray: 200, photo: 300, bw: 300 };
+
+const pixelsPerMm = ({ look, width, height }: Pick<PageJob, "look" | "width" | "height">) => (DPI[look] / 25.4) * extraLength(width, height);
 
 /**
  * The edge of a paper is not sharp in a photo. This part of each side goes away, on A4 less than 1 mm, and
@@ -65,12 +68,12 @@ export interface PageFacts {
 export function previewPage(photo: Pixels, corners: Quad, look: Look | null, { full, trim }: { full: boolean; trim: boolean }): PageImage & PageFacts {
   const ratio = paperRatio(corners, photo.width, photo.height);
   const [across, down] = edges(corners);
-  const long = Math.min(PREVIEW, Math.max(across, down));
+  const long = Math.min(PREVIEW * extraLength(across, down), Math.max(across, down));
   const page = straighten(photo, trim ? inside(corners) : corners, Math.max(8, Math.round(ratio > 1 ? long : long * ratio)), Math.max(8, Math.round(ratio > 1 ? long / ratio : long)));
   const measured = measure(page);
   const card = !full && isPlasticCard(photo, corners, ratio);
-  // The pattern and the portrait of a card are a part of it.
-  const best = card ? "photo" : bestLook(page, measured);
+  // The pattern and the portrait of a card are a part of it. A long picture is a screenshot, with no shadow to take away.
+  const best = card || (full && extraLength(across, down) > 1) ? "photo" : bestLook(page, measured);
   return { ...looked(page, look ?? best, measured), best, card };
 }
 
@@ -78,11 +81,10 @@ export function previewPage(photo: Pixels, corners: Quad, look: Look | null, { f
  * How much smaller the photo can be before the PDF page loses something: the far edge of the paper, which
  * is the shortest one, still has a pixel for each pixel of the page. A larger photo only costs time and memory.
  */
-export function usefulScale(corners: Quad, { look, width, height }: Pick<PageJob, "look" | "width" | "height">): number {
-  const perMm = DPI[look] / 25.4;
+export function usefulScale(corners: Quad, job: Pick<PageJob, "look" | "width" | "height">): number {
   const across = Math.min(distance(corners[0], corners[1]), distance(corners[3], corners[2]));
   const down = Math.min(distance(corners[0], corners[3]), distance(corners[1], corners[2]));
-  return Math.min(1, perMm * Math.max(width / across, height / down));
+  return Math.min(1, pixelsPerMm(job) * Math.max(job.width / across, job.height / down));
 }
 
 /** The page for the PDF. */
@@ -90,7 +92,7 @@ export function renderPage(photo: Pixels, { corners, look, width, height, round,
   const [across, down] = edges(corners);
   // More pixels than the photo has only make the file larger. In black and white they make the letters smooth.
   const most = look === "bw" ? 2 : 1;
-  const perMm = Math.min(DPI[look] / 25.4, most * Math.max(across / width, down / height));
+  const perMm = Math.min(pixelsPerMm({ look, width, height }), most * Math.max(across / width, down / height));
   const size = (mm: number) => Math.max(8, Math.round(mm * perMm));
   const page = straighten(photo, trim ? inside(corners) : corners, size(width), size(height));
   if (round) clearCorners(page);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isPlasticCard } from "@/lib/scan/card";
 import { bestLook, brighten, cleanPage, inkOf, measure } from "@/lib/scan/clean";
 import { type Pixels, quantile } from "@/lib/scan/pixels";
-import { packInk, previewPage, renderPage } from "@/lib/scan/render";
+import { packInk, previewPage, renderPage, usefulScale } from "@/lib/scan/render";
 import { box, INK, letter, meanOf, NAVY, paint, PENCIL, photograph, quad, random, RED, type Rgb, text } from "./helpers/scan-photo";
 
 /** The page fills the photo, so that these tests only see the light. */
@@ -248,6 +248,26 @@ describe("renderPage", () => {
     expect(renderPage(photo, { ...job, look: "gray" })).toMatchObject({ width: 420, height: 594 });
     // Black and white: two times as many, so that the letters are smooth.
     expect(renderPage(photo, { ...job, look: "bw" })).toMatchObject({ width: 840, height: 1188 });
+  });
+
+  it("keeps the colors of a long screenshot", () => {
+    const GREEN: Rgb = [216, 253, 210];
+    const shot = (height: number) => {
+      const messages = Array.from({ length: (height - 40) / 60 }, (_, i) => box(40, 20 + i * 60, 200, 30, GREEN));
+      const photo = paint(300, height, [240, 236, 228], ...messages);
+      return previewPage(photo, quad(0, 0, 300, 0, 300, height, 0, height), null, { full: true, trim: false });
+    };
+    const { best, pixels, width } = shot(1200);
+    expect(best).toBe("photo");
+    const scale = width / 300;
+    meanOf(pixels!, 60 * scale, 24 * scale, 100 * scale, 20 * scale).forEach((value, c) => expect(Math.abs(value - GREEN[c])).toBeLessThan(8));
+    expect(shot(420).best).not.toBe("photo");
+  });
+
+  it("has more dots for a long picture: its text is as small as the text of a short one", () => {
+    const long = { ...job, corners: quad(0, 0, 1000, 0, 1000, 9000, 0, 9000), look: "color" as const, width: 33, height: 297 };
+    expect(usefulScale(long.corners, long)).toBeCloseTo((33 * (200 / 25.4) * (9 / 2.5)) / 1000, 2);
+    expect(usefulScale(quad(0, 0, 1000, 0, 1000, 1414, 0, 1414), { ...long, width: 210 })).toBe(1);
   });
 
   it("leaves out the line at the edge of a paper, but nothing inside the corners of the user", () => {
