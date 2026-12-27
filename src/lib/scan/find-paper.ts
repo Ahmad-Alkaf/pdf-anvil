@@ -4,7 +4,9 @@ import { crossing, type Edges, edgeNear, findEdges, findLines, type Line, lineSu
 import { exactSide, lineThrough } from "./exact-side";
 import { distance, inReadingOrder, isConvex, isInside, mapQuad, type Point, type Quad, quadArea } from "./geometry";
 import { outerEdge } from "./outer-edge";
+import { extraLength } from "./page-layout";
 import { type Pixels, type Plane, shrink } from "./pixels";
+import { topSheet } from "./top-sheet";
 import { findWords } from "./words";
 
 export interface FoundPaper {
@@ -218,6 +220,8 @@ function isAround(outline: Outline, inner: Quad, channels: Plane[]): boolean {
 }
 
 export function findPaper(photo: Pixels): FoundPaper | null {
+  // A long screenshot: each line in it would only cut it.
+  if (extraLength(photo.width, photo.height) > 1) return null;
   const small = shrink(photo, SMALL);
   const { width, height } = small[0];
   const channels = withoutText(small, 5);
@@ -289,8 +293,10 @@ export function findPaper(photo: Pixels): FoundPaper | null {
   outer.forEach((points, i) => {
     if (points) exact[i] = lineThrough(...points);
   });
+  const outline = corners();
+  const top = topSheet(photo, outline);
   return {
-    corners: mapQuad(corners(), ({ x, y }) => ({ x: x / photo.width, y: y / photo.height })),
-    sure: best.sure && !goesOn(best.outline, best.change, channels) && !hasMorePaper(best.outline, channels, edges) && !around && !found.includes(null) && outer.every((points) => !points),
+    corners: mapQuad(top.page ?? outline, ({ x, y }) => ({ x: x / photo.width, y: y / photo.height })),
+    sure: top.sure && best.sure && !goesOn(best.outline, best.change, channels) && !hasMorePaper(best.outline, channels, edges) && !around && !found.includes(null) && outer.every((points) => !points),
   };
 }

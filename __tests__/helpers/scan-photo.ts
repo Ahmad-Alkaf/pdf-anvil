@@ -106,3 +106,19 @@ export function meanOf({ data, width }: Pixels, x: number, y: number, w: number,
   for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) for (let c = 0; c < 3; c++) sum[c] += data[(py * width + px) * 4 + c];
   return [sum[0] / (w * h), sum[1] / (w * h), sum[2] / (w * h)];
 }
+
+/** The sheets of a pile, the lowest one first, each a little darker at the edge of the sheet above it. `at`: corners of each sheet. */
+export function pile(sheets: { page: Pixels; at: Quad }[], options: Omit<Shot, "at"> = {}): Pixels {
+  const { light = () => 0.85 } = options;
+  const inside = ({ at }: { at: Quad }, x: number, y: number, more: number) =>
+    at.every((p, i) => {
+      const q = at[(i + 1) % 4];
+      return (q.x - p.x) * (y - p.y) - (q.y - p.y) * (x - p.x) >= -more * Math.hypot(q.x - p.x, q.y - p.y);
+    });
+  // The shadow of a sheet is only outside of it: on the sheets below and on the table.
+  const shade = (x: number, y: number) => {
+    const top = sheets.findLastIndex((sheet) => inside(sheet, x, y, 0));
+    return sheets.some((sheet, i) => i > top && inside(sheet, x, y, 3)) ? 0.75 : 1;
+  };
+  return photograph(sheets, { ...options, light: (x, y) => light(x, y) * shade(x, y) });
+}

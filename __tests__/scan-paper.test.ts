@@ -211,6 +211,13 @@ describe("findPaper", () => {
     expect(findPaper(photo)?.sure ?? false).toBe(false);
   });
 
+  it("takes a long screenshot as it is", () => {
+    const bubble = (y: number) => box(20, y, 260, 90, [220, 240, 255]);
+    expect(findPaper(paint(300, 900, [245, 245, 245], bubble(100), bubble(300), bubble(600)))).toBeNull();
+    // The same proportions with a paper in it: the user moves the corners.
+    expect(findPaper(photograph([{ page: letter(), at: quad(40, 200, 260, 200, 260, 510, 40, 510) }], { width: 300, height: 900 }))).toBeNull();
+  });
+
   it("says that there is no paper", () => {
     expect(findPaper(photograph([], {}))).toBeNull();
     expect(findPaper(photograph([], { light: (x, y) => 0.5 + (x + y) / 5000 }))).toBeNull();
