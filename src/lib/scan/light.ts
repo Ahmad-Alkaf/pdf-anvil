@@ -136,6 +136,7 @@ export function paperLight(page: Pixels): { light: Plane[]; small: Plane[]; prin
     let color = 0;
     let change = 0;
     for (const i of area) {
+      if (cells.paper[i] === 1) continue;
       color += (most[i] - Math.min(red[i], green[i], blue[i])) / dark[i];
       if (i % width < width - 1) change += Math.abs(Math.log(dark[i + 1] / dark[i]));
       if (i + width < dark.length) change += Math.abs(Math.log(dark[i + width] / dark[i]));
@@ -151,8 +152,11 @@ export function paperLight(page: Pixels): { light: Plane[]; small: Plane[]; prin
   if (!print.includes(0)) print.fill(0);
   const light = first.map((channel, c) => {
     const data = new Float32Array(channel.data);
-    for (let i = 0; i < data.length; i++) data[i] = cells.light[c][i] || Math.max(1, data[i], slow[c][i] * most[i] * (1 - SAME_COLOR));
-    return boxBlur(fillHoles({ ...channel, data }, print), 2);
+    for (let i = 0; i < data.length; i++) data[i] = cells.light[c][i] || Math.max(1, data[i], cells.paper[i] === 1 ? 0 : slow[c][i] * most[i] * (1 - SAME_COLOR));
+    const full = fillHoles({ ...channel, data }, print);
+    const smooth = boxBlur(full, 2);
+    for (let i = 0; i < data.length; i++) if (cells.sharp[i] === 1) smooth.data[i] = full.data[i];
+    return smooth;
   });
   return { light, small, print: cells.mask, colored: cells.colored, brighter: cells.brighter };
 }
