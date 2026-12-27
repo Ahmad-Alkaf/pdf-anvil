@@ -37,6 +37,14 @@ describe("photos", () => {
     expect(state().pages.map((p) => p.name)).toEqual(["a.jpg", "b.jpg", "c.jpg"]);
   });
 
+  it("opens a photo and makes its page with the same id, so that the worker can use the pixels again", async () => {
+    session.addPhotos(files("a.jpg", "b.jpg"));
+    await settled();
+    const ids = state().pages.map((p) => p.id);
+    expect(openPhoto.mock.calls.map(([id]) => id)).toEqual(ids);
+    expect(previewPage.mock.calls.map(([job]) => job.id)).toEqual(ids);
+  });
+
   it("asks for a look at a guess, and not at a sure paper or the full photo", async () => {
     openPhoto.mockResolvedValueOnce(photo({ sure: true })).mockResolvedValueOnce(photo({ sure: false })).mockResolvedValueOnce(photo(null));
     session.addPhotos(files("sure.jpg", "guess.jpg", "none.jpg"));

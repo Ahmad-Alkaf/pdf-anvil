@@ -9,10 +9,10 @@ import type { Pixels } from "./pixels";
 import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage, usefulScale } from "./render";
 import { UPRIGHT } from "./upright";
 
-/** Corners are a part of the photo, 0 to 1, as the page is turned. */
+/** Corners are a part of the photo, 0 to 1, as the page is turned. `id`: of the page, the same in all its jobs. */
 export type ScanJob =
-  | { kind: "open"; file: Blob }
-  | { kind: "preview"; photo: Blob; corners: Quad; look: Look | null; full: boolean; trim: boolean }
+  | { kind: "open"; id: string; file: Blob }
+  | { kind: "preview"; id: string; photo: Blob; corners: Quad; look: Look | null; full: boolean; trim: boolean }
   | ({ kind: "page"; file: Blob } & PageJob);
 
 export interface OpenedPhoto {
@@ -92,21 +92,25 @@ async function toJpeg(image: PageImage, quality: number): Promise<Blob> {
   return jpeg(canvas, quality);
 }
 
-async function open(file: Blob): Promise<OpenedPhoto> {
+/** The screen copy of the photo that was opened last. Its page comes next, so it is not read from the JPEG again. */
+let opened: { id: string; pixels: Pixels } | null = null;
+
+async function open({ id, file }: Extract<ScanJob, { kind: "open" }>): Promise<OpenedPhoto> {
   const { canvas, context, width, height } = await draw(file, () => SCREEN);
-  const paper = findPaper(context.getImageData(0, 0, canvas.width, canvas.height));
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  opened = { id, pixels };
+  const paper = findPaper(pixels);
   return { photo: await jpeg(canvas, 0.85), width, height, paper };
 }
 
-async function preview({ photo, corners, look, full, trim }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
+async function readCopy(photo: Blob): Promise<Pixels> {
   const { canvas, context } = await draw(photo, () => SCREEN);
-  const { width, height } = canvas;
-  const page = previewPage(
-    context.getImageData(0, 0, width, height),
-    mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height })),
-    look,
-    { full, trim },
-  );
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+async function preview({ id, photo, corners, look, full, trim }: Extract<ScanJob, { kind: "preview" }>): Promise<PagePreview> {
+  const pixels = opened?.id === id ? opened.pixels : await readCopy(photo);
+  const page = previewPage(pixels, mapQuad(corners, ({ x, y }) => ({ x: x * pixels.width, y: y * pixels.height })), look, { full, trim });
   return { image: await toJpeg(page, 0.85), best: page.best, card: page.card };
 }
 
@@ -135,7 +139,7 @@ const scope = self as unknown as {
 };
 
 async function run(job: ScanJob) {
-  if (job.kind === "open") return open(job.file);
+  if (job.kind === "open") return open(job);
   return job.kind === "preview" ? preview(job) : page(job);
 }
 

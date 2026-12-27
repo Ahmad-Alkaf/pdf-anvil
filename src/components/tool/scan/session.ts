@@ -145,7 +145,7 @@ async function openPage(id: string) {
       throw new PdfError("corrupt");
     });
     const file = new Blob([bytes], { type: page.file.type });
-    const { photo: small, width, height, paper } = await openPhoto(file);
+    const { photo: small, width, height, paper } = await openPhoto(id, file);
     if (!find(id)) return;
     update(id, {
       file,
@@ -183,7 +183,7 @@ async function refresh(id: string) {
       const page = find(id);
       if (!page?.photo) return;
       const { corners, turns, look, source } = page;
-      const made = await previewPage({ photo: page.photo.small, corners: turned(corners, turns), look, full: source === "full", trim: isSure(page) });
+      const made = await previewPage({ id, photo: page.photo.small, corners: turned(corners, turns), look, full: source === "full", trim: isSure(page) });
       const now = find(id);
       if (!now) return;
       if (now.preview) URL.revokeObjectURL(now.preview);

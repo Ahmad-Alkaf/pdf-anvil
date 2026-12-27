@@ -44,7 +44,7 @@ async function send(job?: ScanJob) {
   return started(job);
 }
 
-export const openPhoto = (file: Blob) => send({ kind: "open", file }) as Promise<OpenedPhoto>;
+export const openPhoto = (id: string, file: Blob) => send({ kind: "open", id, file }) as Promise<OpenedPhoto>;
 
 export const previewPage = (job: Omit<Extract<ScanJob, { kind: "preview" }>, "kind">) => send({ kind: "preview", ...job }) as Promise<PagePreview>;
 
