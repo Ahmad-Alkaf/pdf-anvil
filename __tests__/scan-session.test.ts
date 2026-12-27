@@ -180,6 +180,35 @@ describe("a page", () => {
   });
 });
 
+describe("the memory", () => {
+  it("has no picture after the last page is gone, also of photos that were deleted while the work on them went on", async () => {
+    const inUse = new Set<string>();
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+      const url = `blob:${inUse.size}-${Math.random()}`;
+      inUse.add(url);
+      return url;
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void inUse.delete(url));
+    let open!: (value: unknown) => void;
+    let make!: (value: unknown) => void;
+    session.addPhotos(files("a.jpg", "b.jpg"));
+    await settled();
+    openPhoto.mockReturnValueOnce(new Promise((resolve) => (open = resolve)));
+    session.addPhotos(files("opens.jpg"));
+    await vi.waitFor(() => expect(openPhoto).toHaveBeenCalledTimes(3));
+    session.removePage(state().pages[2].id);
+    previewPage.mockReturnValueOnce(new Promise((resolve) => (make = resolve)));
+    session.turnPage(state().pages[1].id);
+    session.removePage(state().pages[1].id);
+    session.clearPages();
+    open(photo({ sure: true }));
+    make({ image: new Blob(["page"]), best: "gray", card: false });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(inUse.size).toBe(0);
+    vi.restoreAllMocks();
+  });
+});
+
 describe("the pages for the PDF", () => {
   it("have the file, the corners, the turn, and the look that the user sees", async () => {
     session.addPhotos(files("a.jpg", "b.jpg"));

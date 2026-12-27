@@ -84,6 +84,8 @@ describe("layoutSheets", () => {
     const [sheet] = layoutSheets([paper, paper], "cards");
     expect(sheet.pages.map(size)).toEqual([[85.6, 54], [85.6, 54]]);
     expect(sheet.pages.map((p) => p.round)).toEqual([false, false]);
+    // A screenshot can have the proportions of a card too.
+    expect(layoutSheets([shape(1.586, { full: true })], "auto")[0].pages[0].width).toBeGreaterThan(200);
   });
 
   it("gives each card the exact size, also when the photo shows wrong proportions", () => {

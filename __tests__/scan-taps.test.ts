@@ -1,9 +1,11 @@
 // The small rules around the scan pages: the name of the file, a damaged photo, a double tap, and Share.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { problemText } from "@/components/tool/scan/problem";
 import { scanName } from "@/lib/scan/file-name";
 import { isKnownImage } from "@/lib/scan/known-image";
 import { canShare, shareFile } from "@/lib/share";
 import { steadyTap } from "@/lib/steady-tap";
+import type { Messages, ScanText } from "@/locales/types";
 
 const downloadBlob = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/download", () => ({ downloadBlob }));
@@ -32,6 +34,14 @@ describe("isKnownImage", () => {
   it("knows JPEG, PNG, and WebP from the first bytes, and no other file", () => {
     for (const start of ["\xff\xd8\xff\xe0", "\x89PNG\r\n\x1a\n", "RIFF\x10\x20\x00\x00WEBPVP8 "]) expect(isKnownImage(bytes(start))).toBe(true);
     for (const start of ["", "GIF89a", "\x00\x00\x00\x18ftypheic", "RIFF\x10\x20\x00\x00AVI LIST", "%PDF-1.7"]) expect(isKnownImage(bytes(start))).toBe(false);
+  });
+});
+
+describe("problemText", () => {
+  it("tells the true reason for a photo that does not open", () => {
+    const text = { notLoaded: "loaded", notRead: "read", damaged: "damaged", notProcessed: "processed" } as ScanText;
+    const messages = { errors: { "unsupported-image": "format" } } as Messages;
+    expect((["unsupported-image", "network", "not-read", "corrupt", "too-large"] as const).map((code) => problemText(code, text, messages))).toEqual(["format", "loaded", "read", "damaged", "processed"]);
   });
 });
 
