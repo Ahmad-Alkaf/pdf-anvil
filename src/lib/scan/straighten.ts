@@ -14,7 +14,8 @@ export function straighten(photo: Pixels, corners: Quad, width: number, height: 
   const n = Math.max(1, Math.min(3, Math.round(Math.max(long(0, 1) / width, long(3, 2) / width, long(0, 3) / height, long(1, 2) / height))));
   const [a, b, c, d, e, f, g, h] = rectToQuad(width * n, height * n, corners);
   const places = n * n;
-  for (let y = 0; y < height; y++) {
+  // One function call for each row: the browser makes a function fast that it calls often, and not one long loop.
+  const makeRow = (y: number) => {
     for (let x = 0; x < width; x++) {
       let red = 0;
       let green = 0;
@@ -51,6 +52,7 @@ export function straighten(photo: Pixels, corners: Quad, width: number, height: 
       out[to + 2] = blue / inside;
       out[to + 3] = 255;
     }
-  }
+  };
+  for (let y = 0; y < height; y++) makeRow(y);
   return { data: out, width, height };
 }
