@@ -458,7 +458,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scan ke PDF",
     title: "Scan Dokumen ke PDF Online – Pakai Kamera Ponsel, Gratis",
     description:
-      "Scan kertas menjadi PDF dengan kamera ponsel. Alat ini menemukan kertas, meluruskan halaman, dan menghapus bayangan. Gratis, privat, tidak ada yang diunggah.",
+      "Scan kertas menjadi PDF dengan kamera ponsel. Alat ini menemukan kertas, meluruskan halaman, dan menghapus sebagian besar bayangan. Gratis, privat, tanpa unggahan.",
     h1: "Scan dokumen ke PDF",
     intro:
       "Foto setiap halaman dengan kamera ponsel Anda, atau tambahkan foto yang sudah ada. Alat ini menemukan kertas, meluruskan halaman, dan membersihkannya. Anda mendapat satu PDF, dan tidak ada yang diunggah.",
@@ -483,7 +483,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Bagaimana agar hasilnya lurus dan mudah dibaca?",
-        a: "Alat ini memperbaiki sudut pengambilan foto dan menghapus bayangan. Foto yang baik membantu: letakkan kertas rata di meja yang warnanya berbeda, pakai cahaya yang cukup, dan pastikan ke-4 sudutnya masuk dalam foto. Ketuk layar untuk fokus sebelum memotret. Alat ini tidak bisa meratakan kertas yang melengkung atau terlipat.",
+        a: "Alat ini memperbaiki sudut pengambilan foto dan menghapus sebagian besar bayangan. Foto yang baik membantu: letakkan kertas rata di meja yang warnanya berbeda, pakai cahaya yang cukup, dan pastikan ke-4 sudutnya masuk dalam foto. Ketuk layar untuk fokus sebelum memotret. Alat ini tidak bisa meratakan kertas yang melengkung atau terlipat.",
       },
       {
         q: "Bagaimana jika alat ini tidak menemukan kertasnya?",

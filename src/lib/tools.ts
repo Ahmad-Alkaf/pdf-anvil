@@ -672,7 +672,7 @@ export const TOOLS: readonly ToolDef[] = [
     navLabel: "Scan to PDF",
     title: "Scan Documents to PDF Online – Use Your Phone Camera, Free",
     description:
-      "Scan paper to PDF with your phone camera. The tool finds the paper, makes the page straight, and removes shadows. Free, private, nothing is uploaded.",
+      "Scan paper to PDF with your phone camera. The tool finds the paper, makes the page straight, and removes most shadows. Free, private, nothing is uploaded.",
     h1: "Scan documents to PDF",
     intro:
       "Take a photo of each page with your phone camera, or add photos you already have. The tool finds the paper, makes the page straight, and cleans it. You get one PDF, and nothing is uploaded.",
@@ -702,7 +702,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "How do I get straight, readable pages?",
-        a: "The tool corrects the angle and removes shadows. A good photo helps: put the paper flat on a table with a different color, use good light, and keep all 4 corners in the photo. Tap the screen to focus before you take the photo. The tool cannot make a curled or folded paper flat.",
+        a: "The tool corrects the angle and removes most shadows. A good photo helps: put the paper flat on a table with a different color, use good light, and keep all 4 corners in the photo. Tap the screen to focus before you take the photo. The tool cannot make a curled or folded paper flat.",
       },
       {
         q: "What if the tool does not find the paper?",

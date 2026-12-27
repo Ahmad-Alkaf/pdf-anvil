@@ -488,7 +488,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Escanear a PDF",
     title: "Escanear documentos a PDF online – Con la cámara del teléfono, gratis",
     description:
-      "Escanea papeles a PDF con la cámara de tu teléfono. La herramienta encuentra el papel, endereza la página y quita las sombras. Gratis, privado, sin subir nada.",
+      "Escanea papeles a PDF con la cámara del teléfono. La herramienta encuentra el papel, endereza la página y quita la mayoría de las sombras. Gratis, sin subir nada.",
     h1: "Escanear documentos a PDF",
     intro:
       "Toma una foto de cada página con la cámara de tu teléfono, o añade fotos que ya tienes. La herramienta encuentra el papel, endereza la página y la limpia. Obtienes un solo PDF y no se sube nada.",
@@ -513,7 +513,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Cómo consigo páginas rectas y legibles?",
-        a: "La herramienta corrige el ángulo y quita las sombras. Una buena foto ayuda: pon el papel plano sobre una mesa de otro color, usa buena luz y deja las 4 esquinas dentro de la foto. Toca la pantalla para enfocar antes de tomar la foto. La herramienta no puede alisar un papel curvado o doblado.",
+        a: "La herramienta corrige el ángulo y quita la mayoría de las sombras. Una buena foto ayuda: pon el papel plano sobre una mesa de otro color, usa buena luz y deja las 4 esquinas dentro de la foto. Toca la pantalla para enfocar antes de tomar la foto. La herramienta no puede alisar un papel curvado o doblado.",
       },
       {
         q: "¿Qué pasa si la herramienta no encuentra el papel?",

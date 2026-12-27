@@ -514,7 +514,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scan sang PDF",
     title: "Scan tài liệu sang PDF online – Dùng camera điện thoại, miễn phí",
     description:
-      "Quét giấy tờ thành PDF bằng camera điện thoại. Công cụ tìm tờ giấy, làm thẳng trang và xóa bóng tối. Miễn phí, riêng tư, không tải gì lên.",
+      "Quét giấy tờ thành PDF bằng camera điện thoại. Công cụ tìm tờ giấy, làm thẳng trang và xóa hầu hết bóng tối. Miễn phí, riêng tư, không tải gì lên.",
     h1: "Scan tài liệu sang PDF",
     intro:
       "Chụp ảnh từng trang bằng camera điện thoại, hoặc thêm ảnh bạn đã có. Công cụ tìm tờ giấy, làm thẳng trang và làm sạch trang. Bạn nhận được một file PDF, và không có gì được tải lên.",
@@ -539,7 +539,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Làm sao để trang scan thẳng và dễ đọc?",
-        a: "Công cụ sửa góc chụp và xóa bóng tối. Ảnh tốt sẽ giúp ích: đặt tờ giấy phẳng trên mặt bàn khác màu, dùng ánh sáng tốt và để cả 4 góc nằm trong ảnh. Chạm vào màn hình để lấy nét trước khi chụp. Công cụ không thể làm phẳng tờ giấy bị cong hoặc bị gấp.",
+        a: "Công cụ sửa góc chụp và xóa hầu hết bóng tối. Ảnh tốt sẽ giúp ích: đặt tờ giấy phẳng trên mặt bàn khác màu, dùng ánh sáng tốt và để cả 4 góc nằm trong ảnh. Chạm vào màn hình để lấy nét trước khi chụp. Công cụ không thể làm phẳng tờ giấy bị cong hoặc bị gấp.",
       },
       {
         q: "Nếu công cụ không tìm thấy tờ giấy thì sao?",

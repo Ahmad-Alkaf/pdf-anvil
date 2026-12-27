@@ -491,7 +491,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scanner en PDF",
     title: "Scanner un document en PDF en ligne – Avec l'appareil photo du téléphone, gratuit",
     description:
-      "Scannez du papier en PDF avec l'appareil photo du téléphone. L'outil trouve la feuille, redresse la page et enlève les ombres. Gratuit, privé, sans envoi.",
+      "Scannez du papier en PDF avec l'appareil photo du téléphone. L'outil trouve la feuille, redresse la page et enlève la plupart des ombres. Gratuit, privé, sans envoi.",
     h1: "Scanner des documents en PDF",
     intro:
       "Prenez une photo de chaque page avec l'appareil photo de votre téléphone, ou ajoutez des photos que vous avez déjà. L'outil trouve la feuille, redresse la page et la nettoie. Vous obtenez un seul PDF, et rien n'est téléversé.",
@@ -516,7 +516,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Comment obtenir des pages droites et lisibles ?",
-        a: "L'outil corrige l'angle et enlève les ombres. Une bonne photo aide : posez la feuille à plat sur une table d'une autre couleur, utilisez une bonne lumière et gardez les 4 coins dans la photo. Touchez l'écran pour faire la mise au point avant de prendre la photo. L'outil ne peut pas aplatir une feuille courbée ou pliée.",
+        a: "L'outil corrige l'angle et enlève la plupart des ombres. Une bonne photo aide : posez la feuille à plat sur une table d'une autre couleur, utilisez une bonne lumière et gardez les 4 coins dans la photo. Touchez l'écran pour faire la mise au point avant de prendre la photo. L'outil ne peut pas aplatir une feuille courbée ou pliée.",
       },
       {
         q: "Que se passe-t-il si l'outil ne trouve pas la feuille ?",

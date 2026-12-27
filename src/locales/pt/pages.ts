@@ -540,7 +540,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Digitalizar",
     title: "Digitalizar Documentos para PDF Online – Com a Câmera do Celular, Grátis",
     description:
-      "Digitalize papéis para PDF com a câmera do celular. A ferramenta encontra o papel, endireita a página e tira as sombras. Grátis, privado, sem envio.",
+      "Digitalize papéis para PDF com a câmera do celular. A ferramenta encontra o papel, endireita a página e tira a maior parte das sombras. Grátis, privado, sem envio.",
     h1: "Digitalizar documentos para PDF",
     intro:
       "Tire uma foto de cada página com a câmera do celular, ou adicione fotos que você já tem. A ferramenta encontra o papel, endireita a página e limpa a imagem. Você recebe um único PDF, e nenhum arquivo é enviado.",
@@ -565,7 +565,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Como consigo páginas retas e legíveis?",
-        a: "A ferramenta corrige o ângulo e tira as sombras. Uma boa foto ajuda: coloque o papel esticado em uma mesa de outra cor, use boa iluminação e deixe os 4 cantos dentro da foto. Toque na tela para focar antes de fotografar. A ferramenta não consegue alisar um papel curvado ou dobrado.",
+        a: "A ferramenta corrige o ângulo e tira a maior parte das sombras. Uma boa foto ajuda: coloque o papel esticado em uma mesa de outra cor, use boa iluminação e deixe os 4 cantos dentro da foto. Toque na tela para focar antes de fotografar. A ferramenta não consegue alisar um papel curvado ou dobrado.",
       },
       {
         q: "E se a ferramenta não encontrar o papel?",

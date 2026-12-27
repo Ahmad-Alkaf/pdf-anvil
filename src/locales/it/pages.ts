@@ -538,7 +538,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scansionare in PDF",
     title: "Scansionare documenti in PDF online – Con la fotocamera del telefono, gratis",
     description:
-      "Scansiona fogli in PDF con la fotocamera del telefono. Lo strumento trova il foglio, raddrizza la pagina e toglie le ombre. Gratis, privato, senza upload.",
+      "Scansiona fogli in PDF con la fotocamera del telefono. Lo strumento trova il foglio, raddrizza la pagina e toglie gran parte delle ombre. Gratis, senza upload.",
     h1: "Scansionare documenti in PDF",
     intro:
       "Scatta una foto di ogni pagina con la fotocamera del telefono, oppure aggiungi foto che hai già. Lo strumento trova il foglio, raddrizza la pagina e la pulisce. Ottieni un solo PDF e nulla viene caricato.",
@@ -563,7 +563,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Come ottengo pagine dritte e leggibili?",
-        a: "Lo strumento corregge l'angolazione e toglie le ombre. Una buona foto aiuta: metti il foglio ben disteso su un tavolo di un altro colore, usa una buona luce e tieni tutti e 4 gli angoli nella foto. Tocca lo schermo per mettere a fuoco prima di scattare. Lo strumento non può spianare un foglio incurvato o piegato.",
+        a: "Lo strumento corregge l'angolazione e toglie la maggior parte delle ombre. Una buona foto aiuta: metti il foglio ben disteso su un tavolo di un altro colore, usa una buona luce e tieni tutti e 4 gli angoli nella foto. Tocca lo schermo per mettere a fuoco prima di scattare. Lo strumento non può spianare un foglio incurvato o piegato.",
       },
       {
         q: "Cosa succede se lo strumento non trova il foglio?",

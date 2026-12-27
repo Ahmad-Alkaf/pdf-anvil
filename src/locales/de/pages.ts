@@ -603,7 +603,7 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scannen",
     title: "Dokumente als PDF scannen – Mit der Handykamera, online und kostenlos",
     description:
-      "Scannen Sie Papier mit der Handykamera als PDF. Das Tool findet das Blatt, richtet die Seite gerade aus und entfernt Schatten. Kostenlos, ohne Upload.",
+      "Scannen Sie Papier mit der Handykamera als PDF. Das Tool findet das Blatt, richtet die Seite gerade aus und entfernt die meisten Schatten. Kostenlos, ohne Upload.",
     h1: "PDF mit dem Handy scannen",
     intro:
       "Fotografieren Sie jede Seite mit der Kamera Ihres Handys, oder fügen Sie vorhandene Fotos hinzu. Das Tool findet das Papier, richtet die Seite gerade aus und bereinigt sie. Sie erhalten eine PDF-Datei, und nichts wird hochgeladen.",
@@ -628,7 +628,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Wie bekomme ich gerade, gut lesbare Seiten?",
-        a: "Das Tool korrigiert den Winkel und entfernt Schatten. Ein gutes Foto hilft: Legen Sie das Papier flach auf einen Tisch mit einer anderen Farbe, sorgen Sie für gutes Licht und achten Sie darauf, dass alle 4 Ecken im Foto sind. Tippen Sie vor dem Foto auf den Bildschirm, um scharfzustellen. Gewelltes oder geknicktes Papier kann das Tool nicht glätten.",
+        a: "Das Tool korrigiert den Winkel und entfernt die meisten Schatten. Ein gutes Foto hilft: Legen Sie das Papier flach auf einen Tisch mit einer anderen Farbe, sorgen Sie für gutes Licht und achten Sie darauf, dass alle 4 Ecken im Foto sind. Tippen Sie vor dem Foto auf den Bildschirm, um scharfzustellen. Gewelltes oder geknicktes Papier kann das Tool nicht glätten.",
       },
       {
         q: "Was passiert, wenn das Tool das Papier nicht findet?",
