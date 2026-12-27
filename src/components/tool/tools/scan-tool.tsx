@@ -7,11 +7,12 @@ import { PointerText } from "@/components/ui/pointer-text";
 import { Segmented } from "@/components/ui/segmented";
 import { useToolRunner } from "@/hooks/use-tool-runner";
 import { bytesToBlob } from "@/lib/download";
-import { combinedName } from "@/lib/names";
 import { type PdfErrorCode, toPdfError } from "@/lib/pdf/errors";
+import { scanName } from "@/lib/scan/file-name";
 import { layoutSheets, type SheetSize } from "@/lib/scan/page-layout";
 import { scanToPdf } from "@/lib/scan/scan-pdf";
 import { renderPage } from "@/lib/scan/scanner";
+import { steadyTap } from "@/lib/steady-tap";
 import { useMessages } from "@/locales/context";
 import { format, plural } from "@/locales/format";
 import type { ToolPage } from "@/locales/types";
@@ -20,6 +21,7 @@ import { Dropzone } from "../dropzone";
 import { UnsavedDialog } from "../editor/unsaved-dialog";
 import { ErrorBanner } from "../error-banner";
 import { ResultPanel } from "../result-panel";
+import { BAR_BUTTON, CameraButton } from "../scan/camera-button";
 import { LookChoice } from "../scan/look-choice";
 import { PageEditor } from "../scan/page-editor";
 import { PageList } from "../scan/page-list";
@@ -43,9 +45,19 @@ import {
   undoRemove,
   useScan,
 } from "../scan/session";
+import { ShareButton } from "../scan/share-button";
 
 /** Photos of papers become straight, clean pages in one PDF. */
 export function ScanTool({ tool }: { tool: ToolPage }) {
+  const [onClickCapture] = useState(steadyTap);
+  return (
+    <div onClickCapture={onClickCapture}>
+      <Scan tool={tool} />
+    </div>
+  );
+}
+
+function Scan({ tool }: { tool: ToolPage }) {
   const messages = useMessages();
   const m = messages.imagesToPdf;
   const t = tool.scan!;
@@ -57,13 +69,18 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   /** The version of the pages in the PDF that is made now. */
   const made = useRef(0);
   const last = useRef<string | null>(null);
+  const result = useRef<HTMLDivElement>(null);
   const done = runner.status === "done";
 
   useEffect(() => leavePages, []);
 
   // The result panel is there, and its download started: only now the pages are saved.
   useEffect(() => {
-    if (done) markSaved(made.current);
+    if (!done) return;
+    markSaved(made.current);
+    // The list was longer than the result, so the result can be above the screen.
+    result.current?.focus({ preventScroll: true });
+    result.current?.scrollIntoView({ block: "start" });
   }, [done]);
 
   // Back in the list, the keyboard goes on at the page that was open.
@@ -102,7 +119,9 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   if (done) {
     return (
       <div className="space-y-3">
-        <ResultPanel results={runner.results} zipName="scan.zip" onStartOver={reset} />
+        <div ref={result} tabIndex={-1} role="group" aria-labelledby="result-heading" className="scroll-mt-20 rounded-2xl focus:outline-none">
+          <ResultPanel results={runner.results} zipName="scan.zip" onStartOver={reset} actions={<ShareButton {...runner.results[0]} label={t.share} />} />
+        </div>
         <Button variant="ghost" onClick={runner.reset}>
           <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden="true" />
           {messages.edit.backToEdit}
@@ -141,7 +160,7 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
           setProblem(toPdfError(err).code);
           throw err;
         });
-        return [{ name: combinedName(ready.map((page) => page.name)), blob: bytesToBlob(bytes, "application/pdf") }];
+        return [{ name: scanName(ready.map((page) => page.name)), blob: bytesToBlob(bytes, "application/pdf") }];
       },
       { tool: tool.id, files: ready.length, pages: ready.length, output: "pdf" },
     );
@@ -154,7 +173,7 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
       </p>
       {undo}
       <PageList pages={pages} numbers={pages.map((page) => sheetOf.get(page.id))} disabled={runner.busy} t={t} />
-      <Dropzone accept={tool.accept} multiple onFiles={addPhotos} compact label={m.addMore} disabled={runner.busy} capture={tool.capture} />
+      <Dropzone accept={tool.accept} multiple onFiles={addPhotos} compact label={m.addMore} disabled={runner.busy} />
       <div className="flex flex-wrap gap-4 rounded-xl border bg-card p-4">
         <LookChoice t={t} value={looks.size === 1 ? lookOf(ready[0]) : null} onChange={(look) => setLook(look)} disabled={runner.busy || ready.length === 0} />
         <Segmented<SheetSize>
@@ -191,7 +210,10 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
         onReset={askReset}
         disabled={ready.length === 0 || waiting}
         busy={runner.busy}
-        progress={runner.progress}
+        // One photo can need some seconds: "0%" would look as if nothing happens.
+        progress={runner.progress.done > 0 ? runner.progress : { ...runner.progress, total: 0 }}
+        before={<CameraButton label={messages.toolShell.dropzone.takePhoto} disabled={runner.busy} />}
+        buttonClass={BAR_BUTTON}
         hint={[plural(t.pageCount ?? messages.common.pageCount, sheets.length), formatName].filter(Boolean).join(" · ")}
       />
       {asking && <UnsavedDialog title={t.discard.title} text={t.discard.text} discard={t.discard.confirm} onKeep={() => setAsking(false)} onDiscard={reset} />}

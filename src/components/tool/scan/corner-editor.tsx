@@ -92,7 +92,7 @@ export function CornerEditor({ photo, corners, onChange, t }: Props) {
   const line = valid ? "stroke-success" : "stroke-destructive";
   return (
     // Left and right are those of the photo, also in a language that goes from right to left.
-    <div dir="ltr" className="flex justify-center rounded-xl border bg-muted/60 p-7">
+    <div dir="ltr" className="flex h-full items-center justify-center rounded-xl border bg-muted/60 p-7">
       <div
         ref={box}
         className="@container-size relative select-none [-webkit-touch-callout:none]"

@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import type { ScanText } from "@/locales/types";
+import { BAR_BUTTON, CameraButton } from "./camera-button";
 import { CornerEditor } from "./corner-editor";
 import { LookChoice } from "./look-choice";
-import { lookOf, type Page, removePage, setCorners, setLook, turnPage } from "./session";
+import { lookOf, markSeen, type Page, removePage, setCorners, setLook, turnPage } from "./session";
 
 interface Props {
   page: Page;
@@ -38,6 +39,12 @@ export function PageEditor({ page, number, total, t, onDone }: Props) {
   const { id, photo, corners, source, preview } = page;
   const valid = isConvex(corners);
   const { text, ask } = status(page, valid, t);
+
+  // The photo with the corners does not turn, only the finished page.
+  const turn = () => {
+    turnPage(id);
+    setView("result");
+  };
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -73,11 +80,17 @@ export function PageEditor({ page, number, total, t, onDone }: Props) {
       </p>
 
       {photo ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className={cn(view !== "photo" && "hidden lg:block")}>
+        // On a phone, the two views are in the same place, so the buttons below stay where they are.
+        <div className="grid gap-4 *:row-start-1 lg:grid-cols-2">
+          <div className={cn("col-start-1 min-w-0", view !== "photo" && "invisible lg:visible")}>
             <CornerEditor photo={photo} corners={corners} onChange={(next) => setCorners(id, next, "user")} t={t} />
           </div>
-          <div className={cn("flex items-center justify-center rounded-xl border bg-muted/60 p-4", view !== "result" && "hidden lg:flex")}>
+          <div
+            className={cn(
+              "col-start-1 flex h-[calc(var(--photo)+3.5rem)] min-w-0 items-center justify-center rounded-xl border bg-muted/60 p-4 lg:col-start-2 lg:h-auto",
+              view !== "result" && "invisible lg:visible",
+            )}
+          >
             {preview && valid ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt={format(m.common.pageAlt, { page: number })} className="max-h-(--photo) max-w-full object-contain shadow-md" />
@@ -95,7 +108,7 @@ export function PageEditor({ page, number, total, t, onDone }: Props) {
       <div className="flex flex-wrap items-end gap-3">
         <LookChoice t={t} value={lookOf(page)} onChange={(next) => setLook(next, id)} disabled={!photo} />
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={!photo} onClick={() => turnPage(id)}>
+          <Button variant="outline" disabled={!photo} onClick={turn}>
             <RotateCw className="size-4" aria-hidden="true" />
             {t.turn}
           </Button>
@@ -114,7 +127,9 @@ export function PageEditor({ page, number, total, t, onDone }: Props) {
       </div>
 
       <div className="sticky bottom-0 z-30 -mx-4 flex items-center gap-3 border-t bg-background/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:rounded-xl sm:border sm:bg-card">
-        <Button size="lg" className="min-w-44" disabled={!photo || !valid} onClick={onDone}>
+        {/* The page that was taken now: the next one needs one tap. */}
+        {number === total && <CameraButton label={t.nextPhoto} disabled={!valid} onTaken={() => markSeen(id)} />}
+        <Button size="lg" className={cn("min-w-44", BAR_BUTTON)} disabled={!photo || !valid} onClick={onDone}>
           {t.doneLabel}
         </Button>
         <Button variant="ghost" size="icon" className="ms-auto size-11" aria-label={format(m.toolShell.pageGrid.delete, { page: number })} title={format(m.toolShell.pageGrid.delete, { page: number })} onClick={() => removePage(id)}>

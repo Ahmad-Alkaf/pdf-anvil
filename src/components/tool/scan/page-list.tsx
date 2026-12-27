@@ -1,6 +1,6 @@
 "use client";
 
-import { DndContext, KeyboardSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { DndContext, type DndContextProps, KeyboardSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Loader2, RotateCw, Trash2 } from "lucide-react";
@@ -32,8 +32,22 @@ export function PageList({ pages, numbers, disabled, t }: Props) {
     const index = (id: unknown) => pages.findIndex((page) => page.id === id);
     orderPages(arrayMove([...pages], index(active.id), index(over.id)));
   };
+  // For a screen reader. The texts of the library are only in English.
+  const place = (text: string, id?: unknown) => {
+    const index = pages.findIndex((page) => page.id === id);
+    return index < 0 ? undefined : format(text, { i: index + 1, total: pages.length });
+  };
+  const accessibility: DndContextProps["accessibility"] = {
+    screenReaderInstructions: { draggable: t.moveHelp },
+    announcements: {
+      onDragStart: ({ active }) => place(t.movePlace, active.id),
+      onDragOver: ({ over }) => place(t.movePlace, over?.id),
+      onDragEnd: ({ over }) => place(t.moveDone, over?.id),
+      onDragCancel: () => t.moveCanceled,
+    },
+  };
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility}>
       <SortableContext items={pages.map((page) => page.id)} strategy={rectSortingStrategy}>
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {pages.map((page, index) => (
@@ -105,6 +119,7 @@ function Tile({ page, position, number, disabled, t }: { page: Page; position: n
           ref={setActivatorNodeRef}
           type="button"
           {...attributes}
+          aria-roledescription={undefined} // "sortable", only in English
           onKeyDown={onKeyDown as React.KeyboardEventHandler | undefined}
           aria-label={format(t.movePage, { page: position })}
           disabled={disabled}
