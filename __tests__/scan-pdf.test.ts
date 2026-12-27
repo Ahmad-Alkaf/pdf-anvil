@@ -1,17 +1,18 @@
 // From the pages to the sheets of the PDF: sizes in millimeters, two cards on one page, and the order.
-import { zlibSync } from "fflate";
-import { PDFDict, PDFName, PDFRawStream } from "pdf-lib";
+import { unzlibSync, zlibSync } from "fflate";
+import { decodePDFRawStream, type PDFArray, PDFDict, PDFName, PDFRawStream } from "pdf-lib";
 import { describe, expect, it, vi } from "vitest";
 import { FULL_PHOTO } from "@/lib/scan/geometry";
 import { layoutSheets, type Shape } from "@/lib/scan/page-layout";
 import { type ScanPage, scanToPdf } from "@/lib/scan/scan-pdf";
 import { makeImage, openPdf } from "./helpers/fixtures";
 
-const shape = (ratio: number, more: Partial<Shape> = {}): Shape => ({ ratio, full: false, colorful: false, ...more });
+const shape = (ratio: number, more: Partial<Shape> = {}): Shape => ({ ratio, full: false, card: false, ...more });
 const A4 = shape(0.715);
 const LETTER = shape(0.77);
 const RECEIPT = shape(0.35);
-const FRONT = shape(1.6, { colorful: true });
+const LEGAL = shape(0.61);
+const FRONT = shape(1.6, { card: true });
 const size = ({ width, height }: { width: number; height: number }) => [Math.round(width * 10) / 10, Math.round(height * 10) / 10];
 
 describe("layoutSheets", () => {
@@ -50,10 +51,36 @@ describe("layoutSheets", () => {
     }
   });
 
-  it("does not make a card of a plain small sheet, unless the user says so", () => {
-    const plain = { ...FRONT, colorful: false };
-    expect(layoutSheets([plain, plain], "auto")).toHaveLength(2);
-    expect(layoutSheets([plain, plain], "cards")).toHaveLength(1);
+  it("gives a page of US Legal its size, and never makes a card of it", () => {
+    expect(layoutSheets([LEGAL, LEGAL], "auto").map(size)).toEqual([[215.9, 355.6], [215.9, 355.6]]);
+    expect(layoutSheets([A4, LEGAL, LETTER], "auto").map((s) => s.format)).toEqual(["a4", "legal", null]);
+    // A format that the user chose is for all pages.
+    expect(layoutSheets([LEGAL], "letter").map(size)).toEqual([[215.9, 279.4]]);
+  });
+
+  it("makes a card of a photo without round corners only when the user says so", () => {
+    const paper = shape(1.6);
+    expect(layoutSheets([paper, paper], "auto")).toHaveLength(2);
+    const [sheet] = layoutSheets([paper, paper], "cards");
+    expect(sheet.pages.map(size)).toEqual([[85.6, 54], [85.6, 54]]);
+    expect(sheet.pages.map((p) => p.round)).toEqual([false, false]);
+  });
+
+  it("gives each card the exact size, also when the photo shows wrong proportions", () => {
+    for (const ratio of [1.48, 1.52, 1.66, 1.7, 1 / 1.49]) {
+      expect(size(layoutSheets([shape(ratio)], "cards")[0].pages[0]).sort()).toEqual([54, 85.6]);
+    }
+    // The shapes of a full photo are not a card, and one that is keeps its proportions.
+    expect(layoutSheets([1.5, 1.33, 1.78].map((ratio) => shape(ratio, { full: true })), "cards").map((s) => s.pages[0].width > 200)).toEqual([true, true, true]);
+    const [cut] = layoutSheets([shape(1.62, { full: true })], "cards")[0].pages;
+    expect(cut.width).toBeCloseTo(85.6);
+    expect(cut.width / cut.height).toBeCloseTo(1.62);
+  });
+
+  it("changes only the cards with ID card: a letter, both sides of a card, then other pages", () => {
+    const sheets = layoutSheets([A4, shape(1.6), shape(1.57), LEGAL, shape(1.414)], "cards");
+    expect(sheets.map((s) => s.pages.map((p) => p.page))).toEqual([[0], [1, 2], [3], [4]]);
+    expect(sheets.map((s) => size(s.pages[0]))).toEqual([[210, 297], [85.6, 54], [215.9, 355.6], [297, 210]]);
   });
 
   it("keeps the order when a letter is between two cards", () => {
@@ -84,7 +111,17 @@ describe("scanToPdf", () => {
 
     const images = pdf.getPages().map((p) => p.node.Resources()!.lookup(PDFName.of("XObject"), PDFDict).values().map((ref) => pdf.context.lookup(ref) as PDFRawStream));
     expect(images.map((list) => list.length)).toEqual([1, 1, 2]);
+    // Black is 0, as packInk() writes it: no key turns it round.
     expect(images[1][0].dict.get(PDFName.of("BitsPerComponent"))?.toString()).toBe("1");
+    expect(images[1][0].dict.has(PDFName.of("Decode"))).toBe(false);
+    expect([...unzlibSync(images[1][0].contents)]).toEqual([0, 0, 0, 0]);
+
+    // The first card is above the second one. The y of a PDF goes up.
+    const contents = pdf.getPage(2).node.Contents() as PDFArray;
+    const content = contents.asArray().map((ref) => new TextDecoder().decode(decodePDFRawStream(pdf.context.lookup(ref) as PDFRawStream).decode())).join("\n");
+    const [front, back] = [...content.matchAll(/^([-\d.]+) 0 0 ([-\d.]+) ([-\d.]+) ([-\d.]+) cm$/gm)].map((m) => m.slice(1).map((v) => (Number(v) * 25.4) / 72));
+    [85.6, 54, 62.2, 158.5].forEach((v, i) => expect(front[i]).toBeCloseTo(v, 0));
+    [85.6, 54, 62.2, 84.5].forEach((v, i) => expect(back[i]).toBeCloseTo(v, 0));
   });
 
   it("stops with the error of a photo", async () => {

@@ -1,8 +1,8 @@
 // Puts the scanned pages on sheets of paper. All sizes are in millimeters.
 
 /**
- * "auto": A4 or Letter when the paper has these proportions, two cards on one sheet, else as in the photo.
- * "cards": both sides of an ID card, a license, or a passport page on one sheet, at the real size.
+ * "auto": A4, Letter, or Legal when the paper has these proportions, two cards on one sheet, else as in the photo.
+ * "cards": the same, and each page with about the proportions of a card is a card.
  */
 export type SheetSize = "auto" | "a4" | "letter" | "photo" | "cards";
 
@@ -11,8 +11,8 @@ export interface Shape {
   ratio: number;
   /** The full photo, not a paper in it: it never changes its proportions. */
   full: boolean;
-  /** Not a plain sheet: a small notepad can have the proportions of a card too. */
-  colorful: boolean;
+  /** A plastic card: the table shows at its round corners. */
+  card: boolean;
 }
 
 export interface Placed {
@@ -23,85 +23,98 @@ export interface Placed {
   y: number;
   width: number;
   height: number;
-  /** A plastic card: the table shows at its round corners. */
+  /** See Shape.card. */
   round: boolean;
 }
+
+type Format = "a4" | "letter" | "legal";
 
 export interface Sheet {
   width: number;
   height: number;
   /** Null: the sheet has the shape of the photo. */
-  format: "a4" | "letter" | null;
+  format: Format | null;
   pages: Placed[];
 }
 
 type Size = readonly [number, number];
-const FORMATS: Record<"a4" | "letter", Size> = { a4: [210, 297], letter: [215.9, 279.4] };
+const FORMATS: Record<Format, Size> = { a4: [210, 297], letter: [215.9, 279.4], legal: [215.9, 355.6] };
 /** ID-1 of ISO 7810: bank cards, licenses, most ID cards. */
-const CARD: Size = [85.6, 53.98];
-/** ID-3: a passport page. The largest size for something that is not a card. */
-const PASSPORT: Size = [125, 88];
+const CARD: Size = [53.98, 85.6];
 /** Free space between two cards. */
 const GAP = 20;
 /** The proportions that the photo gives can be wrong by this part. It is also the half way between A4 and Letter. */
 const NEAR = 0.045;
+/** The same for a photo that the user calls a card. A4 on its side is a little farther away. */
+const CARD_NEAR = 0.08;
 /** A format that the user chose: up to this difference, the page fills the sheet. */
 const FILL = 0.1;
 
 const difference = (a: number, b: number) => Math.abs(Math.log(a / b));
+/** How far the proportions of a page are from those of a size, on its side or upright. */
+const offFrom = (ratio: number, [short, long]: Size) => difference(Math.min(ratio, 1 / ratio), short / long);
 /** The size with the same orientation as the page. */
 const along = ([short, long]: Size, ratio: number): Size => (ratio > 1 ? [long, short] : [short, long]);
 /** The largest box with this ratio in a size. */
 const fit = ([width, height]: Size, ratio: number): Size => (width / height > ratio ? [height * ratio, height] : [width, width / ratio]);
 
-/** True for the proportions of a plastic card. */
-export const hasCardShape = ({ ratio, full }: Pick<Shape, "ratio" | "full">) => !full && Math.abs(Math.log(ratio > 1 ? ratio : 1 / ratio) - Math.log(CARD[0] / CARD[1])) < NEAR;
+/** True for the proportions of a plastic card. A sheet of Legal paper has almost the same ones, so this is no proof. */
+export const hasCardShape = (ratio: number) => offFrom(ratio, CARD) < NEAR;
 
-/** The format that most of the pages have. One document gets one format. */
+/** With "cards", the user tells that there are cards. Only an upright page that is nearer to Legal stays a page. */
+function isCard({ ratio, full, card }: Shape, size: SheetSize): boolean {
+  if (card) return size === "auto" || size === "cards";
+  if (size !== "cards" || (ratio < 1 && offFrom(ratio, FORMATS.legal) < offFrom(ratio, CARD))) return false;
+  return offFrom(ratio, CARD) < (full ? NEAR : CARD_NEAR);
+}
+
+/** The format of A4 and Letter that most of the pages have. One document gets one format. */
 function formatOf(shapes: Shape[]): "a4" | "letter" {
   let letters = 0;
   for (const { ratio, full } of shapes) {
-    const upright = Math.min(ratio, 1 / ratio);
-    const [a4, letter] = [FORMATS.a4, FORMATS.letter].map(([w, h]) => difference(upright, w / h));
+    const a4 = offFrom(ratio, FORMATS.a4);
+    const letter = offFrom(ratio, FORMATS.letter);
     if (!full && Math.min(a4, letter) < NEAR) letters += letter < a4 ? 1 : -1;
   }
   return letters > 0 ? "letter" : "a4";
 }
 
 export function layoutSheets(shapes: Shape[], size: SheetSize): Sheet[] {
-  const format = size === "a4" || size === "letter" ? size : formatOf(shapes);
+  const chosen = size === "a4" || size === "letter" ? size : null;
+  const usual = chosen ?? formatOf(shapes);
   const sheets: Sheet[] = [];
   let cards: Sheet | null = null;
 
   shapes.forEach((shape, page) => {
-    const { ratio, full } = shape;
-    const plastic = hasCardShape(shape);
-    if (size === "cards" || (size === "auto" && plastic && shape.colorful)) {
-      const [long, short] = CARD;
-      const [width, height] = plastic ? (ratio > 1 ? [long, short] : [short, long]) : fit(along([PASSPORT[1], PASSPORT[0]], ratio), ratio);
+    const { ratio, full, card } = shape;
+    if (isCard(shape, size)) {
+      const box = along(CARD, ratio);
+      const [width, height] = full ? fit(box, ratio) : box;
+      const placed = { page, x: 0, y: 0, width, height, round: card };
       if (cards) {
-        cards.pages.push({ page, x: 0, y: 0, width, height, round: plastic });
+        cards.pages.push(placed);
         center(cards);
         cards = null;
       } else {
-        const [w, h] = FORMATS[format];
-        cards = { width: w, height: h, format, pages: [{ page, x: 0, y: 0, width, height, round: plastic }] };
+        const [w, h] = FORMATS[usual];
+        cards = { width: w, height: h, format: usual, pages: [placed] };
         center(cards);
         sheets.push(cards);
       }
       return;
     }
     cards = null;
+    const format = !chosen && offFrom(ratio, FORMATS.legal) < NEAR ? "legal" : usual;
     const sheet = along(FORMATS[format], ratio);
-    const off = difference(ratio, sheet[0] / sheet[1]);
-    const fills = !full && size !== "photo" && off < (size === "auto" ? NEAR : FILL);
-    if (fills || size === "a4" || size === "letter") {
+    const fills = !full && size !== "photo" && offFrom(ratio, FORMATS[format]) < (chosen ? FILL : NEAR);
+    if (fills || chosen) {
       const [width, height] = fills ? sheet : fit(sheet, ratio);
       const placed = { page, x: (sheet[0] - width) / 2, y: (sheet[1] - height) / 2, width, height, round: false };
       sheets.push({ width: sheet[0], height: sheet[1], format, pages: [placed] });
       return;
     }
-    const [width, height] = fit(sheet, ratio);
+    // The shape of the photo, in the usual format.
+    const [width, height] = fit(along(FORMATS[usual], ratio), ratio);
     sheets.push({ width, height, format: null, pages: [{ page, x: 0, y: 0, width, height, round: false }] });
   });
   return sheets;

@@ -1,7 +1,7 @@
 // From the pixels of a photo to the pixels of a page. No browser API here, so the tests run it as it is.
-import { bestLook, brighten, cleanPage, inkOf, isColorful, type Look, measure } from "./clean";
+import { CARD_CORNER, isPlasticCard } from "./card";
+import { bestLook, brighten, cleanPage, inkOf, type Look, measure } from "./clean";
 import { distance, mapQuad, paperRatio, type Quad, rectToQuad } from "./geometry";
-import { hasCardShape } from "./page-layout";
 import type { Pixels } from "./pixels";
 import { straighten } from "./straighten";
 
@@ -9,8 +9,6 @@ import { straighten } from "./straighten";
 const PREVIEW = 1000;
 /** Pixels for each inch of the PDF page. Black and white has no gray to smooth the letters, so it needs more. */
 const DPI: Record<Look, number> = { color: 200, gray: 200, photo: 300, bw: 300 };
-/** Radius of the corners of a plastic card, as a part of its long side. */
-const CARD_CORNER = 3.18 / 85.6;
 
 /**
  * The edge of a paper is not sharp in a photo. This part of each side goes away, on A4 less than 1 mm, and
@@ -56,10 +54,11 @@ function looked(page: Pixels, look: Look, measured = look === "photo" ? null : m
   return look === "bw" ? { width, height, ink: inkOf(page, measured) } : { width, height, pixels: cleanPage(page, look, measured) };
 }
 
-/** What the tool knows about a page: the best look for it, and if it can be a card. */
+/** What the tool knows about a page. */
 export interface PageFacts {
   best: Look;
-  colorful: boolean;
+  /** A plastic card with round corners. */
+  card: boolean;
 }
 
 /** The page for the screen. Without a look, it has the best one. */
@@ -69,10 +68,10 @@ export function previewPage(photo: Pixels, corners: Quad, look: Look | null, { f
   const long = Math.min(PREVIEW, Math.max(across, down));
   const page = straighten(photo, trim ? inside(corners) : corners, Math.max(8, Math.round(ratio > 1 ? long : long * ratio)), Math.max(8, Math.round(ratio > 1 ? long / ratio : long)));
   const measured = measure(page);
-  const colorful = isColorful(page, measured);
-  // The pattern and the photo of a card are a part of it.
-  const best = colorful && hasCardShape({ ratio, full }) ? "photo" : bestLook(page, measured);
-  return { ...looked(page, look ?? best, measured), best, colorful };
+  const card = !full && isPlasticCard(photo, corners, ratio);
+  // The pattern and the portrait of a card are a part of it.
+  const best = card ? "photo" : bestLook(page, measured);
+  return { ...looked(page, look ?? best, measured), best, card };
 }
 
 /**
