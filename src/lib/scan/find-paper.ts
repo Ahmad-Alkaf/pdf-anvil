@@ -1,10 +1,11 @@
 // Finds the paper in a photo: the straight lines of a small copy without the text, then the four
 // lines that make the best page, then the exact place of each edge in the larger photo.
-import { crossing, findEdges, findLines, type Line, lineSupport, type Support, withoutText } from "./edges";
+import { crossing, type Edges, edgeNear, findEdges, findLines, type Line, lineSupport, type Support, withoutText } from "./edges";
 import { exactSide, lineThrough } from "./exact-side";
 import { distance, inReadingOrder, isConvex, isInside, mapQuad, type Point, type Quad, quadArea } from "./geometry";
 import { outerEdge } from "./outer-edge";
 import { type Pixels, type Plane, shrink } from "./pixels";
+import { findWords } from "./words";
 
 export interface FoundPaper {
   /** Corners as a part of the photo: 0 to 1, or a little outside when the photo cuts the paper. */
@@ -27,8 +28,18 @@ const BORDER_SIDE = 0.3;
 const SAME_PAPER = 0.8;
 /** To see if a side goes on, this part of its length is examined after each corner. */
 const AFTER = 0.3;
+/** The same for the other parts of the paper: a colored head can be low. */
+const SOON_AFTER = 0.2;
+/** An edge after the corner is the paper when its change of color is at least this part of the change on the side. The grain of a table has less. */
+const MORE = 0.15;
 /** Two corners in the small copy that are nearer than this are the same corner. */
 const SAME_CORNER = 7;
+/** With so many words outside, a shape is a part of a page. On a table there are fewer: a box, another paper, the grain of the wood. */
+const PAGE = 25;
+/** The same for a shape that is darker than what is around it. That is seldom a paper, so a few words are enough for a question. */
+const SOME = 3;
+/** On a faint side, the change of color is less than this part of the change on the other sides. */
+const FAINT = 0.12;
 
 interface Side {
   line: Line;
@@ -42,6 +53,15 @@ interface Outline {
 }
 
 type Change = Parameters<Support>[2];
+
+interface Guess {
+  outline: Outline;
+  /** The paper is lighter or darker than what is around it. */
+  change: "lighter" | "darker";
+  /** The smallest part of a side that lies on an edge. */
+  weakest: number;
+  score: number;
+}
 
 /** How much of each side lies on an edge. */
 const supports = ({ quad, sides }: Outline, change: Change) =>
@@ -66,21 +86,42 @@ function stepAlong(channels: Plane[], a: Point, b: Point): number[] {
   return step;
 }
 
+const pointOn = ([a, b]: Point[], t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
 /**
  * True when a side goes on as the same edge after its corner. The edge of a paper ends there, so this is a
  * part of a larger paper: for example the portrait on a card, with the edge of the card as one side.
  */
 const goesOn = ({ quad, sides }: Outline, change: Change, channels: Plane[]) =>
   sides.some(({ support }, i) => {
-    const [a, b] = [quad[i], quad[(i + 1) % 4]];
-    const along = (t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-    const step = stepAlong(channels, a, b);
+    const side = [quad[i], quad[(i + 1) % 4]];
+    const step = stepAlong(channels, side[0], side[1]);
     const same = (from: Point, to: Point) =>
       support !== null &&
       support(from, to, change) > GOOD_SIDE &&
       // The grain of a wooden table can lie on the line, but its change of color is much smaller.
       stepAlong(channels, from, to).reduce((sum, v, c) => sum + v * step[c], 0) > 0.4 * step.reduce((sum, v) => sum + v * v, 0);
-    return same(along(-AFTER), a) || same(b, along(1 + AFTER));
+    return same(pointOn(side, -AFTER), side[0]) || same(side[1], pointOn(side, 1 + AFTER));
+  });
+
+/**
+ * True when the two sides beside one side both go on as an edge after it, with any change of color. Then the paper has
+ * a part with another color there: a picture above the text. One such edge can be a joint of the table.
+ */
+const hasMorePaper = ({ quad, sides }: Outline, channels: Plane[], edges: Edges) =>
+  quad.some((a, i) => {
+    const [b, after, before] = [1, 2, 3].map((n) => quad[(i + n) % 4]);
+    const beside = [
+      { side: [before, a], support: sides[(i + 3) % 4].support },
+      { side: [after, b], support: sides[(i + 1) % 4].support },
+    ].map(({ side, support }) => {
+      const { x, y } = pointOn(side, 1 + SOON_AFTER / 2);
+      if (!support || x < 0 || y < 0 || x >= edges.width || y >= edges.height) return "outside";
+      const edge = edgeNear(edges, side[1], pointOn(side, 1 + SOON_AFTER), GOOD_SIDE);
+      const change = (from: Point, to: Point) => Math.hypot(...stepAlong(channels, from, to));
+      return edge && change(...edge) > MORE * change(side[0], side[1]) ? "edge" : "end";
+    });
+    return beside.includes("edge") && !beside.includes("end");
   });
 
 /**
@@ -186,7 +227,7 @@ export function findPaper(photo: Pixels): FoundPaper | null {
     for (const offset of [-0.5, size - 0.5]) sides.push({ line: { angle, offset }, support: null });
   }
 
-  let best: { outline: Outline; score: number; sure: boolean; change: Change } | null = null;
+  const guesses: Guess[] = [];
   const good: Outline[] = [];
   for (const outline of outlines(sides, width, height)) {
     const visible = outline.sides.filter(({ support }) => support).length;
@@ -196,13 +237,43 @@ export function findPaper(photo: Pixels): FoundPaper | null {
     for (const change of ["lighter", "darker"] as const) {
       const each = supports(outline, change);
       const weakest = Math.min(...each);
-      const score = (each.reduce((a, b) => a + b, 0) / 8 + weakest) * area;
-      if (best && score <= best.score) continue;
-      const color = Math.min(1, sameColorInside(channels, outline.quad) / SAME_PAPER);
-      if (!best || score * color > best.score) best = { outline, score: score * color, sure: weakest > GOOD_SIDE && color === 1, change };
+      guesses.push({ outline, change, weakest, score: (each.reduce((a, b) => a + b, 0) / 8 + weakest) * area });
     }
   }
-  if (!best) return null;
+  guesses.sort((a, b) => b.score - a.score);
+  /** The best shape: strong edges, large, and one color of paper inside its border. */
+  const choose = (from: Guess[]) => {
+    let best: (Guess & { sure: boolean }) | null = null;
+    for (const guess of from) {
+      if (best && guess.score <= best.score) break;
+      const color = Math.min(1, sameColorInside(channels, guess.outline.quad) / SAME_PAPER);
+      if (!best || guess.score * color > best.score) best = { ...guess, score: guess.score * color, sure: guess.weakest > GOOD_SIDE && color === 1 };
+    }
+    return best;
+  };
+  const words = findWords(small, channels);
+  const wordsAround = ({ outline }: Guess) => words.filter((word) => !isInside(word, outline.quad, 4)).length;
+  /** A block on a page: many words are outside, and the shape does not look like a paper on a table. */
+  const isBlock = (guess: Guess & { sure: boolean }) => {
+    const around = wordsAround(guess);
+    const cut = guess.outline.sides.filter(({ support }) => !support).length;
+    if (cut === 2 || around > 3 * (words.length - around)) return around >= SOME;
+    return around >= PAGE && (guess.change === "darker" || !guess.sure || goesOn(guess.outline, guess.change, channels));
+  };
+
+  let best = choose(guesses);
+  if (best && isBlock(best)) {
+    // The page is around the block: lighter than the table, or it goes on to the border of the photo.
+    const isEdge = ({ outline, change }: Guess) => supports(outline, change).every((s, i) => s > GOOD_SIDE || !outline.sides[i].support);
+    best = choose(guesses.filter((guess) => guess.change === "lighter" && isEdge(guess) && wordsAround(guess) < PAGE));
+  }
+  // Without such a page, the photo is only paper.
+  if (!best || best.weakest < BORDER_SIDE || isBlock(best)) return null;
+  // Another paper beside a white one, or a dark block on a page with few words.
+  if (wordsAround(best) >= (best.change === "darker" ? SOME : PAGE)) best.sure = false;
+  // A side with almost no change of color: the table has the color of the paper there, or this is a line in the page.
+  const changes = best.outline.quad.map((p, i, quad) => Math.hypot(...stepAlong(channels, p, quad[(i + 1) % 4])));
+  if (Math.min(...changes) < FAINT * [...changes].sort((a, b) => a - b)[2]) best.sure = false;
 
   // Take the largest one, so that nothing is cut, and let the user decide.
   const inner = best.outline.quad;
@@ -220,6 +291,6 @@ export function findPaper(photo: Pixels): FoundPaper | null {
   });
   return {
     corners: mapQuad(corners(), ({ x, y }) => ({ x: x / photo.width, y: y / photo.height })),
-    sure: best.sure && !goesOn(best.outline, best.change, channels) && !around && !found.includes(null) && outer.every((points) => !points),
+    sure: best.sure && !goesOn(best.outline, best.change, channels) && !hasMorePaper(best.outline, channels, edges) && !around && !found.includes(null) && outer.every((points) => !points),
   };
 }

@@ -13,7 +13,7 @@ export interface Line {
   offset: number;
 }
 
-interface Edges {
+export interface Edges {
   gx: Float32Array;
   gy: Float32Array;
   size: Float32Array;
@@ -104,6 +104,33 @@ export function findLines({ gx, gy, size, width, height, limit }: Edges, count: 
     });
   }
   return lines;
+}
+
+/**
+ * The edge that starts near a and ends near b, or null. A line of `findLines` has the direction of the edge
+ * with a small error, so far away from the pixels that it was made of, the edge is some pixels beside it.
+ */
+export function edgeNear({ gx, gy, width, height, limit }: Edges, a: Point, b: Point, part: number): [Point, Point] | null {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  const [nx, ny] = [(a.y - b.y) / length, (b.x - a.x) / length];
+  let best: [Point, Point] | null = null;
+  let most = part;
+  for (let from = -5; from <= 5; from++) {
+    for (let to = -6; to <= 6; to++) {
+      let sum = 0;
+      for (let i = 1; i < length; i++) {
+        const beside = from + ((to - from) * i) / length;
+        const x = Math.round(a.x + ((b.x - a.x) * i) / length + nx * beside);
+        const y = Math.round(a.y + ((b.y - a.y) * i) / length + ny * beside);
+        if (x >= 0 && y >= 0 && x < width && y < height) sum += Math.min(1, Math.abs(gx[y * width + x] * nx + gy[y * width + x] * ny) / limit);
+      }
+      if (sum / length > most) {
+        most = sum / length;
+        best = [{ x: a.x + nx * from, y: a.y + ny * from }, { x: b.x + nx * to, y: b.y + ny * to }];
+      }
+    }
+  }
+  return best;
 }
 
 export function crossing(a: Line, b: Line): Point | null {

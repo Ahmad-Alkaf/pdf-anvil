@@ -75,30 +75,42 @@ export function rectToQuad(width: number, height: number, quad: Quad): Perspecti
   ];
 }
 
+/** The usual focal length of a phone camera, as a part of the long side of its photo. */
+const FOCAL = 0.8;
+/** 1 / focal length² of other phone cameras (zoom, wide angle) differs from the usual one by this part. */
+const OTHER = 0.5;
+/** How much the perspective that the corners show can be wrong. */
+const WRONG = 0.04;
+
 /**
  * Width divided by height of the real paper. `quad` is in pixels of the photo.
  *
- * A photo shows a tilted paper shorter than it is. When both pairs of opposite edges
- * run together, the vanishing points give the focal length of the camera and the true proportions
- * (Zhang and He, "Whiteboard scanning and image enhancement"). This needs the center of the
- * photo, so a photo that was cut before can be a little wrong. With almost no perspective the
- * focal length is not stable: then the usual one of a phone is used.
+ * A photo shows a tilted paper shorter than it is. The true proportions need the focal length of the
+ * camera. The perspective shows it, because the sides of a paper have right angles (Zhang and He, "Whiteboard
+ * scanning and image enhancement"). But with a small tilt, a corner that is one pixel wrong changes it
+ * much. So the result is between the usual focal length and the one of the perspective: the
+ * stronger the perspective, the more it counts. This needs the center of the photo, so
+ * a photo that was cut before can be a little wrong.
  */
 export function paperRatio(quad: Quad, photoWidth: number, photoHeight: number): number {
-  const [m1, m2, m3, m4] = [quad[0], quad[1], quad[3], quad[2]].map((p) => [p.x - photoWidth / 2, p.y - photoHeight / 2, 1]);
+  const size = Math.max(photoWidth, photoHeight);
+  const [m1, m2, m3, m4] = [quad[0], quad[1], quad[3], quad[2]].map((p) => [(p.x - photoWidth / 2) / size, (p.y - photoHeight / 2) / size, 1]);
   const lengths = (distance(quad[0], quad[1]) + distance(quad[3], quad[2])) / (distance(quad[0], quad[3]) + distance(quad[1], quad[2]));
   const det = (a: number[], b: number[], c: number[]) =>
     a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
   const k2 = det(m1, m4, m3) / det(m2, m4, m3);
   const k3 = det(m1, m4, m2) / det(m3, m4, m2);
-  const n2 = m2.map((v, i) => k2 * v - m1[i]);
-  const n3 = m3.map((v, i) => k3 * v - m1[i]);
-  const size = Math.max(photoWidth, photoHeight);
-  let focal2 = -(n2[0] * n3[0] + n2[1] * n3[1]) / (n2[2] * n3[2]);
-  // A phone camera has a focal length of 0.6 to 3 times the long side of its photo. Outside of that, use 0.8.
-  if (!(focal2 > (0.6 * size) ** 2 && focal2 < (3 * size) ** 2)) focal2 = (0.8 * size) ** 2;
-  const length = (n: number[]) => Math.sqrt((n[0] ** 2 + n[1] ** 2) / focal2 + n[2] ** 2);
-  const ratio = length(n2) / length(n3);
+  // The directions of the top side and of the left side. The third value is the perspective.
+  const top = m2.map((v, i) => k2 * v - m1[i]);
+  const left = m3.map((v, i) => k3 * v - m1[i]);
+  // The right angle: flat / focal² + deep = 0. This is the best 1 / focal² for it and for the usual camera together.
+  const flat = top[0] * left[0] + top[1] * left[1];
+  const deep = top[2] * left[2];
+  const usual = 1 / FOCAL ** 2;
+  const weight = ((WRONG ** 2 * (top[2] ** 2 + left[2] ** 2) + 1e-9) / (OTHER * usual) ** 2);
+  const lens = Math.min(8, Math.max(0.1, (weight * usual - flat * deep) / (flat ** 2 + weight)));
+  const length = (n: number[]) => Math.sqrt((n[0] ** 2 + n[1] ** 2) * lens + n[2] ** 2);
+  const ratio = length(top) / length(left);
   return Number.isFinite(ratio) && ratio > 0 ? ratio : lengths;
 }
 

@@ -1,9 +1,11 @@
 // Finds the paper in a photo, and gets the page out of it.
 import { describe, expect, it } from "vitest";
+import type { Orientation } from "@/lib/pdf/exif";
 import { findPaper } from "@/lib/scan/find-paper";
 import { FULL_PHOTO, inReadingOrder, isConvex, mapQuad, paperRatio, type Quad, turned } from "@/lib/scan/geometry";
 import { straighten } from "@/lib/scan/straighten";
-import { box, distanceOf, INK, letter, meanOf, NAVY, paint, photograph, quad, RED } from "./helpers/scan-photo";
+import { UPRIGHT } from "@/lib/scan/upright";
+import { box, distanceOf, INK, letter, meanOf, NAVY, paint, photograph, quad, RED, type Rgb, text } from "./helpers/scan-photo";
 
 const TILTED = quad(170, 180, 720, 140, 800, 1010, 110, 1060);
 
@@ -34,6 +36,11 @@ describe("corners", () => {
     expect(paperRatio(seen, 900, 1200)).toBeGreaterThan(0.69);
     expect(paperRatio(seen, 900, 1200)).toBeLessThan(0.725);
     expect(paperRatio(quad(100, 100, 500, 100, 500, 900, 100, 900), 900, 1200)).toBeCloseTo(0.5, 2);
+    // With a small tilt, a corner that is some pixels wrong does not change much.
+    const flat = quad(200, 200, 700, 202, 702, 906, 198, 904);
+    for (const [x, y] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+      expect(Math.abs(paperRatio(mapQuad(flat, (p, i) => (i === 1 ? { x: p.x + x, y: p.y + y } : p)), 900, 1200) / paperRatio(flat, 900, 1200) - 1)).toBeLessThan(0.02);
+    }
   });
 });
 
@@ -58,11 +65,21 @@ describe("findPaper", () => {
     expect(distanceOf(findPaper(photo)!.corners, TILTED, photo)).toBeLessThan(0.02);
   });
 
-  it("is never sure when a part of the paper would be cut", () => {
-    // A dark head on a dark table: the white part of the paper looks like the paper.
-    const photo = shoot(letter(box(0, 0, 420, 60, NAVY)), TILTED, { table: [30, 45, 80] });
-    const found = findPaper(photo);
-    if (found && distanceOf(found.corners, TILTED, photo) > 0.02) expect(found.sure).toBe(false);
+  it.each([
+    ["blue", NAVY],
+    ["red", [180, 50, 50]],
+    ["green", [40, 90, 60]],
+  ] as [string, Rgb][])("asks when the paper has a %s head, and does not cut it with no question", (_, color) => {
+    for (const table of [[110, 80, 60], [90, 120, 90], [150, 148, 145]] as Rgb[]) {
+      for (const height of [60, 130, 200]) {
+        expect(findPaper(shoot(letter(box(0, 0, 420, height, color)), TILTED, { table }))!.sure, `${height} px on ${table}`).toBe(false);
+      }
+    }
+  }, 30_000);
+
+  it("takes the paper with its head as the first guess when both have good edges", () => {
+    const photo = shoot(letter(box(0, 0, 420, 150, NAVY)));
+    expect(distanceOf(findPaper(photo)!.corners, TILTED, photo)).toBeLessThan(0.02);
   });
 
   it("keeps a narrow head that has almost the color of the table, and asks", () => {
@@ -102,6 +119,98 @@ describe("findPaper", () => {
     expect(found.corners[1].y * 1200).toBeCloseTo(110, -1.3);
   });
 
+  describe("with a block in the page", () => {
+    /** Text above, in, and below a block of this color. */
+    const poster = (color: Rgb) => paint(420, 594, [246, 245, 242], text(45, 40, 330, 100), box(45, 170, 330, 260, color), text(70, 200, 280, 100), text(45, 460, 330, 100));
+    const close = quad(-40, -60, 940, -50, 950, 1270, -50, 1260);
+
+    it.each([["yellow", [245, 225, 120]], ["dark", [45, 60, 90]]] as [string, Rgb][])("takes the full photo when the photo is only paper: %s", (_, color) => {
+      expect(findPaper(shoot(poster(color), close))).toBeNull();
+    });
+
+    it("asks about a white block with much text beside it: it can be a paper beside other papers", () => {
+      const page = poster([255, 255, 255]);
+      for (let i = 0; i < page.data.length; i++) if (page.data[i] > 240 && page.data[i] < 250) page.data[i] = 205;
+      expect(findPaper(shoot(page, close))?.sure ?? false).toBe(false);
+    });
+
+    it("takes the full photo when almost all of the text is outside of a white block", () => {
+      const page = paint(420, 594, [215, 213, 210], text(45, 40, 330, 130), box(45, 200, 330, 180, [255, 255, 255]), text(45, 420, 330, 140));
+      expect(findPaper(shoot(page, close))).toBeNull();
+    });
+
+    it("takes the full photo when a white block goes to two borders of the photo and there is text beside it", () => {
+      const page = paint(420, 594, [60, 110, 160], text(110, 90, 45, 14), box(0, 200, 300, 394, [252, 252, 250]), text(40, 230, 220, 314));
+      expect(findPaper(shoot(page, close))).toBeNull();
+    });
+
+    it("finds a page that goes out of the photo, and not its block", () => {
+      const at = quad(-60, 150, 800, 120, 860, 1100, -40, 1140);
+      const page = shoot(poster(NAVY), at);
+      const { corners } = findPaper(page)!;
+      expect(corners[1].x * 900).toBeCloseTo(800, -1.3);
+      expect(corners[2].y * 1200).toBeCloseTo(1100, -1.3);
+    });
+
+    it("finds the paper around it", () => {
+      for (const color of [[245, 225, 120], [45, 60, 90]] as Rgb[]) {
+        const found = findPaper(shoot(poster(color)))!;
+        expect(distanceOf(found.corners, TILTED, shoot(poster(color)))).toBeLessThan(0.02);
+      }
+    });
+
+    it("is never sure of the block when the edge of the paper is not visible", () => {
+      const found = findPaper(shoot(poster([45, 60, 90]), TILTED, { table: [246, 245, 242] }));
+      expect(found?.sure ?? false).toBe(false);
+    });
+  });
+
+  it("asks when a side is not straight", () => {
+    const bend = (x: number, y: number): Rgb | null => (x > 420 - 10 * Math.sin((Math.PI * y) / 594) ? [70, 52, 40] : null);
+    const photo = shoot(letter(bend));
+    const found = findPaper(photo)!;
+    expect(distanceOf(found.corners, TILTED, photo)).toBeLessThan(0.02);
+    expect(found.sure).toBe(false);
+  });
+
+  it("asks when a part of a side is not visible: a white sheet is under the paper", () => {
+    const under = { page: paint(100, 100, [246, 245, 242]), at: quad(600, 60, 899, 60, 899, 560, 600, 560) };
+    expect(findPaper(photograph([under, { page: letter(), at: TILTED }], {}))!.sure).toBe(false);
+  });
+
+  it("asks when the border of the paper has more than one color", () => {
+    expect(findPaper(shoot(letter(box(0, 0, 210, 280, [180, 50, 50]))))!.sure).toBe(false);
+  });
+
+  it("asks when there is text beside the paper: a second paper", () => {
+    const second = { page: paint(420, 594, [245, 225, 120], text(40, 40, 340, 500)), at: quad(520, 820, 890, 800, 899, 1190, 500, 1199) };
+    const at = quad(120, 120, 560, 110, 600, 760, 90, 780);
+    const photo = photograph([{ page: letter(), at }, second], {});
+    const found = findPaper(photo)!;
+    expect(distanceOf(found.corners, at, photo)).toBeLessThan(0.02);
+    expect(found.sure).toBe(false);
+  });
+
+  it("asks when one side is much fainter than the others: it can be the border of a pale strip on the paper", () => {
+    // The photo cuts the paper in the strip.
+    const at = quad(150, 160, 760, 150, 810, 1260, 90, 1290);
+    expect(findPaper(shoot(letter(box(0, 549, 420, 45, [228, 227, 224])), at))!.sure).toBe(false);
+  });
+
+  it("asks when one side has no change of color: it can be a line in the paper", () => {
+    // The top part of the paper has the color of the table. A line is below it.
+    const table: Rgb = [246, 245, 242];
+    const [a, b] = TILTED;
+    const on = (x: number, y: number) => y > a.y + ((b.y - a.y) / (b.x - a.x)) * (x - a.x);
+    const photo = shoot(letter(), TILTED, { table: [90, 60, 40] });
+    for (let y = 0; y < photo.height; y++) for (let x = 0; x < photo.width; x++) if (!on(x, y)) photo.data.set(table.map((v) => v * 0.85), (y * photo.width + x) * 4);
+    for (let x = Math.ceil(a.x); x < b.x; x++) {
+      const y = Math.round(a.y + ((b.y - a.y) / (b.x - a.x)) * (x - a.x));
+      for (let n = -1; n < 2; n++) photo.data.set([120, 120, 120], ((y + n) * photo.width + x) * 4);
+    }
+    expect(findPaper(photo)?.sure ?? false).toBe(false);
+  });
+
   it("says that there is no paper", () => {
     expect(findPaper(photograph([], {}))).toBeNull();
     expect(findPaper(photograph([], { light: (x, y) => 0.5 + (x + y) / 5000 }))).toBeNull();
@@ -126,5 +235,24 @@ describe("straighten", () => {
     const page = straighten(photo, mapQuad(FULL_PHOTO, ({ x, y }) => ({ x: x * 120 - 20, y: y * 100 })), 120, 100);
     expect(page.data[3]).toBe(0);
     expect(page.data[(50 * 120 + 60) * 4 + 3]).toBe(255);
+  });
+});
+
+describe("the EXIF orientation", () => {
+  // From the EXIF standard: the side of the upright photo with the first row of the file, and the side with its first column.
+  const sides = { 1: "top left", 2: "top right", 3: "bottom right", 4: "bottom left", 5: "left top", 6: "right top", 7: "right bottom", 8: "left bottom" };
+
+  it.each(Object.entries(sides))("%s has the first row and column at the %s", (key, names) => {
+    const orientation = Number(key) as Orientation;
+    const [w, h] = [400, 300];
+    const [width, height] = orientation >= 5 ? [h, w] : [w, h];
+    const [a, b, c, d, e, f] = UPRIGHT[orientation](w, h);
+    const sideOf = (points: number[][]) => {
+      const at = points.map(([x, y]) => [a * x + c * y + e, b * x + d * y + f]);
+      if (at.every(([x]) => x === 0)) return "left";
+      if (at.every(([x]) => x === width)) return "right";
+      return at.every(([, y]) => y === 0) ? "top" : at.every(([, y]) => y === height) ? "bottom" : "none";
+    };
+    expect(`${sideOf([[0, 0], [w, 0]])} ${sideOf([[0, 0], [0, h]])}`).toBe(names);
   });
 });
