@@ -89,6 +89,12 @@ describe("findPaper", () => {
     expect(findPaper(photo)!.sure).toBe(false);
   });
 
+  it("is sure of a paper that lies along a weak line of the table", () => {
+    const [, b, c] = TILTED;
+    const photo = shoot(letter(), TILTED, { light: (x: number, y: number) => (x < b.x + ((c.x - b.x) / (c.y - b.y)) * (y - b.y) ? 0.85 : 0.7) });
+    expect(findPaper(photo)!.sure).toBe(true);
+  });
+
   it("finds a paper that goes to the borders of the photo", () => {
     const at = quad(60, 120, 860, 110, 899, 1199, 0, 1199);
     const found = findPaper(shoot(letter(), at))!;

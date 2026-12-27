@@ -47,15 +47,40 @@ type Change = Parameters<Support>[2];
 const supports = ({ quad, sides }: Outline, change: Change) =>
   sides.map(({ support }, i) => support?.(quad[i], quad[(i + 1) % 4], change) ?? BORDER_SIDE);
 
+/** The change of color from the outside to the inside of the line from a to b: a mean value for each channel. */
+function stepAlong(channels: Plane[], a: Point, b: Point): number[] {
+  const { width, height } = channels[0];
+  const length = distance(a, b);
+  const step = channels.map(() => 0);
+  for (let i = 0; i < 12; i++) {
+    const t = (i + 0.5) / 12;
+    const at = (d: number) => {
+      const x = Math.round(a.x + (b.x - a.x) * t - ((b.y - a.y) / length) * d);
+      const y = Math.round(a.y + (b.y - a.y) * t + ((b.x - a.x) / length) * d);
+      return x < 0 || y < 0 || x >= width || y >= height ? -1 : y * width + x;
+    };
+    const [inside, outside] = [at(3), at(-3)];
+    if (inside < 0 || outside < 0) continue;
+    channels.forEach(({ data }, c) => (step[c] += (data[inside] - data[outside]) / 12));
+  }
+  return step;
+}
+
 /**
  * True when a side goes on as the same edge after its corner. The edge of a paper ends there, so this is a
  * part of a larger paper: for example the portrait on a card, with the edge of the card as one side.
  */
-const goesOn = ({ quad, sides }: Outline, change: Change) =>
+const goesOn = ({ quad, sides }: Outline, change: Change, channels: Plane[]) =>
   sides.some(({ support }, i) => {
     const [a, b] = [quad[i], quad[(i + 1) % 4]];
     const along = (t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-    return support && Math.max(support(along(-AFTER), a, change), support(b, along(1 + AFTER), change)) > GOOD_SIDE;
+    const step = stepAlong(channels, a, b);
+    const same = (from: Point, to: Point) =>
+      support !== null &&
+      support(from, to, change) > GOOD_SIDE &&
+      // The grain of a wooden table can lie on the line, but its change of color is much smaller.
+      stepAlong(channels, from, to).reduce((sum, v, c) => sum + v * step[c], 0) > 0.4 * step.reduce((sum, v) => sum + v * v, 0);
+    return same(along(-AFTER), a) || same(b, along(1 + AFTER));
   });
 
 /**
@@ -195,6 +220,6 @@ export function findPaper(photo: Pixels): FoundPaper | null {
   });
   return {
     corners: mapQuad(corners(), ({ x, y }) => ({ x: x / photo.width, y: y / photo.height })),
-    sure: best.sure && !goesOn(best.outline, best.change) && !around && !found.includes(null) && outer.every((points) => !points),
+    sure: best.sure && !goesOn(best.outline, best.change, channels) && !around && !found.includes(null) && outer.every((points) => !points),
   };
 }
