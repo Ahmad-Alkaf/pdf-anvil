@@ -1,7 +1,7 @@
 // Finds the printed cells of a page: a pale green "paid" or a gray total. A cell and a shadow are both darker than the
 // paper, and under two lights of different color, such as a warm lamp and a window, a shadow has a color too. The
 // border tells them apart: the change there is ink, or it is only light.
-import { areas, boxOf, extreme, type Plane, plane } from "./pixels";
+import { areas, boxOf, extreme, grow, type Plane, plane } from "./pixels";
 
 /** Dark things that are narrower than two times this are text and lines. */
 const PRINT = 3;
@@ -96,10 +96,15 @@ export function findCells(page: Plane[], outside: Plane): Cells {
   const { width, height } = page[0];
   const closed = page.map((channel) => extreme(extreme(channel, PRINT, 1), PRINT, -1).data);
   const step = closed[1].map((v) => STEP * Math.max(1, Math.sqrt(DIM / (v + 1))));
-  const logs = closed.map((data) => data.map((v) => Math.log(v + 1)));
+  const logs = closed.map((data) => {
+    const log = new Float32Array(data.length);
+    // Without the print, many places have the value of the place before.
+    for (let i = 0; i < log.length; i++) log[i] = i > 0 && data[i] === data[i - 1] ? log[i - 1] : Math.log(data[i] + 1);
+    return log;
+  });
 
   // The page falls into areas with a sharp border. The gaps of one or two pixels in the borders are closed.
-  const isWall = extreme(extreme(sharpBorders(logs, step, width, height), 1, 1), 1, -1).data;
+  const isWall = extreme(grow(sharpBorders(logs, step, width, height), 1), 1, -1).data;
   const parts = areas(width, height, (i) => isWall[i] === 0 && outside.data[i] === 0);
   const light = page.map(() => new Float32Array(width * height));
   const mask = plane(width, height);
@@ -176,7 +181,7 @@ export function findCells(page: Plane[], outside: Plane): Cells {
   const cellBorder = plane(width, height);
   const shadowBorder = plane(width, height);
   for (let i = 0; i < partOf.length; i++) if (partOf[i] < 0) (beside[i] < 0 ? cellBorder : shadowBorder).data[i] = 1;
-  const isNearCell = extreme(cellBorder, 1, 1).data;
+  const isNearCell = grow(cellBorder, 1).data;
   for (let i = 0; i < partOf.length; i++) {
     if (isNearCell[i] === 1) for (const channel of light) channel[i] = 0;
     else if (shadowBorder.data[i] === 1) {
@@ -193,7 +198,7 @@ export function findCells(page: Plane[], outside: Plane): Cells {
     isPaper[i] = 0;
     for (const channel of light) channel[i] = 0;
   }
-  return { mask: extreme(mask, 2, 1), light, paper: isPaper, sharp: extreme(shadowBorder, 2, 1).data, colored, brighter };
+  return { mask: extreme(mask, 2, 1), light, paper: isPaper, sharp: grow(shadowBorder, 2).data, colored, brighter };
 }
 
 /**
@@ -210,9 +215,11 @@ function sharpBorders(logs: Float32Array[], least: Float32Array, width: number, 
       change.fill(0, change.length - step);
       if (step === 1) for (let i = width - 1; i < change.length; i += width) change[i] = 0;
       for (let i = far; i < change.length - far; i++) {
+        const over = change[i] - least[i];
+        const under = change[i] + least[i];
         const before = change[i - far];
         const after = change[i + far];
-        if (change[i] > Math.max(before, after) + least[i] || change[i] < Math.min(before, after) - least[i]) out.data[i] = 1;
+        if ((over > before && over > after) || (under < before && under < after)) out.data[i] = 1;
       }
     }
   }
@@ -269,7 +276,6 @@ function waysBetween(partOf: Int32Array, outside: Plane): Way[] {
 function bordersOf(ways: Way[], count: number, partOf: Int32Array, logs: Float32Array[]): Map<number, Border>[] {
   const borders = Array.from({ length: count }, () => new Map<number, Border>());
   const [red, green, blue] = logs;
-  const gray = red.map((v, i) => (v + green[i] + blue[i]) / 3);
   for (const { a, b, step } of ways) {
     const [from, to] = [partOf[a], partOf[b]];
     if (from === to) continue;
@@ -278,8 +284,8 @@ function bordersOf(ways: Way[], count: number, partOf: Int32Array, logs: Float32
     const end = partOf[b + step] === to ? b + step : b;
     const [r, g, b2] = [red[end] - red[start], green[end] - green[start], blue[end] - blue[start]];
     let steepest = 0;
-    for (let i = start; i < end; i += step) steepest = Math.max(steepest, Math.abs(gray[i + step] - gray[i]));
-    const sharp = canBeLight(r, g, b2) ? steepest / Math.abs(gray[end] - gray[start]) : 1;
+    for (let i = start; i < end; i += step) steepest = Math.max(steepest, Math.abs(red[i + step] - red[i] + green[i + step] - green[i] + blue[i + step] - blue[i]));
+    const sharp = canBeLight(r, g, b2) ? steepest / Math.abs(r + g + b2) : 1;
     for (let sign = 1; sign > -2; sign -= 2) {
       const [one, other] = sign > 0 ? [from, to] : [to, from];
       let border = borders[one].get(other);
@@ -330,8 +336,10 @@ function inkOf(papers: Set<number>, borders: Map<number, Border>[], shadows: num
 
 /** The color of an area where it has the most light. A small part of its places is enough. */
 function brightest(logs: Float32Array[], part: Int32Array): number[] {
-  const places = part.filter((_, n) => n % 16 === 0).sort((a, b) => logs[1][b] - logs[1][a]);
-  const some = places.subarray(0, Math.ceil(places.length / 10));
+  const green = logs[1];
+  const places = part.filter((_, n) => n % 16 === 0);
+  const limit = Float32Array.from(places, (i) => green[i]).sort()[Math.floor(places.length * 0.9)];
+  const some = places.filter((i) => green[i] >= limit);
   return logs.map((log) => some.reduce((sum, i) => sum + log[i], 0) / some.length);
 }
 

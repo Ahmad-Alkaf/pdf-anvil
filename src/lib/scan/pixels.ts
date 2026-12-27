@@ -50,6 +50,21 @@ export function shrink({ data, width: w, height: h }: Pixels, longSide: number):
   return out;
 }
 
+/** The same as extreme(plane, radius, 1) for a plane of 0 and 1 with few places of 1, but faster. */
+export function grow({ data, width, height }: Plane, radius: number): Plane {
+  const out = plane(width, height);
+  for (let i = 0; i < data.length; i++) {
+    if (data[i] !== 1) continue;
+    const x = i % width;
+    const y = (i - x) / width;
+    const [left, right] = [Math.max(0, x - radius), Math.min(width - 1, x + radius)];
+    for (let row = Math.max(0, y - radius); row <= Math.min(height - 1, y + radius); row++) {
+      for (let at = row * width + left; at <= row * width + right; at++) out.data[at] = 1;
+    }
+  }
+  return out;
+}
+
 /**
  * The largest (`sign` 1) or smallest (`sign` -1) value in a square around each pixel. The places are in blocks of
  * the window size: a window is the end of one block and the start of the next one (van Herk and Gil-Werman).

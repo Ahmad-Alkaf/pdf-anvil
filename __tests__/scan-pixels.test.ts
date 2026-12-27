@@ -1,6 +1,6 @@
 // The fast filters give the same values as the simple way: look at each pixel of the square.
 import { describe, expect, it } from "vitest";
-import { boxBlur, extreme, type Plane } from "@/lib/scan/pixels";
+import { boxBlur, extreme, grow, type Plane } from "@/lib/scan/pixels";
 import { random } from "./helpers/scan-photo";
 
 const squares = ({ data, width, height }: Plane, radius: number, value: (square: number[]) => number) =>
@@ -20,6 +20,8 @@ describe.each([[1, 1], [2, 9], [13, 4], [23, 31]])("a picture of %i x %i", (widt
   it.each([1, 2, 5, 12])("has the correct values in a square with radius %i", (radius) => {
     expect(Array.from(extreme(picture, radius, 1).data)).toEqual(squares(picture, radius, (square) => Math.max(...square)));
     expect(Array.from(extreme(picture, radius, -1).data)).toEqual(squares(picture, radius, (square) => Math.min(...square)));
+    const marks = { ...picture, data: picture.data.map((v) => (v > 0.4 ? 1 : 0)) };
+    expect(Array.from(grow(marks, radius).data)).toEqual(squares(marks, radius, (square) => Math.max(...square)));
     const mean = squares(picture, radius, (square) => square.reduce((sum, v) => sum + v, 0) / square.length);
     boxBlur(picture, radius).data.forEach((v, i) => expect(v).toBeCloseTo(mean[i], 5));
   });
