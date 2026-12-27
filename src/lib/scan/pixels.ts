@@ -50,44 +50,71 @@ export function shrink({ data, width: w, height: h }: Pixels, longSide: number):
   return out;
 }
 
-/** The largest (`sign` 1) or smallest (`sign` -1) value in a square around each pixel. */
+/**
+ * The largest (`sign` 1) or smallest (`sign` -1) value in a square around each pixel. The places are in blocks of
+ * the window size: a window is the end of one block and the start of the next one (van Herk and Gil-Werman).
+ * So the time does not depend on the radius.
+ */
 export function extreme({ data, width, height }: Plane, radius: number, sign: 1 | -1): Plane {
   const window = 2 * radius + 1;
-  const pass = (from: Float32Array, to: Float32Array, lines: number, length: number, lineStep: number, step: number) => {
-    // The line with `radius` empty places at each end, in blocks of the window size: a window is the end
-    // of one block and the start of the next one (van Herk and Gil-Werman). So the time does not depend on the radius.
-    const size = length + 2 * radius;
-    const line = new Float32Array(size).fill(-Infinity);
-    const toEnd = new Float32Array(size);
-    const fromStart = new Float32Array(size);
-    for (let n = 0; n < lines; n++) {
-      const start = n * lineStep;
-      for (let i = 0; i < length; i++) line[i + radius] = from[start + i * step] * sign;
-      for (let block = 0; block < size; block += window) {
-        const end = Math.min(size, block + window) - 1;
-        let most = -Infinity;
-        for (let i = block; i <= end; i++) {
-          if (line[i] > most) most = line[i];
-          fromStart[i] = most;
-        }
-        most = -Infinity;
-        for (let i = end; i >= block; i--) {
-          if (line[i] > most) most = line[i];
-          toEnd[i] = most;
-        }
+  const across = new Float32Array(data.length);
+  // The row with `radius` empty places at each end.
+  const size = width + 2 * radius;
+  const line = new Float32Array(size).fill(-Infinity);
+  const toEnd = new Float32Array(size);
+  const fromStart = new Float32Array(size);
+  for (let start = 0; start < data.length; start += width) {
+    for (let x = 0; x < width; x++) line[x + radius] = data[start + x] * sign;
+    for (let block = 0; block < size; block += window) {
+      const end = Math.min(size, block + window) - 1;
+      let most = -Infinity;
+      for (let i = block; i <= end; i++) {
+        if (line[i] > most) most = line[i];
+        fromStart[i] = most;
       }
-      for (let i = 0; i < length; i++) {
-        const a = toEnd[i];
-        const b = fromStart[i + 2 * radius];
-        to[start + i * step] = (a > b ? a : b) * sign;
+      most = -Infinity;
+      for (let i = end; i >= block; i--) {
+        if (line[i] > most) most = line[i];
+        toEnd[i] = most;
       }
     }
-  };
-  const across = new Float32Array(data.length);
-  const both = new Float32Array(data.length);
-  pass(data, across, height, width, width, 1);
-  pass(across, both, width, height, 1, width);
-  return { data: both, width, height };
+    for (let x = 0; x < width; x++) {
+      const a = toEnd[x];
+      const b = fromStart[x + 2 * radius];
+      across[start + x] = a > b ? a : b;
+    }
+  }
+  // The same from top to bottom, for all columns together: the rows are one after the other in the memory.
+  const out = new Float32Array(data.length);
+  const ends = new Float32Array((window + 1) * width);
+  const begin = new Float32Array(width);
+  for (let top = 0; top < height; top += window) {
+    ends.fill(-Infinity);
+    for (let n = Math.min(window, height - top + radius) - 1; n >= Math.max(0, radius - top); n--) {
+      const row = (top + n - radius) * width;
+      const at = n * width;
+      for (let x = 0; x < width; x++) {
+        const value = across[row + x];
+        const below = ends[at + width + x];
+        ends[at + x] = value > below ? value : below;
+      }
+    }
+    // Above the first row there is nothing.
+    for (let n = radius - top - 1; n >= 0; n--) ends.copyWithin(n * width, (n + 1) * width, (n + 2) * width);
+    begin.fill(-Infinity);
+    for (let y = top; y < Math.min(height, top + window); y++) {
+      const next = (y + radius) * width;
+      if (y > top && y + radius < height) for (let x = 0; x < width; x++) if (across[next + x] > begin[x]) begin[x] = across[next + x];
+      const at = (y - top) * width;
+      const to = y * width;
+      for (let x = 0; x < width; x++) {
+        const a = ends[at + x];
+        const b = begin[x];
+        out[to + x] = (a > b ? a : b) * sign;
+      }
+    }
+  }
+  return { data: out, width, height };
 }
 
 /** Mean of a square around each pixel; at the border, of the part inside the image. */
@@ -98,7 +125,8 @@ export function boxBlur({ data, width, height }: Plane, radius: number): Plane {
     let sum = 0;
     for (let x = 0; x < Math.min(radius, width); x++) sum += data[start + x];
     for (let x = 0; x < width; x++) {
-      const [first, last] = [Math.max(0, x - radius), Math.min(width - 1, x + radius)];
+      const first = Math.max(0, x - radius);
+      const last = Math.min(width - 1, x + radius);
       if (x + radius < width) sum += data[start + last];
       if (x > radius) sum -= data[start + first - 1];
       across[start + x] = sum / (last - first + 1);

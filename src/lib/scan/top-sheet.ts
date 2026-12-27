@@ -78,8 +78,8 @@ class Side {
     const { rows, first, deep } = this;
     const { data, width, height } = photo;
     const [a, b, c, d, e, f, g, h] = this.m;
-    this.parts = new Float32Array(PLACES * PARTS * rows);
-    this.places = new Float32Array(PLACES * rows);
+    const parts = new Float32Array(PLACES * PARTS * rows);
+    const places = new Float32Array(PLACES * rows);
     for (let i = 0; i < PLACES * PARTS; i++) {
       const t = (i + 0.5) / (PLACES * PARTS);
       const place = Math.floor(i / PARTS) * rows;
@@ -91,13 +91,15 @@ class Side {
         const py = Math.floor(y / w + 0.5);
         const at = (py * width + px) * 4;
         const gray = px < 0 || py < 0 || px >= width || py >= height ? NaN : (data[at] + data[at + 1] + data[at + 2]) / 3;
-        this.parts[i * rows + n] = gray;
-        this.places[place + n] += gray / PARTS;
+        parts[i * rows + n] = gray;
+        places[place + n] += gray / PARTS;
         x += b / deep;
         y += e / deep;
         w += h / deep;
       }
     }
+    this.parts = parts;
+    this.places = places;
   }
 
   /** The row of a line at a place, 0 to 1 along the side. */
@@ -108,14 +110,11 @@ class Side {
     const { rows, first, places } = this;
     // 1 where the brightness changes from row to row, and one row beside it.
     const change = new Float32Array(places.length);
-    const some: number[] = [];
-    for (let i = 0; i < places.length; i++) {
-      const n = i % rows;
-      if (n < 2 || n >= rows - 2) continue;
-      change[i] = Math.abs(places[i] + places[i + 1] - places[i - 1] - places[i - 2]) / 2 || 0;
-      if (i % 7 === 0) some.push(change[i]);
+    for (let p = 0; p < PLACES; p++) {
+      for (let i = p * rows + 2; i < (p + 1) * rows - 2; i++) change[i] = Math.abs(places[i] + places[i + 1] - places[i - 1] - places[i - 2]) / 2 || 0;
     }
-    const limit = Math.max(LEAST, 3 * middle(some));
+    const some = change.filter((_, i) => i % 7 === 0 && i % rows >= 2 && i % rows < rows - 2).sort();
+    const limit = Math.max(LEAST, 3 * some[some.length >> 1]);
     const edges = new Uint8Array(places.length);
     for (let i = 1; i < edges.length - 1; i++) if (change[i] > limit) edges[i - 1] = edges[i] = edges[i + 1] = 1;
 
@@ -130,7 +129,7 @@ class Side {
         const slope = (to - from) / PLACES;
         const base = from - first + slope / 2 + 0.5;
         let missed = 0;
-        for (let p = p0; p < p1 && missed <= most; p++) missed += 1 - edges[p * rows + Math.floor(base + slope * p)];
+        for (let p = p0, at = p0 * rows; p < p1 && missed <= most; p++, at += rows) missed += 1 - edges[at + ((base + slope * p) | 0)];
         if (missed > most) continue;
         // From the middle to each end, up to the first long gap.
         const endOf = (step: 1 | -1) => {
