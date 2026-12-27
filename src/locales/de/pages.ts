@@ -616,7 +616,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Wie scanne ich ein Dokument mit dem Handy?",
-        a: "Öffnen Sie diese Seite auf Ihrem Handy und tippen Sie auf Foto aufnehmen. Fotografieren Sie die Seite und bestätigen Sie das Foto. Das Tool findet das Papier und zeigt seine 4 Ecken. Ziehen Sie eine Ecke, wenn sie nicht richtig sitzt, und tippen Sie auf Fertig. Machen Sie dasselbe mit der nächsten Seite. Tippen Sie am Ende auf PDF erstellen. Die PDF-Datei wird auf Ihrem Handy gespeichert.",
+        a: "Öffnen Sie diese Seite auf Ihrem Handy und tippen Sie auf Foto aufnehmen. Fotografieren Sie die Seite und bestätigen Sie das Foto. Das Tool findet das Papier und zeigt seine 4 Ecken. Ziehen Sie eine Ecke, wenn sie nicht richtig sitzt, und tippen Sie auf Fertig. Machen Sie dasselbe mit der nächsten Seite. Tippen Sie am Ende auf PDF erstellen. Die PDF-Datei wird auf Ihrem Handy gespeichert. Auf den meisten Handys können Sie danach auf Teilen tippen, um sie zu senden.",
       },
       {
         q: "Kann ich das auch am Computer nutzen?",
@@ -624,7 +624,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Werden meine Fotos auf einen Server hochgeladen?",
-        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
+        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter. Wenn Sie auf Teilen tippen, geht die PDF-Datei nur an die App, die Sie auswählen.",
       },
       {
         q: "Wie bekomme ich gerade, gut lesbare Seiten?",

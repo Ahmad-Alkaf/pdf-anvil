@@ -527,7 +527,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Làm sao để scan tài liệu bằng điện thoại?",
-        a: "Mở trang này trên điện thoại và chạm vào Chụp ảnh. Chụp trang giấy và xác nhận ảnh. Công cụ tìm tờ giấy và hiện 4 góc. Kéo góc nào chưa đúng chỗ, rồi chạm vào Xong. Làm tương tự với trang tiếp theo. Cuối cùng, chạm vào Tạo PDF. File PDF được lưu trên điện thoại.",
+        a: "Mở trang này trên điện thoại và chạm vào Chụp ảnh. Chụp trang giấy và xác nhận ảnh. Công cụ tìm tờ giấy và hiện 4 góc. Kéo góc nào chưa đúng chỗ, rồi chạm vào Xong. Làm tương tự với trang tiếp theo. Cuối cùng, chạm vào Tạo PDF. File PDF được lưu trên điện thoại. Trên hầu hết điện thoại, bạn có thể chạm vào Chia sẻ để gửi file.",
       },
       {
         q: "Tôi có thể dùng trên máy tính không?",
@@ -535,7 +535,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Ảnh của tôi có bị tải lên máy chủ không?",
-        a: "Không. Ảnh đi thẳng từ camera điện thoại vào trang trong trình duyệt. File PDF cũng được tạo tại đó. Không có file nào được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường.",
+        a: "Không. Ảnh đi thẳng từ camera điện thoại vào trang trong trình duyệt. File PDF cũng được tạo tại đó. Không có file nào được gửi đến chúng tôi. Bạn có thể ngắt kết nối internet sau khi trang tải xong, công cụ vẫn chạy bình thường. Nếu bạn chạm vào Chia sẻ, file PDF chỉ đến ứng dụng mà bạn chọn.",
       },
       {
         q: "Làm sao để trang scan thẳng và dễ đọc?",

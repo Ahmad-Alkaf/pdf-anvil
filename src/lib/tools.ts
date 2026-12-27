@@ -690,7 +690,7 @@ export const TOOLS: readonly ToolDef[] = [
     faq: [
       {
         q: "How do I scan a document with my phone?",
-        a: "Open this page on your phone and tap Take a photo. Photograph the page and confirm the photo. The tool finds the paper and shows its 4 corners. Drag a corner if it is in the wrong place, then tap Done. Do the same for the next page. At the end, tap Create PDF. The PDF is saved on your phone.",
+        a: "Open this page on your phone and tap Take a photo. Photograph the page and confirm the photo. The tool finds the paper and shows its 4 corners. Drag a corner if it is in the wrong place, then tap Done. Do the same for the next page. At the end, tap Create PDF. The PDF is saved on your phone. On most phones, you can then tap Share to send it.",
       },
       {
         q: "Can I use this on a desktop computer?",
@@ -698,7 +698,7 @@ export const TOOLS: readonly ToolDef[] = [
       },
       {
         q: "Are my photos uploaded to a server?",
-        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
+        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works. If you tap Share, the PDF goes only to the app that you select.",
       },
       {
         q: "How do I get straight, readable pages?",

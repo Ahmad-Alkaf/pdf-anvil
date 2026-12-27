@@ -137,10 +137,19 @@ export interface ScanText {
   original: string;
   originalHint: string;
   doneLabel: string;
+  /** Beside "Done" on a phone: the camera opens for the next page. */
+  nextPhoto: string;
+  /** The button that opens the share window of the phone. Use the word of the phone system. */
+  share: string;
   /** `{i}` of `{total}`. */
   page: string;
   openPage: string;
   movePage: string;
+  /** For a screen reader, while the keyboard moves a page. `{i}` of `{total}`. */
+  moveHelp: string;
+  movePlace: string;
+  moveDone: string;
+  moveCanceled: string;
   /** After the user deleted a page. "Undo" is beside it. */
   deleted: string;
   /** Marks on a page in the list. */
@@ -157,6 +166,7 @@ export interface ScanText {
   /** Why a photo did not open. "Try again" is beside it. */
   notLoaded: string;
   notRead: string;
+  damaged: string;
   notProcessed: string;
   hint: string;
   hintTouch: string;

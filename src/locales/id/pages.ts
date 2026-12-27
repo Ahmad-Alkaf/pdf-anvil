@@ -471,7 +471,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Bagaimana cara scan dokumen dengan ponsel?",
-        a: "Buka halaman ini di ponsel Anda dan ketuk Ambil foto. Potret halamannya dan konfirmasi foto. Alat ini menemukan kertas dan menampilkan ke-4 sudutnya. Seret sudut yang posisinya kurang tepat, lalu ketuk Selesai. Lakukan hal yang sama untuk halaman berikutnya. Terakhir, ketuk Buat PDF. PDF disimpan di ponsel Anda.",
+        a: "Buka halaman ini di ponsel Anda dan ketuk Ambil foto. Potret halamannya dan konfirmasi foto. Alat ini menemukan kertas dan menampilkan ke-4 sudutnya. Seret sudut yang posisinya kurang tepat, lalu ketuk Selesai. Lakukan hal yang sama untuk halaman berikutnya. Terakhir, ketuk Buat PDF. PDF disimpan di ponsel Anda. Di sebagian besar ponsel, Anda lalu bisa mengetuk Bagikan untuk mengirimnya.",
       },
       {
         q: "Bisakah saya memakainya di komputer desktop?",
@@ -479,7 +479,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Apakah foto saya diunggah ke server?",
-        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
+        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja. Jika Anda mengetuk Bagikan, PDF hanya dikirim ke aplikasi yang Anda pilih.",
       },
       {
         q: "Bagaimana agar hasilnya lurus dan mudah dibaca?",

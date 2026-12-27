@@ -501,7 +501,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "¿Cómo escaneo un documento con el teléfono?",
-        a: "Abre esta página en tu teléfono y toca Tomar una foto. Fotografía la página y confirma la foto. La herramienta encuentra el papel y muestra sus 4 esquinas. Arrastra una esquina si no está en su sitio y toca Listo. Haz lo mismo con la página siguiente. Al final, toca Crear PDF. El PDF se guarda en tu teléfono.",
+        a: "Abre esta página en tu teléfono y toca Tomar una foto. Fotografía la página y confirma la foto. La herramienta encuentra el papel y muestra sus 4 esquinas. Arrastra una esquina si no está en su sitio y toca Listo. Haz lo mismo con la página siguiente. Al final, toca Crear PDF. El PDF se guarda en tu teléfono. En la mayoría de los teléfonos, después puedes tocar Compartir para enviarlo.",
       },
       {
         q: "¿Puedo usarlo en una computadora?",
@@ -509,7 +509,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "¿Mis fotos se suben a un servidor?",
-        a: "No. La foto pasa de la cámara de tu teléfono a la página en tu navegador. El PDF también se crea ahí. No nos envías ningún archivo. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando.",
+        a: "No. La foto pasa de la cámara de tu teléfono a la página en tu navegador. El PDF también se crea ahí. No nos envías ningún archivo. Puedes desconectar internet cuando la página haya cargado y la herramienta sigue funcionando. Si tocas Compartir, el PDF va solo a la aplicación que elijas.",
       },
       {
         q: "¿Cómo consigo páginas rectas y legibles?",

@@ -551,7 +551,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Come scansiono un documento con il telefono?",
-        a: "Apri questa pagina sul telefono e tocca Scatta una foto. Fotografa la pagina e conferma la foto. Lo strumento trova il foglio e mostra i suoi 4 angoli. Trascina un angolo se non è al posto giusto, poi tocca Fatto. Fai lo stesso con la pagina successiva. Alla fine tocca Crea PDF. Il PDF viene salvato sul telefono.",
+        a: "Apri questa pagina sul telefono e tocca Scatta una foto. Fotografa la pagina e conferma la foto. Lo strumento trova il foglio e mostra i suoi 4 angoli. Trascina un angolo se non è al posto giusto, poi tocca Fatto. Fai lo stesso con la pagina successiva. Alla fine tocca Crea PDF. Il PDF viene salvato sul telefono. Sulla maggior parte dei telefoni puoi poi toccare Condividi per inviarlo.",
       },
       {
         q: "Posso usarlo su un computer?",
@@ -559,7 +559,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Le mie foto vengono caricate su un server?",
-        a: "No. La foto passa dalla fotocamera del telefono alla pagina nel tuo browser. Anche il PDF viene creato lì. Non ci viene inviato alcun file. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare.",
+        a: "No. La foto passa dalla fotocamera del telefono alla pagina nel tuo browser. Anche il PDF viene creato lì. Non ci viene inviato alcun file. Puoi scollegarti da internet una volta aperta la pagina e lo strumento continua a funzionare. Se tocchi Condividi, il PDF va solo all'app che scegli.",
       },
       {
         q: "Come ottengo pagine dritte e leggibili?",

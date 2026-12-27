@@ -553,7 +553,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Como digitalizo um documento com o celular?",
-        a: "Abra esta página no celular e toque em Tirar uma foto. Fotografe a página e confirme a foto. A ferramenta encontra o papel e mostra os 4 cantos. Arraste um canto se ele não estiver no lugar certo e toque em Concluir. Faça o mesmo com a próxima página. No fim, toque em Criar PDF. O PDF é salvo no celular.",
+        a: "Abra esta página no celular e toque em Tirar uma foto. Fotografe a página e confirme a foto. A ferramenta encontra o papel e mostra os 4 cantos. Arraste um canto se ele não estiver no lugar certo e toque em Concluir. Faça o mesmo com a próxima página. No fim, toque em Criar PDF. O PDF é salvo no celular. Na maioria dos celulares, você pode então tocar em Compartilhar para enviar.",
       },
       {
         q: "Posso usar isso em um computador?",
@@ -561,7 +561,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Minhas fotos são enviadas para um servidor?",
-        a: "Não. A foto vai da câmera do celular direto para a página no seu navegador. O PDF também é criado ali. Nenhum arquivo é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando.",
+        a: "Não. A foto vai da câmera do celular direto para a página no seu navegador. O PDF também é criado ali. Nenhum arquivo é enviado para nós. Você pode desligar a internet depois que a página carregar, e a ferramenta continua funcionando. Se você tocar em Compartilhar, o PDF vai só para o aplicativo que você escolher.",
       },
       {
         q: "Como consigo páginas retas e legíveis?",

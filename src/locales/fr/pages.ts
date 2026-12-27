@@ -504,7 +504,7 @@ export const pages: readonly LocalePage[] = [
     faq: [
       {
         q: "Comment scanner un document avec mon téléphone ?",
-        a: "Ouvrez cette page sur votre téléphone et touchez Prendre une photo. Photographiez la page et validez la photo. L'outil trouve la feuille et montre ses 4 coins. Faites glisser un coin s'il n'est pas à la bonne place, puis touchez Terminé. Faites de même pour la page suivante. À la fin, touchez Créer le PDF. Le PDF est enregistré sur votre téléphone.",
+        a: "Ouvrez cette page sur votre téléphone et touchez Prendre une photo. Photographiez la page et validez la photo. L'outil trouve la feuille et montre ses 4 coins. Faites glisser un coin s'il n'est pas à la bonne place, puis touchez Terminé. Faites de même pour la page suivante. À la fin, touchez Créer le PDF. Le PDF est enregistré sur votre téléphone. Sur la plupart des téléphones, vous pouvez ensuite toucher Partager pour l'envoyer.",
       },
       {
         q: "Puis-je l'utiliser sur un ordinateur ?",
@@ -512,7 +512,7 @@ export const pages: readonly LocalePage[] = [
       },
       {
         q: "Mes photos sont-elles téléversées sur un serveur ?",
-        a: "Non. La photo passe de l'appareil photo de votre téléphone à la page dans votre navigateur. Le PDF y est aussi construit. Aucun fichier ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours.",
+        a: "Non. La photo passe de l'appareil photo de votre téléphone à la page dans votre navigateur. Le PDF y est aussi construit. Aucun fichier ne nous est envoyé. Vous pouvez couper votre connexion Internet une fois la page chargée : l'outil fonctionne toujours. Si vous touchez Partager, le PDF va uniquement à l'application que vous choisissez.",
       },
       {
         q: "Comment obtenir des pages droites et lisibles ?",
