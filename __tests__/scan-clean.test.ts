@@ -140,6 +140,16 @@ describe("a clean page", () => {
     }
   });
 
+  it("removes a shadow that has the color of the rows, so that the two have no border", () => {
+    const color: Rgb = [0.8, 0.85, 0.9];
+    const rows = Array.from({ length: 12 }, (_, i) => 60 + i * 34);
+    const row: Rgb = [246 * color[0], 245 * color[1], 242 * color[2]];
+    const table = paint(420, 594, [246, 245, 242], ...rows.map((y, i) => box(40, y, 340, 34, i % 2 ? row : [246, 245, 242])), ...rows.map((y) => box(40, y, 340, 1, [150, 150, 155])), ...rows.map((y) => text(50, y + 8, 70, 7)));
+    const photo = phone(lit(table), color, 6, 300);
+    const page = cleanPage(photo, "color", measure(photo));
+    for (const y of rows.filter((_, i) => i % 2 === 0)) for (let x = 140; x < 360; x += 20) expect(brightnessOf(meanOf(page, x, y + 10, 15, 15))).toBeGreaterThan(235);
+  });
+
   it("keeps a color that goes over into the paper with no border", () => {
     for (const color of [[255, 225, 110], [120, 200, 120]] satisfies Rgb[]) {
       const paper = [246, 245, 242];
@@ -195,12 +205,11 @@ describe("a clean page", () => {
     });
   });
 
-  it("makes a page of a photo that has no even place", () => {
+  it("makes a page of only grain, of one pixel, and of corners that are all outside of the photo", () => {
     for (const size of [1, 2, 12, 400]) {
       const next = random(5);
-      const photo = paint(size, size, INK, () => [next() * 255, next() * 255, next() * 255]);
-      const page = cleanPage(photo, "color", measure(photo));
-      expect(page.data.length).toBe(size * size * 4);
+      const grain = paint(size, size, INK, () => [next() * 255, next() * 255, next() * 255]);
+      for (const photo of [grain, cut(grain, () => true)]) expect(cleanPage(photo, "color", measure(photo)).data.length).toBe(size * size * 4);
     }
   });
 

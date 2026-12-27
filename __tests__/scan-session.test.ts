@@ -191,11 +191,12 @@ describe("the memory", () => {
     vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void inUse.delete(url));
     let open!: (value: unknown) => void;
     let make!: (value: unknown) => void;
-    session.addPhotos(files("a.jpg", "b.jpg"));
+    session.addPhotos(files("a.jpg", "b.jpg", "c.jpg"));
     await settled();
+    session.removePage(state().pages[2].id);
     openPhoto.mockReturnValueOnce(new Promise((resolve) => (open = resolve)));
     session.addPhotos(files("opens.jpg"));
-    await vi.waitFor(() => expect(openPhoto).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(openPhoto).toHaveBeenCalledTimes(4));
     session.removePage(state().pages[2].id);
     previewPage.mockReturnValueOnce(new Promise((resolve) => (make = resolve)));
     session.turnPage(state().pages[1].id);
