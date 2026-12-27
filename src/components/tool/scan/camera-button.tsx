@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { addPhotos } from "./session";
 
-/** The main buttons in the bar of a phone: the same width, and a long text goes to a second line. */
+/** The main buttons in the bar of a phone: the same width when each word has space, and a long text goes to a second line. */
 export const BAR_BUTTON =
-  "pointer-coarse:h-auto pointer-coarse:min-h-12 pointer-coarse:min-w-0 pointer-coarse:flex-1 pointer-coarse:px-2 pointer-coarse:py-1.5 pointer-coarse:leading-tight pointer-coarse:whitespace-normal";
+  "pointer-coarse:h-auto pointer-coarse:min-h-12 pointer-coarse:min-w-min pointer-coarse:flex-1 pointer-coarse:px-2 pointer-coarse:py-1.5 pointer-coarse:leading-tight pointer-coarse:whitespace-normal";
 
 /** Opens the camera of a phone. Without a touch screen, the box for files does the same. */
 export function CameraButton({ label, disabled, onTaken }: { label: string; disabled?: boolean; onTaken?: () => void }) {
