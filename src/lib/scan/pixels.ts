@@ -92,41 +92,42 @@ export function extreme({ data, width, height }: Plane, radius: number, sign: 1 
 
 /** Mean of a square around each pixel; at the border, of the part inside the image. */
 export function boxBlur({ data, width, height }: Plane, radius: number): Plane {
-  const pass = (from: Float32Array, to: Float32Array, lines: number, length: number, lineStep: number, step: number) => {
-    for (let line = 0; line < lines; line++) {
-      const start = line * lineStep;
-      let sum = 0;
-      let n = 0;
-      for (let i = 0; i < Math.min(radius, length); i++, n++) sum += from[start + i * step];
-      for (let i = 0; i < length; i++) {
-        if (i + radius < length) {
-          sum += from[start + (i + radius) * step];
-          n++;
-        }
-        if (i - radius - 1 >= 0) {
-          sum -= from[start + (i - radius - 1) * step];
-          n--;
-        }
-        to[start + i * step] = sum / n;
-      }
-    }
-  };
   const across = new Float32Array(data.length);
-  const both = new Float32Array(data.length);
-  pass(data, across, height, width, width, 1);
-  pass(across, both, width, height, 1, width);
-  return { data: both, width, height };
+  for (let y = 0; y < height; y++) {
+    const start = y * width;
+    let sum = 0;
+    for (let x = 0; x < Math.min(radius, width); x++) sum += data[start + x];
+    for (let x = 0; x < width; x++) {
+      const [first, last] = [Math.max(0, x - radius), Math.min(width - 1, x + radius)];
+      if (x + radius < width) sum += data[start + last];
+      if (x > radius) sum -= data[start + first - 1];
+      across[start + x] = sum / (last - first + 1);
+    }
+  }
+  // The same from top to bottom, for all columns together: the rows are one after the other in the memory.
+  const out = plane(width, height);
+  const sums = new Float64Array(width);
+  for (let y = 0; y < Math.min(radius, height); y++) for (let x = 0; x < width; x++) sums[x] += across[y * width + x];
+  for (let y = 0; y < height; y++) {
+    const [first, last] = [Math.max(0, y - radius), Math.min(height - 1, y + radius)];
+    if (y + radius < height) for (let x = 0, i = last * width; x < width; x++) sums[x] += across[i++];
+    if (y > radius) for (let x = 0, i = (first - 1) * width; x < width; x++) sums[x] -= across[i++];
+    const part = 1 / (last - first + 1);
+    for (let x = 0, i = y * width; x < width; x++) out.data[i++] = sums[x] * part;
+  }
+  return out;
 }
 
 /** Steps of quantile() for a value of 1. */
 const STEPS = 200;
 
-/** In the square around each pixel, `part` of the values are darker than the result. The values are 0 to about 1. */
+/** In the square around each pixel, `part` of the values are darker than the result. The values are 0 to about 1. Two rows get the same result. */
 export function quantile({ data, width, height }: Plane, radius: number, part: number): Plane {
   const out = plane(width, height);
-  const steps = Uint8Array.from(data, (v) => Math.min(255, v * STEPS));
+  const steps = new Uint8Array(data.length);
+  for (let i = 0; i < steps.length; i++) steps[i] = Math.min(255, data[i] * STEPS);
   const counts = new Uint16Array(256);
-  for (let y = 0; y < height; y++) {
+  for (let y = 0; y < height; y += 2) {
     const top = Math.max(0, y - radius) * width;
     const bottom = Math.min(height - 1, y + radius) * width;
     counts.fill(0);
@@ -155,6 +156,49 @@ export function quantile({ data, width, height }: Plane, radius: number, part: n
       while (below + counts[level] <= wanted) below += counts[level++];
       out.data[y * width + x] = (level + 0.5) / STEPS;
     }
+    if (y + 1 < height) out.data.copyWithin((y + 1) * width, y * width, (y + 1) * width);
+  }
+  return out;
+}
+
+/** The box around a group of pixels. */
+export function boxOf(area: Int32Array, width: number): { left: number; top: number; right: number; bottom: number } {
+  let [left, top, right, bottom] = [Infinity, Infinity, 0, 0];
+  for (const i of area) {
+    const x = i % width;
+    const y = (i - x) / width;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  return { left, top, right, bottom };
+}
+
+/** Groups of pixels that touch each other and for which `belongs` is true. */
+export function areas(width: number, height: number, belongs: (i: number) => boolean): Int32Array[] {
+  const seen = new Uint8Array(width * height);
+  // All groups, one after the other. The last one is also the list of its places that wait for a look at their neighbors.
+  const all = new Int32Array(seen.length);
+  const out: Int32Array[] = [];
+  let end = 0;
+  const visit = (i: number) => {
+    if (seen[i] || !belongs(i)) return;
+    seen[i] = 1;
+    all[end++] = i;
+  };
+  for (let first = 0; first < seen.length; first++) {
+    const start = end;
+    visit(first);
+    for (let n = start; n < end; n++) {
+      const i = all[n];
+      const x = i % width;
+      if (x > 0) visit(i - 1);
+      if (x < width - 1) visit(i + 1);
+      if (i >= width) visit(i - width);
+      if (i + width < seen.length) visit(i + width);
+    }
+    if (end > start) out.push(all.subarray(start, end));
   }
   return out;
 }

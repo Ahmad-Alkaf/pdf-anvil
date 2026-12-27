@@ -1,6 +1,6 @@
 // Makes a photo of a page look like a page: white paper, no shadow, dark text.
 import { eachRow, paperLight } from "./light";
-import { type Pixels, type Plane, quantile, shrink } from "./pixels";
+import { type Pixels, type Plane, plane, quantile } from "./pixels";
 
 /** "photo": the page as it is in the photo, only straight and with full brightness. */
 export type Look = "color" | "gray" | "bw" | "photo";
@@ -13,15 +13,16 @@ const BLUE = 0.11;
 type Row = Float32Array;
 
 /**
- * Calls `each` for each row of the page (or for one of `step` rows), with the values of its pixels as a
- * part of the light: empty paper is about 1. A place outside of the photo is empty paper.
+ * Calls `each` for each row of the page, with the values of its pixels as a part of the light: empty paper is
+ * about 1. A place outside of the photo is empty paper. `step`: only one of so many rows and pixels.
  * After the three planes of the light, there can be one more: `each` gets its values as they are.
  */
 function levels(page: Pixels, light: Plane[], each: (y: number, red: Row, green: Row, blue: Row, more: Row) => void, step = 1) {
   const { data, width } = page;
-  const [r, g, b] = [0, 1, 2].map(() => new Float32Array(width));
+  const length = Math.ceil(width / step);
+  const [r, g, b] = [0, 1, 2].map(() => new Float32Array(length));
   const visit = (y: number, [red, green, blue, more]: Row[]) => {
-    for (let x = 0, at = y * width * 4; x < width; x++, at += 4) {
+    for (let x = 0, at = y * width * 4; x < length; x++, at += 4 * step) {
       const outside = data[at + 3] === 0;
       r[x] = outside ? 2 : data[at] / red[x];
       g[x] = outside ? 2 : data[at + 1] / green[x];
@@ -37,8 +38,14 @@ export interface Measured {
   light: Plane[];
   /** The brightness around each place, as a part of the light: of the paper, or of the block behind a letter. */
   around: Plane;
-  /** The part of the page that is a picture, 0 to 1. */
-  pictures: number;
+  /** The part of the page with a printed color, 0 to 1. */
+  colored: number;
+  /** The part of the page in a box that is brighter than the paper, 0 to 1. */
+  brighter: number;
+  /** The part of the print that is not on the clean page, 0 to 1. */
+  lost: number;
+  /** The part of the print that is brighter than what is around it, 0 to 1. */
+  bright: number;
   /** From here up, a value is paper. */
   white: number;
   /** From here down, a value is the darkest ink. */
@@ -60,38 +67,72 @@ function paperOf(counts: Uint32Array): number {
 
 /** Reads the light and the range from the page itself. */
 export function measure(page: Pixels): Measured {
-  const { light: brightest, small, pictures } = paperLight(page);
+  const { light: brightest, small, print, colored, brighter } = paperLight(page);
   // Grain makes the brightest values too bright, most in the blue. Without this correction, white paper gets yellow.
   const each = brightest.map(() => new Uint32Array(LEVELS));
-  const countEach = (_: number, r: Row, g: Row, b: Row) =>
+  const countEach = (_: number, r: Row, g: Row, b: Row, isPrint: Row) =>
     [r, g, b].forEach((row, c) => {
-      for (let x = 0; x < row.length; x += SPARSE) each[c][Math.round(row[x] * 100)]++;
+      for (let x = 0; x < row.length; x++) if (isPrint[x] === 0) each[c][Math.round(row[x] * 100)]++;
     });
-  levels(page, brightest, countEach, SPARSE);
+  levels(page, [...brightest, print], countEach, SPARSE);
   const papers = each.map((counts) => paperOf(counts) / 100);
-  const light = brightest.map((channel, c) => ({ ...channel, data: channel.data.map((v) => v * papers[c]) }));
-  const [r, g, b] = small.map((channel, c) => channel.data.map((v, i) => v / light[c].data[i]));
-  const gray = { ...light[0], data: r.map((v, i) => RED * v + GREEN * g[i] + BLUE * b[i]) };
+  const { width, height } = small[0];
+  const light = papers.map(() => plane(width, height));
+  const gray = plane(width, height);
+  [RED, GREEN, BLUE].forEach((part, c) => {
+    for (let i = 0; i < gray.data.length; i++) {
+      light[c].data[i] = brightest[c].data[i] * papers[c];
+      gray.data[i] += (part * small[c].data[i]) / light[c].data[i];
+    }
+  });
   // Not the mean: a thin line does not change this value, and the edge of a gray block is not darker than the block.
   const around = quantile(gray, AROUND, 1 / 3);
 
   const counts = new Uint32Array(LEVELS);
   let total = 0;
-  const countGray = (_: number, r: Row, g: Row, b: Row) => {
-    for (let x = 0; x < r.length; x += SPARSE) {
+  const paperCounts = new Uint32Array(LEVELS);
+  const countGray = (_: number, r: Row, g: Row, b: Row, isPrint: Row) => {
+    for (let x = 0; x < r.length; x++) {
       const v = Math.round((RED * r[x] + GREEN * g[x] + BLUE * b[x]) * 100);
       if (v >= LEVELS) continue;
       counts[v]++;
       total++;
+      if (isPrint[x] === 0) paperCounts[v]++;
     }
   };
-  levels(page, light, countGray, SPARSE);
-  const paper = paperOf(counts);
+  levels(page, [...light, print], countGray, SPARSE);
+  const paper = paperOf(paperCounts);
   let white = paper;
-  while (white > 80 && counts[white] > counts[paper] * 0.1) white--;
+  while (white > 80 && paperCounts[white] > paperCounts[paper] * 0.1) white--;
   let black = 0;
   for (let sum = counts[0]; sum < total * 0.005 && black < 30; sum += counts[black]) black++;
-  return { light, around, pictures, white: Math.min(0.95, white / 100), black: black / 100 };
+  const top = Math.min(0.95, white / 100);
+  return { light, around, colored, brighter, lost: lostPrint(small[1], gray, top), bright: brightPrint(small[1]), white: top, black: black / 100 };
+}
+
+/** The print is the change of brightness over this distance in the small copy. */
+const NEAR = 3;
+/** A smaller change (as a logarithm) can be grain. */
+const PRINT = 0.1;
+
+/**
+ * Compares the print of the photo (0 to 255) with that of the clean page (1 is paper, and all from `white` up).
+ * Text on a dark page is brighter than its paper. There, the dark paper gets white, and the text is white too.
+ */
+function lostPrint({ data, width, height }: Plane, clean: Plane, white: number): number {
+  const cleanAt = (i: number) => Math.log(Math.min(white, clean.data[i]) + 0.02);
+  let all = 0;
+  let kept = 0;
+  for (let y = 0; y < height; y += 2) {
+    for (let i = y * width, end = i + width - NEAR; i < end; i++) {
+      const change = Math.log((data[i + NEAR] + 4) / (data[i] + 4));
+      const size = Math.abs(change);
+      if (size < PRINT) continue;
+      all += size;
+      kept += Math.max(0, Math.min(size, (cleanAt(i + NEAR) - cleanAt(i)) * Math.sign(change)));
+    }
+  }
+  return all > 0 ? 1 - kept / all : 0;
 }
 
 /** A curve that keeps the paper white and makes ink darker. */
@@ -119,6 +160,10 @@ export function cleanPage(page: Pixels, look: "color" | "gray", { light, around,
   const tone = curve(look === "gray" ? black / white : black / white / 2);
   levels(page, [...light, around], (y, red, green, blue, mean) => {
     for (let x = 0, at = y * width * 4; x < width; x++, at += 4) {
+      if (red[x] >= white && green[x] >= white && blue[x] >= white) {
+        out[at] = out[at + 1] = out[at + 2] = out[at + 3] = 255; // empty paper, most of the page
+        continue;
+      }
       const paper = Math.min(1, mean[x] / white);
       if (look === "gray") {
         out[at] = out[at + 1] = out[at + 2] = 255 * tone(darker((RED * red[x] + GREEN * green[x] + BLUE * blue[x]) / white, paper));
@@ -274,24 +319,53 @@ export function brighten(page: Pixels): Pixels {
   return { data: out, width, height };
 }
 
-/** True for a page with a picture, or with more than one color of paper: an ID card, but not a sheet of a notepad. */
-export function isColorful(page: Pixels, { pictures }: Measured): boolean {
-  if (pictures > 0.1) return true;
-  const [red, green, blue] = shrink(page, 160).map((channel) => channel.data);
-  const sums = red.map((v, i) => v + green[i] + blue[i] + 1);
-  const parts = [red, blue].map((channel) => channel.map((v, i) => v / sums[i]));
-  const [usualRed, usualBlue] = parts.map((values) => values.slice().sort()[values.length >> 1]);
-  const other = parts[0].filter((v, i) => Math.hypot(v - usualRed, parts[1][i] - usualBlue) > 0.02);
-  return other.length > red.length / 4;
+/** From this part of the page, a color is not dirt. */
+const SOME_COLOR = 0.0003;
+/** With more lost print than this, the clean page is not a copy of the paper. */
+const LOST = 0.6;
+/** With a white box of this part of the page, the paper has a color. */
+const WHITE_BOX = 0.005;
+/** White paper in warm light has less color than this. */
+const STRONG = 0.35;
+
+/** Side of a small place in the small copy: on A4, about 8 mm. */
+const PLACE = 8;
+/** A place with a smaller change of brightness (as a logarithm) has no print. */
+const HAS_PRINT = 0.25;
+/** On a page with more bright print than this, the paper is dark. */
+const BRIGHT_PRINT = 0.6;
+
+/** The part of the print that is brighter than what is around it, 0 to 1. Each place is so small that a shadow changes nothing. */
+function brightPrint({ data, width, height }: Plane): number {
+  let print = 0;
+  let bright = 0;
+  const place = new Float32Array(PLACE * PLACE);
+  for (let top = 0; top + PLACE <= height; top += PLACE) {
+    for (let left = 0; left + PLACE <= width; left += PLACE) {
+      for (let y = 0; y < PLACE; y++) for (let x = 0; x < PLACE; x++) place[y * PLACE + x] = data[(top + y) * width + left + x];
+      place.sort();
+      const [low, middle, high] = [place[1], place[PLACE * PLACE / 2], place[PLACE * PLACE - 2]].map((v) => Math.log(v + 4));
+      if (high - low < HAS_PRINT) continue;
+      print++;
+      if (high - middle > middle - low) bright++;
+    }
+  }
+  return print > 0 ? bright / print : 0;
 }
 
-/** The look that keeps all of the page and is the smallest: gray for a page without colors, and no change for a picture. */
-export function bestLook(page: Pixels, { light, white }: Measured): Exclude<Look, "bw"> {
+/** The look that keeps all of the page and is the smallest: gray for a page without colors, and no change for a picture, a dark page, or a page of a strong color. */
+export function bestLook(page: Pixels, { light, white, colored, brighter, lost, bright }: Measured): Exclude<Look, "bw"> {
+  const paperColor = light.map(({ data }) => {
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 5) sum += data[i];
+    return sum;
+  });
+  if (lost > LOST || brighter > WHITE_BOX || bright > BRIGHT_PRINT || Math.min(...paperColor) < (1 - STRONG) * Math.max(...paperColor)) return "photo";
   let total = 0;
   let paper = 0;
   let color = 0;
   const count = (_: number, red: Row, green: Row, blue: Row) => {
-    for (let x = 0; x < red.length; x += 3) {
+    for (let x = 0; x < red.length; x++) {
       const least = Math.min(1, Math.min(red[x], green[x], blue[x]) / white);
       const most = Math.min(1, Math.max(red[x], green[x], blue[x]) / white);
       total++;
@@ -301,5 +375,5 @@ export function bestLook(page: Pixels, { light, white }: Measured): Exclude<Look
   };
   levels(page, light, count, 3);
   if (paper < total / 2) return "photo";
-  return color > total * 0.0003 ? "color" : "gray";
+  return color > total * SOME_COLOR || colored > SOME_COLOR ? "color" : "gray";
 }

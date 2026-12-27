@@ -1,6 +1,7 @@
 // The look of a page: white paper without shadows, and nothing of the print lost.
 import { describe, expect, it } from "vitest";
-import { bestLook, brighten, cleanPage, inkOf, isColorful, measure } from "@/lib/scan/clean";
+import { isPlasticCard } from "@/lib/scan/card";
+import { bestLook, brighten, cleanPage, inkOf, measure } from "@/lib/scan/clean";
 import { type Pixels, quantile } from "@/lib/scan/pixels";
 import { packInk, previewPage, renderPage } from "@/lib/scan/render";
 import { box, INK, letter, meanOf, NAVY, paint, PENCIL, photograph, quad, random, RED, type Rgb, text } from "./helpers/scan-photo";
@@ -46,6 +47,65 @@ describe("a clean page", () => {
     expect(meanOf(page, 100, 10, 200, 25)[0]).toBeLessThan(70);
     const parts = [[70, 210], [200, 280], [330, 350]].map(([x, y]) => meanOf(page, x, y, 20, 20)[2]);
     expect(Math.max(...parts) - Math.min(...parts)).toBeLessThan(40);
+  });
+
+  it.each([["in even light", () => 0.8], ["under the soft shadow of a hand", shadow]])("keeps the pale cells of a table %s", (_, light) => {
+    const cells: [string, Rgb, number][] = [["green", [214, 236, 208], 90], ["pink", [250, 214, 214], 170], ["blue", [205, 226, 248], 250], ["gray", [212, 212, 212], 330]];
+    const page = paint(420, 594, [246, 245, 242], ...cells.map(([, color, y]) => box(90, y, 240, 60, color)), ...cells.map(([, , y]) => text(100, y + 20, 80, 21)));
+    const clean = cleanPage(lit(page, light), "color", measure(lit(page, light)));
+    for (const [, color, y] of cells) {
+      const paper = Math.max(...color);
+      // A gray cell gets lighter than its print, because the white of the page does.
+      meanOf(clean, 250, y + 15, 40, 30).forEach((v, c) => expect(Math.abs(v - Math.min(255, (color[c] * 255) / 246) + (paper < 220 ? -8 : 0))).toBeLessThan(22));
+      expect(Math.min(...meanOf(clean, 250, y + 15, 40, 30))).toBeLessThan(244);
+    }
+    expect(Math.min(...meanOf(clean, 20, 200, 40, 40))).toBeGreaterThan(250);
+  });
+
+  it("keeps the shape of a printed picture, also where it is pale", () => {
+    const picture = (x: number, y: number): Rgb | null => (x >= 60 && x < 360 && y >= 120 && y < 420 ? [120 + Math.abs(x - 210) / 2, 200, 150 + Math.abs(y - 270) / 3] : null);
+    const photo = lit(paint(420, 594, [246, 245, 242], picture));
+    const clean = cleanPage(photo, "color", measure(photo));
+    // The middle of the picture is as green as it was.
+    const [r, g] = meanOf(clean, 190, 250, 40, 40);
+    expect(r).toBeLessThan(170);
+    expect(g - r).toBeGreaterThan(45);
+  });
+
+  /** Makes the places outside of the photo empty, as in a page whose corners are not in the photo. */
+  const cut = (photo: Pixels, isOutside: (x: number, y: number) => boolean) => {
+    for (let i = 0; i < photo.width * photo.height; i++) if (isOutside(i % photo.width, Math.floor(i / photo.width))) photo.data.fill(0, i * 4, i * 4 + 4);
+    return photo;
+  };
+
+  it("removes the shadow of a hand that goes to the edge of the photo", () => {
+    const hand = (x: number, y: number) => 0.85 * (1 - 0.6 / (1 + Math.exp((Math.hypot(x - 150, (y - 520) * 0.6) - 60) / 10)));
+    const photo = cut(lit(letter(), hand), (_, y) => y > 540);
+    const page = cleanPage(photo, "gray", measure(photo));
+    for (let x = 6; x < 400; x += 12) expect(Math.min(...meanOf(page, x, 500, 10, 20))).toBeGreaterThan(240);
+  });
+
+  it("keeps the page when a large part of it is outside of the photo", () => {
+    const photo = cut(lit(letter(box(120, 300, 200, 100, NAVY))), (x, y) => x < 90 || y < 130 || y > 480 + x / 10);
+    const page = cleanPage(photo, "color", measure(photo));
+    expect(Math.min(...meanOf(page, 100, 463, 200, 15))).toBeGreaterThan(245);
+    expect(Math.max(...meanOf(page, 200, 330, 40, 40))).toBeLessThan(120);
+    expect(meanOf(page, 100, 140, 230, 150)[0]).toBeLessThan(220);
+  });
+
+  it("keeps a pale cell that the edge of the photo cuts", () => {
+    for (const light of [() => 0.8, shadow]) {
+      const photo = cut(lit(letter(box(20, 440, 380, 140, [190, 215, 245])), light), (x, y) => x + y > 760);
+      const [r, , b] = meanOf(cleanPage(photo, "color", measure(photo)), 40, 470, 200, 80);
+      expect(b - r).toBeGreaterThan(40);
+    }
+  });
+
+  it("keeps a pale gray cell that is larger than the paper around it", () => {
+    const photo = lit(paint(420, 594, [246, 245, 242], text(45, 20, 330, 40), box(20, 70, 380, 420, [222, 222, 222]), text(40, 90, 330, 360)));
+    const page = cleanPage(photo, "color", measure(photo));
+    expect(Math.max(...meanOf(page, 380, 200, 12, 100))).toBeLessThan(240);
+    expect(Math.min(...meanOf(page, 4, 200, 10, 100))).toBeGreaterThan(250);
   });
 
   it("keeps pencil in each look", () => {
@@ -116,16 +176,60 @@ describe("the best look", () => {
     expect(best(lit(picture))).toBe("photo");
   });
 
-  it("keeps the pattern of a card, but a small sheet with the same proportions gets clean", () => {
-    const corners = (page: Pixels) => quad(0, 0, page.width, 0, page.width, page.height, 0, page.height);
-    const card = lit(paint(428, 270, [190, 215, 205], (x) => (x > 200 ? [230, 200, 175] : null), text(200, 60, 180, 100)));
-    const sheet = lit(paint(270, 428, [245, 245, 242], text(20, 40, 220, 300)));
-    expect(isColorful(card, measure(card))).toBe(true);
-    expect(isColorful(sheet, measure(sheet))).toBe(false);
-    expect(previewPage(card, corners(card), null, { full: false, trim: true })).toMatchObject({ best: "photo", colorful: true });
-    expect(previewPage(sheet, corners(sheet), null, { full: false, trim: true })).toMatchObject({ best: "gray", colorful: false });
+  it("is the photo for a dark page and for a page of a strong color, also with a shadow", () => {
+    const pale: Rgb = [235, 232, 225];
+    for (const color of [[24, 24, 28], [110, 25, 35], [250, 222, 90]] as Rgb[]) {
+      const dark = Math.max(...color) < 200;
+      expect(best(lit(paint(420, 594, color, text(45, 60, 330, 300, dark ? pale : INK)), shadow))).toBe("photo");
+    }
+    // Dark mode: gray bubbles on black.
+    const bubbles = [60, 150, 240, 330, 420].flatMap((y, i) => [box(30 + (i % 2) * 120, y, 240, 60, i % 2 ? [20, 80, 65] : [45, 48, 56]), text(45 + (i % 2) * 120, y + 12, 200, 35, pale)]);
+    expect(best(lit(paint(420, 594, [18, 18, 20], ...bubbles), () => 1))).toBe("photo");
+    // A white box on pink paper: the paper is not white.
+    expect(best(lit(paint(420, 594, [240, 185, 190], text(45, 60, 330, 300), box(45, 480, 330, 50, [246, 245, 242]))))).toBe("photo");
+  });
+
+  it("is color for a page with pale cells", () => {
+    expect(best(lit(letter(box(45, 480, 160, 40, [214, 236, 208]))))).toBe("color");
+    expect(best(lit(letter(box(45, 480, 160, 40, [205, 226, 248])), shadow))).toBe("color");
+  });
+
+  it("does not select a look that loses the print, or that turns gray paper into white boxes", () => {
+    const words = (w: number) => lit(paint(420, 594, [130, 130, 130], (x, y) => (x > 45 && x < 375 && y > 60 && y < 460 && y % 40 < 12 && x % w < 3 ? [235, 235, 235] : null)));
+    for (const photo of [words(24), words(7)]) expect(best(photo)).toBe("photo");
+    // Pale text on a dark page: the paper gets white, and nothing of the text stays.
+    expect(measure(lit(paint(420, 594, [40, 60, 95], text(45, 60, 330, 300, [235, 232, 225])))).lost).toBeGreaterThan(0.9);
+    const page = lit(letter(), shadow);
+    const measured = measure(page);
+    expect(measured.lost).toBeLessThan(0.3);
+    expect(bestLook(page, { ...measured, lost: 0.5 })).toBe("gray"); // a blurred page
+    expect(bestLook(page, { ...measured, lost: 0.7 })).toBe("photo");
+  });
+});
+
+describe("a plastic card", () => {
+  const at = quad(200, 300, 700, 310, 690, 640, 190, 620);
+  /** A card of 500 x 315 on the table. `radius`: of its corners. */
+  const shoot = (radius: number, table: Rgb = [120, 90, 60]) => {
+    const [w, h] = [500, 315];
+    const outside = (x: number, y: number) => Math.hypot(Math.max(0, radius - Math.min(x, w - x)), Math.max(0, radius - Math.min(y, h - y))) > radius;
+    const page = paint(w, h, [200, 215, 225], text(150, 60, 280, 150), (x, y) => (outside(x + 0.5, y + 0.5) ? table : null));
+    return photograph([{ page, at }], { table });
+  };
+
+  it("has round corners. A sheet with the same proportions has none", () => {
+    expect(isPlasticCard(shoot(18.5), at, 1.55)).toBe(true);
+    expect(isPlasticCard(shoot(0), at, 1.55)).toBe(false);
+    expect(isPlasticCard(shoot(18.5), at, 1.33)).toBe(false);
+    expect(previewPage(shoot(18.5), at, null, { full: false, trim: true })).toMatchObject({ best: "photo", card: true });
+    expect(previewPage(shoot(0), at, null, { full: false, trim: true }).card).toBe(false);
     // The look of the user wins.
-    expect(previewPage(card, corners(card), "bw", { full: false, trim: true }).ink).toBeDefined();
+    expect(previewPage(shoot(18.5), at, "bw", { full: false, trim: true }).ink).toBeDefined();
+  });
+
+  it("is not a card when the table has the color of the card, or when it is the full photo", () => {
+    expect(isPlasticCard(shoot(18.5, [201, 216, 226]), at, 1.55)).toBe(false);
+    expect(previewPage(shoot(18.5), at, null, { full: true, trim: false }).card).toBe(false);
   });
 });
 
