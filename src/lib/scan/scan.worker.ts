@@ -1,12 +1,13 @@
 // Web Worker of the scan tool: opens photos, finds the paper, and makes the pages, so that the page
 // stays quick. Started by scanner.ts. A request without a job only loads the script (the preload).
 import { zlibSync } from "fflate";
-import { jpegOrientation, type Orientation, withoutOrientation } from "@/lib/pdf/exif";
+import { jpegOrientation, withoutOrientation } from "@/lib/pdf/exif";
 import type { Look } from "./clean";
 import { type FoundPaper, findPaper } from "./find-paper";
 import { mapQuad, type Quad } from "./geometry";
 import type { Pixels } from "./pixels";
 import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage, usefulScale } from "./render";
+import { UPRIGHT } from "./upright";
 
 /** Corners are a part of the photo, 0 to 1, as the page is turned. */
 export type ScanJob =
@@ -44,18 +45,6 @@ const SCREEN = 1400;
 /** Long side of the photo for the PDF. An iPhone canvas has at most 16.7 megapixels. */
 const LARGEST = 4096;
 
-/** The canvas transformation that turns the stored pixels (w x h) upright. */
-const UPRIGHT: Record<Orientation, (w: number, h: number) => [number, number, number, number, number, number]> = {
-  1: () => [1, 0, 0, 1, 0, 0],
-  2: (w) => [-1, 0, 0, 1, w, 0],
-  3: (w, h) => [-1, 0, 0, -1, w, h],
-  4: (_, h) => [1, 0, 0, -1, 0, h],
-  5: () => [0, 1, 1, 0, 0, 0],
-  6: (_, h) => [0, 1, -1, 0, h, 0],
-  7: (w, h) => [0, -1, -1, 0, h, w],
-  8: (w) => [0, -1, 1, 0, 0, w],
-};
-
 class UnreadableImage extends Error {}
 
 /** The upright photo. `longSide` gets the size of the photo, and gives the longest side to draw. Browsers do not agree on the EXIF orientation here, so this file obeys it itself. */
@@ -74,10 +63,17 @@ async function draw(file: Blob, longSide: (width: number, height: number) => num
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.fillStyle = "#fff"; // behind a transparent PNG
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.imageSmoothingQuality = "high";
+  // First half the size, then the rest: as clear as the best quality of the browser in one step, in half the time.
+  let source: ImageBitmap | OffscreenCanvas = bitmap;
+  for (let part = 2; scale * part <= 1; part *= 2) {
+    const half = new OffscreenCanvas(Math.ceil(w / part), Math.ceil(h / part));
+    half.getContext("2d", { willReadFrequently: true })!.drawImage(source, 0, 0, half.width, half.height);
+    source = half;
+  }
+  context.imageSmoothingQuality = source === bitmap ? "high" : "low";
   context.scale(canvas.width / width, canvas.height / height);
   context.transform(...UPRIGHT[orientation](w, h));
-  context.drawImage(bitmap, 0, 0);
+  context.drawImage(source, 0, 0, w, h);
   bitmap.close();
   return { canvas, context, width, height };
 }
@@ -111,7 +107,7 @@ async function preview({ photo, corners, look, full, trim }: Extract<ScanJob, { 
     look,
     { full, trim },
   );
-  return { image: await toJpeg(page, 0.85), best: page.best, colorful: page.colorful };
+  return { image: await toJpeg(page, 0.85), best: page.best, card: page.card };
 }
 
 async function page({ file, corners, ...job }: Extract<ScanJob, { kind: "page" }>): Promise<RenderedPage> {
