@@ -458,40 +458,48 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scan ke PDF",
     title: "Scan Dokumen ke PDF Online – Pakai Kamera Ponsel, Gratis",
     description:
-      "Scan dokumen kertas menjadi PDF dengan kamera ponsel atau foto yang sudah ada. Urutkan halaman dan pilih A4 atau Letter. Gratis, privat, tidak ada yang diunggah.",
+      "Scan kertas menjadi PDF dengan kamera ponsel. Alat ini menemukan kertas, meluruskan halaman, dan menghapus sebagian besar bayangan. Gratis, privat, tanpa unggahan.",
     h1: "Scan dokumen ke PDF",
     intro:
-      "Foto setiap halaman dengan kamera ponsel Anda, atau tambahkan foto yang sudah ada. Urutkan halaman dan dapatkan satu PDF. Tidak ada yang diunggah.",
+      "Foto setiap halaman dengan kamera ponsel Anda, atau tambahkan foto yang sudah ada. Alat ini menemukan kertas, meluruskan halaman, dan membersihkannya. Anda mendapat satu PDF, dan tidak ada yang diunggah.",
     actionLabel: "Buat PDF",
     steps: [
       "Ketuk Ambil foto dan potret halaman pertama. Atau ketuk kotak untuk menambahkan foto yang sudah ada.",
-      "Ulangi untuk setiap halaman. Seret halaman untuk mengatur urutan dan pilih ukuran halaman.",
-      "Ketuk Buat PDF. File langsung terunduh.",
+      "Periksa ke-4 sudut kertas dan pilih Warna, Abu-abu, atau Hitam putih. Ulangi untuk setiap halaman.",
+      "Urutkan halaman dan ketuk Buat PDF. File langsung terunduh.",
     ],
     faq: [
       {
         q: "Bagaimana cara scan dokumen dengan ponsel?",
-        a: "Buka halaman ini di ponsel Anda. Ketuk Ambil foto. Kamera terbuka. Potret halaman pertama dan konfirmasi. Ketuk Ambil foto lagi untuk halaman berikutnya. Setelah semua halaman ada di daftar, ketuk Buat PDF. PDF disimpan di ponsel Anda.",
+        a: "Buka halaman ini di ponsel Anda dan ketuk Ambil foto. Potret halamannya dan konfirmasi foto. Alat ini menemukan kertas dan menampilkan ke-4 sudutnya. Seret sudut yang posisinya kurang tepat, lalu ketuk Selesai. Lakukan hal yang sama untuk halaman berikutnya. Terakhir, ketuk Buat PDF. PDF disimpan di ponsel Anda. Di sebagian besar ponsel, Anda lalu bisa mengetuk Bagikan untuk mengirimnya.",
       },
       {
         q: "Bisakah saya memakainya di komputer desktop?",
-        a: "Bisa. Di desktop, tombol Ambil foto membuka pemilih file biasa. Pilih foto atau hasil scan yang sudah ada di komputer, urutkan, lalu buat PDF-nya.",
+        a: "Bisa. Di desktop, tombol Ambil foto membuka pemilih file biasa. Pilih foto yang sudah ada di komputer Anda. Di sana pun alat ini meluruskan dan membersihkan halaman.",
       },
       {
         q: "Apakah foto saya diunggah ke server?",
-        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja.",
+        a: "Tidak. Foto dari kamera masuk langsung ke halaman di browser Anda. PDF juga dibuat di sana. Tidak ada file yang dikirim kepada kami. Anda bisa mematikan koneksi internet setelah halaman dimuat, dan alat tetap bekerja. Jika Anda mengetuk Bagikan, PDF hanya dikirim ke aplikasi yang Anda pilih.",
       },
       {
         q: "Bagaimana agar hasilnya lurus dan mudah dibaca?",
-        a: "Letakkan dokumen di permukaan datar dengan latar polos. Pakai cahaya yang cukup dan hindari bayangan tangan atau ponsel. Pegang ponsel sejajar dengan halaman dan isi bingkai dengan halaman itu. Ketuk layar untuk fokus sebelum memotret. Alat ini tidak memotong atau meluruskan foto.",
+        a: "Alat ini memperbaiki sudut pengambilan foto dan menghapus sebagian besar bayangan. Foto yang baik membantu: letakkan kertas rata di meja yang warnanya berbeda, pakai cahaya yang cukup, dan pastikan ke-4 sudutnya masuk dalam foto. Ketuk layar untuk fokus sebelum memotret. Alat ini tidak bisa meratakan kertas yang melengkung atau terlipat.",
+      },
+      {
+        q: "Bagaimana jika alat ini tidak menemukan kertasnya?",
+        a: "Alat ini memberi tahu Anda dan memakai seluruh foto. Seret ke-4 sudut ke sudut kertas, dan halaman menjadi lurus. Jika alat ini tidak yakin tentang suatu halaman, Anda diminta memeriksa sudutnya sebelum membuat PDF.",
+      },
+      {
+        q: "Bagaimana cara scan dua sisi KTP dalam satu halaman?",
+        a: "Ambil satu foto sisi depan dan satu foto sisi belakang. Di daftar halaman, pilih \"Kartu identitas\" sebagai ukuran halaman. Kedua sisi ditempatkan di satu halaman, atas dan bawah, dengan ukuran asli kartu.",
       },
       {
         q: "Ukuran halaman mana yang sebaiknya dipilih?",
-        a: 'Pilih A4 atau Letter untuk halaman cetak biasa dengan foto di tengah. A4 adalah pilihan bawaan. Pilih "Sesuai gambar" agar setiap halaman berukuran persis sama dengan fotonya, tanpa margin.',
+        a: "\"Otomatis\" menghasilkan halaman A4 atau Letter jika kertas Anda berbentuk seperti itu, dan mempertahankan bentuk kertas lain, seperti struk. Pilih A4 atau Letter agar semua halaman berukuran sama. Pilih \"Sesuai gambar\" untuk halaman tanpa margin.",
       },
       {
         q: "Bisakah saya scan banyak halaman ke dalam satu PDF?",
-        a: "Bisa. Ambil satu foto per halaman. Setiap foto menjadi satu halaman sesuai urutan daftar. Tidak ada batas halaman. Seret halaman ke atas atau ke bawah untuk mengubah urutan.",
+        a: "Bisa. Ambil satu foto untuk setiap halaman. PDF berisi halaman sesuai urutan daftar. Tidak ada batas halaman. Seret halaman untuk mengubah urutan.",
       },
       FREE_FAQ,
     ],
@@ -505,7 +513,6 @@ export const pages: readonly LocalePage[] = [
       "scan dokumen jadi pdf",
       "pindai ke pdf",
     ],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

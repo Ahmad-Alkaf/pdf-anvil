@@ -603,46 +603,53 @@ export const pages: readonly LocalePage[] = [
     navLabel: "Scannen",
     title: "Dokumente als PDF scannen – Mit der Handykamera, online und kostenlos",
     description:
-      "Scannen Sie Papierdokumente mit der Kamera Ihres Handys oder aus vorhandenen Fotos als PDF. Seiten sortieren, A4 oder US Letter wählen. Kostenlos, ohne Upload.",
+      "Scannen Sie Papier mit der Handykamera als PDF. Das Tool findet das Blatt, richtet die Seite gerade aus und entfernt die meisten Schatten. Kostenlos, ohne Upload.",
     h1: "PDF mit dem Handy scannen",
     intro:
-      "Fotografieren Sie jede Seite mit der Kamera Ihres Handys, oder fügen Sie vorhandene Fotos hinzu. Bringen Sie die Seiten in die richtige Reihenfolge und erhalten Sie eine PDF-Datei. Nichts wird hochgeladen.",
+      "Fotografieren Sie jede Seite mit der Kamera Ihres Handys, oder fügen Sie vorhandene Fotos hinzu. Das Tool findet das Papier, richtet die Seite gerade aus und bereinigt sie. Sie erhalten eine PDF-Datei, und nichts wird hochgeladen.",
     actionLabel: "PDF erstellen",
     steps: [
       "Tippen Sie auf Foto aufnehmen und fotografieren Sie die erste Seite. Oder tippen Sie auf das Feld, um vorhandene Fotos hinzuzufügen.",
-      "Wiederholen Sie das für jede Seite. Ziehen Sie die Seiten in die richtige Reihenfolge und wählen Sie eine Seitengröße.",
-      "Tippen Sie auf PDF erstellen. Die Datei wird sofort heruntergeladen.",
+      "Prüfen Sie die 4 Ecken des Papiers und wählen Sie Farbe, Grau oder Schwarzweiß. Wiederholen Sie das für jede Seite.",
+      "Bringen Sie die Seiten in die richtige Reihenfolge und tippen Sie auf PDF erstellen. Die Datei wird sofort heruntergeladen.",
     ],
     faq: [
       {
         q: "Wie scanne ich ein Dokument mit dem Handy?",
-        a: "Öffnen Sie diese Seite auf Ihrem Handy. Tippen Sie auf Foto aufnehmen. Die Kamera öffnet sich. Fotografieren Sie die erste Seite und bestätigen Sie das Foto. Tippen Sie für die nächste Seite erneut auf Foto aufnehmen. Wenn alle Seiten in der Liste sind, tippen Sie auf PDF erstellen. Die PDF-Datei wird auf Ihrem Handy gespeichert.",
+        a: "Öffnen Sie diese Seite auf Ihrem Handy und tippen Sie auf Foto aufnehmen. Fotografieren Sie die Seite und bestätigen Sie das Foto. Das Tool findet das Papier und zeigt seine 4 Ecken. Ziehen Sie eine Ecke, wenn sie nicht richtig sitzt, und tippen Sie auf Fertig. Machen Sie dasselbe mit der nächsten Seite. Tippen Sie am Ende auf PDF erstellen. Die PDF-Datei wird auf Ihrem Handy gespeichert. Auf den meisten Handys können Sie danach auf Teilen tippen, um sie zu senden.",
       },
       {
         q: "Kann ich das auch am Computer nutzen?",
-        a: "Ja. Am Computer öffnet die Schaltfläche Foto aufnehmen die normale Dateiauswahl. Wählen Sie Fotos oder Scans, die bereits auf Ihrem Computer liegen, bringen Sie sie in die richtige Reihenfolge und erstellen Sie die PDF-Datei.",
+        a: "Ja. Am Computer öffnet die Schaltfläche Foto aufnehmen die normale Dateiauswahl. Wählen Sie Fotos, die bereits auf Ihrem Computer liegen. Auch dort macht das Tool die Seiten gerade und sauber.",
       },
       {
         q: "Werden meine Fotos auf einen Server hochgeladen?",
-        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter.",
+        a: "Nein. Das Foto geht von der Kamera Ihres Handys direkt in die Seite in Ihrem Browser. Auch die PDF-Datei entsteht dort. Keine Datei wird an uns gesendet. Sie können die Internetverbindung trennen, sobald die Seite geladen ist – das Tool funktioniert weiter. Wenn Sie auf Teilen tippen, geht die PDF-Datei nur an die App, die Sie auswählen.",
       },
       {
         q: "Wie bekomme ich gerade, gut lesbare Seiten?",
-        a: "Legen Sie das Dokument auf eine ebene Fläche mit einfarbigem Hintergrund. Sorgen Sie für gutes Licht und vermeiden Sie Schatten von Hand oder Handy. Halten Sie das Handy parallel zur Seite und füllen Sie den Bildausschnitt mit der Seite. Tippen Sie vor dem Foto auf den Bildschirm, um scharfzustellen. Das Tool schneidet das Foto nicht zu und begradigt es nicht.",
+        a: "Das Tool korrigiert den Winkel und entfernt die meisten Schatten. Ein gutes Foto hilft: Legen Sie das Papier flach auf einen Tisch mit einer anderen Farbe, sorgen Sie für gutes Licht und achten Sie darauf, dass alle 4 Ecken im Foto sind. Tippen Sie vor dem Foto auf den Bildschirm, um scharfzustellen. Gewelltes oder geknicktes Papier kann das Tool nicht glätten.",
+      },
+      {
+        q: "Was passiert, wenn das Tool das Papier nicht findet?",
+        a: "Dann sagt es Ihnen das und verwendet das ganze Foto. Ziehen Sie die 4 Ecken auf die Ecken des Papiers, und die Seite wird gerade. Wenn das Tool bei einer Seite nicht sicher ist, bittet es Sie, die Ecken zu prüfen, bevor Sie die PDF-Datei erstellen.",
+      },
+      {
+        q: "Wie scanne ich Vorder- und Rückseite eines Ausweises auf eine Seite?",
+        a: "Machen Sie ein Foto der Vorderseite und ein Foto der Rückseite. Wählen Sie in der Seitenliste „Ausweis“ als Seitengröße. Beide Seiten stehen dann untereinander auf einer Seite, in der Originalgröße einer Karte.",
       },
       {
         q: "Welche Seitengröße soll ich wählen?",
-        a: "Wählen Sie A4 oder US Letter für normale druckbare Seiten mit dem Foto in der Mitte. A4 ist die Voreinstellung. Wählen Sie „An Bild anpassen“, damit jede Seite genau die Größe des Fotos hat, ohne Ränder.",
+        a: "„Automatisch“ ergibt Seiten in A4 oder US Letter, wenn Ihr Papier diese Form hat, und behält die Form anderer Papiere, zum Beispiel eines Kassenbons. Wählen Sie A4 oder US Letter, damit alle Seiten gleich groß sind. Wählen Sie „An Bild anpassen“ für Seiten ohne Ränder.",
       },
       {
         q: "Kann ich viele Seiten in eine PDF-Datei scannen?",
-        a: "Ja. Machen Sie ein Foto pro Seite. Jedes Foto wird eine Seite, in der Reihenfolge der Liste. Es gibt kein Seitenlimit. Ziehen Sie eine Seite nach oben oder unten, um die Reihenfolge zu ändern.",
+        a: "Ja. Machen Sie ein Foto von jeder Seite. Die PDF-Datei enthält die Seiten in der Reihenfolge der Liste. Es gibt kein Seitenlimit. Ziehen Sie eine Seite, um die Reihenfolge zu ändern.",
       },
       FREE_FAQ,
     ],
     related: ["image-to-pdf", "jpg-to-pdf", "compress-pdf", "organize-pdf"],
     keywords: ["als pdf scannen", "dokument scannen pdf", "mit handy scannen pdf", "scannen in pdf", "handy scanner pdf", "dokumente als pdf scannen"],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

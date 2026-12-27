@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
  * primary pointer a pen does not drag pages (touch and hold, or the keyboard, still do). With a fine
  * primary pointer the tiles keep touch-action: none, and this sensor takes every input, as before.
  */
-class PagePointerSensor extends PointerSensor {
+export class PagePointerSensor extends PointerSensor {
   static activators = [
     {
       eventName: "onPointerDown" as const,
@@ -210,7 +210,7 @@ function Tile({
   );
 }
 
-function IconBtn({
+export function IconBtn({
   label,
   onClick,
   danger,

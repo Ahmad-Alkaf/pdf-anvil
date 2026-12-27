@@ -97,7 +97,7 @@ export interface ToolDef {
   related: ToolSlug[];
   keywords: string[];
   /** Initial option values for the tool component. */
-  defaults?: { format?: "jpg" | "png"; pageSize?: "fit" | "a4" | "letter"; tool?: "select" | "text" | "draw" };
+  defaults?: { format?: "jpg" | "png"; tool?: "select" | "text" | "draw" };
   /** Show a "Take a photo" button that opens the phone camera (image tools only). */
   capture?: boolean;
 }
@@ -672,10 +672,10 @@ export const TOOLS: readonly ToolDef[] = [
     navLabel: "Scan to PDF",
     title: "Scan Documents to PDF Online – Use Your Phone Camera, Free",
     description:
-      "Scan paper documents to PDF with your phone camera or existing photos. Put the pages in order and pick A4 or Letter. Free, private, nothing is uploaded.",
+      "Scan paper to PDF with your phone camera. The tool finds the paper, makes the page straight, and removes most shadows. Free, private, nothing is uploaded.",
     h1: "Scan documents to PDF",
     intro:
-      "Take a photo of each page with your phone camera, or add photos you already have. Put the pages in order and get one PDF. Nothing is uploaded.",
+      "Take a photo of each page with your phone camera, or add photos you already have. The tool finds the paper, makes the page straight, and cleans it. You get one PDF, and nothing is uploaded.",
     icon: "ImagePlus",
     accept: IMAGE_ACCEPT,
     multiple: true,
@@ -684,39 +684,46 @@ export const TOOLS: readonly ToolDef[] = [
     actionLabel: "Create PDF",
     steps: [
       "Tap Take a photo and photograph the first page. Or tap the box to add photos you already have.",
-      "Repeat for each page. Drag the pages into order and pick a page size.",
-      "Tap Create PDF. The file downloads at once.",
+      "Check the 4 corners of the paper and pick Color, Gray, or Black and white. Repeat for each page.",
+      "Put the pages in order and tap Create PDF. The file downloads at once.",
     ],
     faq: [
       {
         q: "How do I scan a document with my phone?",
-        a: "Open this page on your phone. Tap Take a photo. The camera opens. Photograph the first page and confirm it. Tap Take a photo again for the next page. When all pages are in the list, tap Create PDF. The PDF is saved on your phone.",
+        a: "Open this page on your phone and tap Take a photo. Photograph the page and confirm the photo. The tool finds the paper and shows its 4 corners. Drag a corner if it is in the wrong place, then tap Done. Do the same for the next page. At the end, tap Create PDF. The PDF is saved on your phone. On most phones, you can then tap Share to send it.",
       },
       {
         q: "Can I use this on a desktop computer?",
-        a: "Yes. On a desktop, the Take a photo button opens the normal file picker. Choose photos or scans that are already on your computer, put them in order, and create the PDF.",
+        a: "Yes. On a desktop, the Take a photo button opens the normal file picker. Choose photos that are already on your computer. The tool makes the pages straight and clean there too.",
       },
       {
         q: "Are my photos uploaded to a server?",
-        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works.",
+        a: "No. The camera photo goes from your phone camera into the page in your browser. The PDF is built there too. No file is sent to us. You can turn off your internet connection after the page loads and the tool still works. If you tap Share, the PDF goes only to the app that you select.",
       },
       {
         q: "How do I get straight, readable pages?",
-        a: "Put the document on a flat surface with a plain background. Use good light and avoid shadows from your hand or phone. Hold the phone parallel to the page and fill the frame with the page. Tap the screen to focus before you take the photo. The tool does not crop or straighten the photo.",
+        a: "The tool corrects the angle and removes most shadows. A good photo helps: put the paper flat on a table with a different color, use good light, and keep all 4 corners in the photo. Tap the screen to focus before you take the photo. The tool cannot make a curled or folded paper flat.",
+      },
+      {
+        q: "What if the tool does not find the paper?",
+        a: "Then it says so and uses the full photo. Drag the 4 corners to the corners of the paper, and the page becomes straight. If the tool is not sure about a page, it asks you to check the corners before you create the PDF.",
+      },
+      {
+        q: "How do I scan both sides of an ID card on one page?",
+        a: "Take a photo of the front and a photo of the back. In the list of pages, choose ID card as the page size. The two sides go on one page, one above the other, at the real size of a card.",
       },
       {
         q: "Which page size should I choose?",
-        a: "Choose A4 or Letter to get normal printable pages with the photo centered. A4 is the default. Choose \"Fit to image\" to make each page the exact size of the photo, with no margins.",
+        a: "Auto gives A4 or Letter pages when your paper has that shape, and keeps the shape of other papers, such as a receipt. Choose A4 or Letter to get the same size for all pages. Choose \"Fit to image\" to get pages with no margins.",
       },
       {
         q: "Can I scan many pages into one PDF?",
-        a: "Yes. Take one photo per page. Each photo becomes one page in the order of the list. There is no page limit. Drag a page up or down to change the order.",
+        a: "Yes. Take one photo of each page. The PDF has the pages in the order of the list. There is no page limit. Drag a page to change the order.",
       },
       FREE_FAQ,
     ],
     related: ["image-to-pdf", "jpg-to-pdf", "compress-pdf", "organize-pdf"],
     keywords: ["scan to pdf", "scan documents to pdf", "how to scan documents to pdf", "phone scanner pdf", "camera to pdf"],
-    defaults: { pageSize: "a4" },
     capture: true,
   },
 

@@ -4,13 +4,14 @@ This document is the contract for a translator agent. Read all of it before you 
 
 ## What you make
 
-One folder, five files. Nothing outside the folder changes.
+One folder, six files. Nothing outside the folder changes.
 
 ```
 src/locales/<code>/
   meta.ts        language facts (code, name, direction, script)
   messages.ts    every UI string of the site, translated
   pages.ts       the tool pages of this language
+  scan.ts        the UI strings of the scan tool, translated
   index.ts       the bundle (copy the English one and change the suggestion text)
   NOTES.md       your decisions: dropped variants, added variants, search phrases
 ```
@@ -50,6 +51,10 @@ Export `messages: Messages`. The type is in `src/locales/types.ts`. Rules:
 7. **No new keys, no removed keys, no changed placeholders.** If a string cannot be expressed with the placeholders it has, say so in NOTES.md and translate as closely as possible.
 8. **Keep the tone**: short sentences, one idea per sentence, plain words, present tense. "Drop a PDF into the box" is the register. No marketing adjectives.
 9. `errors` and `errorDetails` are the messages the user sees when a file fails. Keep the code keys as they are and translate the values. In `errorDetails` the values are sentence fragments that appear in parentheses after the main message; keep them lowercase and short.
+
+## scan.ts
+
+Export `scan: ScanText`, from `src/locales/en/scan.ts`. The rules of `messages.ts` apply. These strings are in their own file because only the scan page needs them. `topLeft` to `bottomLeft` go into `corner` and `cornerMoved`: together they must make a correct sentence.
 
 ## pages.ts
 
@@ -106,11 +111,13 @@ import type { LocaleBundle } from "../types";
 import { meta } from "./meta";
 import { messages } from "./messages";
 import { pages } from "./pages";
+import { scan } from "./scan";
 
 export const bundle: LocaleBundle = {
   meta,
   messages,
   pages,
+  scan,
   suggestion: "Esta página existe en español", // "This page exists in <language>", in the language
 };
 

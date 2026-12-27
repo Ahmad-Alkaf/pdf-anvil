@@ -51,7 +51,7 @@ function flatten(value: unknown, path = "", out: Record<string, string> = {}): R
   return out;
 }
 
-const EN_FLAT = flatten(en.messages);
+const EN_FLAT = { ...flatten(en.messages), ...flatten({ scan: en.scan }) };
 
 describe("locale folders", () => {
   it("finds the English folder", () => {
@@ -147,7 +147,7 @@ describe("locale folders", () => {
       });
 
       it("has a complete messages object with no empty string and the English placeholders", () => {
-        const flat = flatten(bundle.messages);
+        const flat = { ...flatten(bundle.messages), ...flatten({ scan: bundle.scan }) };
         for (const [key, english] of Object.entries(EN_FLAT)) {
           const text = flat[key];
           expect(typeof text, `${code} ${key}`).toBe("string");
@@ -156,7 +156,13 @@ describe("locale folders", () => {
           if (key.endsWith(".one") && !text.includes("{n}")) expect(text).not.toMatch(/\d/);
           else expect(placeholders(text), `${code} ${key} placeholders`).toEqual(placeholders(english));
         }
-        for (const key of Object.keys(flat)) expect(key in EN_FLAT, `${code} has extra key ${key}`).toBe(true);
+        for (const key of Object.keys(flat)) {
+          // A language can have more plural forms than English. The scan page can have its own count of the pages.
+          const english = key.replace(/\.(two|few)$/, ".other").replace(/^scan\.pageCount\./, "common.pageCount.");
+          expect(english in EN_FLAT, `${code} has extra key ${key}`).toBe(true);
+          if (key.endsWith(".few")) expect(placeholders(flat[key]), `${code} ${key} placeholders`).toEqual(placeholders(EN_FLAT[english]));
+          if (key.endsWith(".two") && !flat[key].includes("{n}")) expect(flat[key]).not.toMatch(/\d/);
+        }
         expect(bundle.suggestion.trim().length).toBeGreaterThan(0);
         expect(bundle.messages.errors).toEqual(expect.objectContaining(Object.fromEntries(Object.keys(MESSAGES).map((k) => [k, expect.any(String)]))));
         expect(Object.keys(bundle.messages.errorDetails).sort()).toEqual(Object.keys(DETAIL_MESSAGES).sort());
@@ -259,6 +265,17 @@ describe("format helpers", () => {
     expect(format("{missing} stays", {})).toBe("{missing} stays");
     expect(plural({ one: "{n} page", other: "{n} pages" }, 1)).toBe("1 page");
     expect(plural({ one: "{n} page", other: "{n} pages" }, 3)).toBe("3 pages");
+    const arabic = { one: "صفحة واحدة", two: "صفحتان", few: "{n} صفحات", other: "{n} صفحة" };
+    expect([1, 2, 3, 10, 11, 100, 102, 103].map((n) => plural(arabic, n))).toEqual([
+      "صفحة واحدة",
+      "صفحتان",
+      "3 صفحات",
+      "10 صفحات",
+      "11 صفحة",
+      "100 صفحة",
+      "102 صفحة",
+      "103 صفحات",
+    ]);
   });
 
   it("cuts the first sentence like the English cards did", () => {

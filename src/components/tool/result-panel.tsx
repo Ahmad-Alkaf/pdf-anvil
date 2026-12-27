@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Download, FolderArchive, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { downloadBlob, zipFiles } from "@/lib/download";
@@ -17,11 +17,13 @@ interface Props {
   previews?: boolean; // show image thumbnails
   /** Small figures shown under the file name, such as before/after sizes. */
   stats?: { label: string; value: string }[];
+  /** More buttons beside the download. */
+  actions?: ReactNode;
 }
 
 type AutoState = "pending" | "started" | "failed";
 
-export function ResultPanel({ results, zipName, onStartOver, note, previews, stats }: Props) {
+export function ResultPanel({ results, zipName, onStartOver, note, previews, stats, actions }: Props) {
   const messages = useMessages();
   const m = messages.toolShell.result;
   const [zipping, setZipping] = useState(false);
@@ -112,6 +114,7 @@ export function ResultPanel({ results, zipName, onStartOver, note, previews, sta
           )}
           {auto === "started" ? (single ? m.downloadAgain : m.downloadZipAgain) : single ? m.download : m.downloadAll}
         </Button>
+        {actions}
         <Button variant="outline" size="lg" onClick={onStartOver}>
           {messages.common.startOver}
         </Button>

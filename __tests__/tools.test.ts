@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { getTool, HEADER_LIMIT, HEADER_TOOLS, isToolSlug, NAV_TOOLS, TOOLS, TOOLS_BY_PRIORITY, VARIANT_TOOLS, type ToolKind } from "@/lib/tools";
+import { getTool, HEADER_LIMIT, HEADER_TOOLS, isToolSlug, NAV_TOOLS, TOOLS, TOOLS_BY_PRIORITY, VARIANT_TOOLS } from "@/lib/tools";
 
 function readSource(relativePath: string): string {
   return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
@@ -43,24 +43,23 @@ describe("TOOLS registry", () => {
   });
 
   it("has a component for every kind and no component without a tool", () => {
-    const kindsInTools = new Set<ToolKind>(TOOLS.map((t) => t.kind));
-    const kindsInClient = clientRegistryKinds();
-    expect(kindsInClient.length).toBeGreaterThan(0);
-    expect([...kindsInTools].sort()).toEqual([...kindsInClient].sort());
+    // The page with the camera has a component of its own.
+    const viewsInTools = new Set<string>(TOOLS.map((t) => (t.capture ? "scan" : t.kind)));
+    const viewsInClient = clientRegistryKinds();
+    expect(viewsInClient.length).toBeGreaterThan(0);
+    expect([...viewsInTools].sort()).toEqual([...viewsInClient].sort());
   });
 
   it("shows the first dropzone of each tool while its chunk loads, so the page does not shift", () => {
     // ToolPlaceholder renders <Dropzone accept={tool.accept} multiple={tool.multiple} capture={tool.capture} />.
     for (const [line, kind] of clientRegistryEntries()) expect(line, kind).toContain("loading: ToolPlaceholder");
-    for (const tool of NAV_TOOLS) {
-      const component = tool.kind === "fill" ? "edit" : tool.kind; // fill-tool.tsx only renders the EditTool
+    for (const tool of [...NAV_TOOLS, getTool("scan-to-pdf")!]) {
+      const component = tool.capture ? "scan" : tool.kind === "fill" ? "edit" : tool.kind; // fill-tool.tsx only renders the EditTool
       const first = readSource(`../src/components/tool/tools/${component}-tool.tsx`).match(/<Dropzone\s[\s\S]*?\/>/)?.[0] ?? "";
       expect(first, tool.kind).toContain("accept={tool.accept}");
       expect(first, tool.kind).not.toMatch(/\b(compact|label|disabled)\b/);
       expect(/\bmultiple(?!=\{false\})/.test(first), tool.kind).toBe(tool.multiple);
-      if (!first.includes("capture={tool.capture}")) {
-        expect(TOOLS.filter((t) => t.kind === tool.kind && t.capture).map((t) => t.slug), tool.kind).toEqual([]);
-      }
+      expect(first.includes("capture={tool.capture}"), component).toBe(tool.capture === true);
     }
   });
 
@@ -132,9 +131,9 @@ describe("TOOLS registry", () => {
   it("registers scan-to-pdf as the only image variant with camera capture", () => {
     const scan = getTool("scan-to-pdf");
     expect(scan).toMatchObject({ kind: "images-to-pdf", nav: false, input: "images", output: "pdf", capture: true });
-    expect(scan!.defaults?.pageSize).toBe("a4");
     expect(scan!.keywords).toEqual(expect.arrayContaining(["scan to pdf", "scan documents to pdf", "how to scan documents to pdf"]));
     expect(scan!.faq.some((f) => /straight/i.test(f.q))).toBe(true);
+    expect(scan!.faq.some((f) => /does not find the paper/i.test(f.q))).toBe(true);
     expect(VARIANT_TOOLS.map((t) => t.slug)).toContain("scan-to-pdf");
     for (const tool of TOOLS.filter((t) => t.slug !== "scan-to-pdf")) {
       expect(tool.capture, tool.slug).toBeUndefined();

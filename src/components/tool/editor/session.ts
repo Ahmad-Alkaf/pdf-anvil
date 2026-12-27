@@ -7,6 +7,7 @@
 // people can use the same computer.
 
 import { downloadBlob, type OutputFile } from "@/lib/download";
+import { askBeforeLeaving } from "@/lib/leave-guard";
 import { sameValue, type FieldValues } from "@/lib/pdf/form/model";
 import type { Work } from "./model";
 import type { Signature } from "./signature-dialog";
@@ -49,27 +50,7 @@ export function isUnsaved({ history, initial, saved }: Session): boolean {
   return [...now.values.keys(), ...saved.values.keys()].some((field) => !sameValue(valueIn(now, field), valueIn(saved, field)));
 }
 
-const ask = (e: BeforeUnloadEvent) => {
-  e.preventDefault();
-  e.returnValue = true; // for browsers of 2023 and before
-};
-
-/** A mail link opens another program and the page stays, but Chrome asks there too. */
-const onClick = (e: MouseEvent) => {
-  if (!(e.target instanceof Element && e.target.closest('a[href^="mailto:"]'))) return;
-  window.removeEventListener("beforeunload", ask);
-  setTimeout(guard, 1000);
-};
-
-/** The browser asks before a reload only while there is something to lose. */
-function guard() {
-  const active = session !== null && isUnsaved(session);
-  const change = active ? window.addEventListener : window.removeEventListener;
-  change("beforeunload", ask);
-  change("click", onClick);
-  // The iPhone does not ask. There, a pull at the top of the page must at least not reload it.
-  document.documentElement.style.overscrollBehaviorY = active ? "none" : "";
-}
+const guard = () => askBeforeLeaving("editor", session !== null && isUnsaved(session));
 
 function keepInMemory(file: File): OpenFile {
   let reading = file.arrayBuffer().then((data) => new Uint8Array(data));

@@ -62,6 +62,7 @@ Style: Modern Standard Arabic, imperative singular, verbal noun (المصدر) i
 ## Strings without a clean Arabic equivalent
 
 - Plurals: Arabic has six plural forms; the framework has `one` and `other`. `other` uses the partitive form "{n} من الصفحات", which is grammatical for every count (2, 3-10, 11+), instead of "{n} صفحات", which is wrong above 10. `one` is "{n} صفحة" ("1 صفحة"). `merge.summary` and `organize.output` use the label form "الملفات: {files} · الصفحات: {pages}" for the same reason.
+- Plurals of the scan page (`scan.ts`): `plural()` also knows `two` (exactly 2) and `few` (3 to 10, 103 to 110, ...), so this page says "صفحتان", "3 صفحات", and "11 صفحة". A new text can use these two forms. The older texts keep the partitive form.
 - `pdfToImages.summary`: the arrow "→" is not mirrored in RTL text, so it is replaced by the word "إلى".
 - `toolShell.howToName`: uses `{h1Lower}` because the test requires the English placeholder; Arabic has no case, so it equals the h1. Result: "كيفية دمج ملفات PDF عبر الإنترنت مجانًا".
 - `edit.whiteout`: no established Arabic word. "تبييض" (whitening) is short and understood in Arabic PDF editors; "طمس" was rejected because it implies redaction, which the tool does not do (the FAQ says so).

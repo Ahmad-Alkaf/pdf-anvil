@@ -3,18 +3,19 @@
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/locales/context";
-import { format } from "@/locales/format";
 
 interface Props {
-  /** Name of the file. */
-  name: string;
+  title: string;
+  text: string;
+  /** Label of the button that deletes the work. */
+  discard: string;
   onKeep: () => void;
   onDiscard: () => void;
 }
 
 /** Asks before the file and the work on it are deleted. The Escape key keeps the work. */
-export function UnsavedDialog({ name, onKeep, onDiscard }: Props) {
-  const m = useMessages().edit.unsaved;
+export function UnsavedDialog({ title, text, discard, onKeep, onDiscard }: Props) {
+  const { keep } = useMessages().edit.unsaved;
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const textId = useId();
@@ -33,18 +34,18 @@ export function UnsavedDialog({ name, onKeep, onDiscard }: Props) {
       className="m-auto w-[calc(100vw-2rem)] max-w-md overscroll-contain rounded-2xl border bg-card p-5 text-foreground shadow-xl backdrop:bg-black/50 sm:p-6"
     >
       <h1 id={titleId} className="text-lg font-bold">
-        {m.title}
+        {title}
       </h1>
       <p id={textId} className="mt-2 text-sm wrap-anywhere text-muted-foreground">
-        {format(m.text, { name })}
+        {text}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         {/* The browser gives the focus back to the button that opened the dialog, but only when the dialog closes. */}
         <Button autoFocus onClick={() => dialog.current?.close()}>
-          {m.keep}
+          {keep}
         </Button>
         <Button variant="outline" onClick={onDiscard}>
-          {m.discard}
+          {discard}
         </Button>
       </div>
     </dialog>
