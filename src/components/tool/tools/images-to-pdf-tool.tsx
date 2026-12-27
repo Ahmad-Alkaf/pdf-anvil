@@ -143,7 +143,6 @@ export function ImagesToPdfTool({ tool }: { tool: ToolPage }) {
         compact
         label={m.addMore}
         disabled={runner.busy}
-       
       />
 
       {runner.error && <ErrorBanner message={runner.error} onDismiss={runner.reset} />}

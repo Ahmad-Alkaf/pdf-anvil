@@ -9,7 +9,8 @@ import { useMessages } from "@/locales/context";
 import { format } from "@/locales/format";
 import type { ScanText } from "@/locales/types";
 import { IconBtn, PagePointerSensor } from "../page-grid";
-import { needsLook, openEditor, orderPages, type Page, removePage, turnPage } from "./session";
+import { problemText } from "./problem";
+import { needsLook, openEditor, orderPages, type Page, removePage, tryAgain, turnPage } from "./session";
 
 interface Props {
   pages: readonly Page[];
@@ -66,13 +67,19 @@ function Tile({ page, position, number, disabled, t }: { page: Page; position: n
       <button
         type="button"
         id={`scan-${id}`}
-        disabled={disabled || !photo}
-        aria-label={[format(t.openPage, { page: position }), mark].filter(Boolean).join(". ")}
-        onClick={() => openEditor(id)}
+        disabled={disabled || !(photo || error)}
+        aria-label={error ? undefined : [format(t.openPage, { page: position }), mark].filter(Boolean).join(". ")}
+        onClick={() => (error ? tryAgain(id) : openEditor(id))}
         className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md bg-muted/60 p-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         {error ? (
-          <span className="px-1 text-center text-xs text-destructive">{m.errors[error]}</span>
+          <span className="flex max-h-full flex-col items-center gap-2 text-center text-xs">
+            <span className="min-h-0 overflow-hidden text-destructive">{problemText(error, t, m)}</span>
+            <span className="flex shrink-0 items-center gap-1 rounded-md border bg-card px-2 py-1.5 font-semibold">
+              <RotateCw className="size-3.5" aria-hidden="true" />
+              {m.errorPage.retry}
+            </span>
+          </span>
         ) : preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="" draggable={false} className="max-h-full max-w-full object-contain shadow-sm" />

@@ -16,7 +16,9 @@ export function format(message: string, vars: Vars = {}): string {
 
 /** Pick the form for `n` and fill `{n}` plus any other placeholders. */
 export function plural(forms: Plural, n: number, vars: Vars = {}): string {
-  return format(n === 1 ? forms.one : forms.other, { n, ...vars });
+  const last = n % 100;
+  const form = n === 1 ? forms.one : n === 2 ? forms.two : last > 2 && last < 11 ? forms.few : undefined;
+  return format(form ?? forms.other, { n, ...vars });
 }
 
 /**

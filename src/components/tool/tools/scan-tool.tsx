@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Undo2 } from "lucide-react";
+import { RotateCw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PointerText } from "@/components/ui/pointer-text";
 import { Segmented } from "@/components/ui/segmented";
 import { useToolRunner } from "@/hooks/use-tool-runner";
 import { bytesToBlob } from "@/lib/download";
 import { combinedName } from "@/lib/names";
+import { type PdfErrorCode, toPdfError } from "@/lib/pdf/errors";
 import { layoutSheets, type SheetSize } from "@/lib/scan/page-layout";
 import { scanToPdf } from "@/lib/scan/scan-pdf";
 import { renderPage } from "@/lib/scan/scanner";
@@ -22,6 +23,7 @@ import { ResultPanel } from "../result-panel";
 import { LookChoice } from "../scan/look-choice";
 import { PageEditor } from "../scan/page-editor";
 import { PageList } from "../scan/page-list";
+import { problemText } from "../scan/problem";
 import {
   addPhotos,
   clearPages,
@@ -34,10 +36,10 @@ import {
   needsLook,
   openEditor,
   readyPages,
-  removePage,
   setLook,
   setSize,
   shapeOf,
+  tryAgain,
   undoRemove,
   useScan,
 } from "../scan/session";
@@ -50,6 +52,8 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   const { pages, size, open, removed } = useScan();
   const runner = useToolRunner();
   const [asking, setAsking] = useState(false);
+  /** Why the last PDF was not made. */
+  const [problem, setProblem] = useState<PdfErrorCode>("unknown");
   /** The version of the pages in the PDF that is made now. */
   const made = useRef(0);
   const last = useRef<string | null>(null);
@@ -79,7 +83,7 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   const undo = removed && (
     <div role="status" className="flex items-center justify-between gap-3 rounded-lg border bg-card py-1 ps-3 pe-1 text-sm">
       {format(t.deleted, { page: removed.index + 1 })}
-      <Button variant="ghost" onClick={undoRemove}>
+      <Button variant="ghost" onClick={undoRemove} disabled={runner.busy}>
         <Undo2 className="size-4 rtl:-scale-x-100" aria-hidden="true" />
         {messages.common.undo}
       </Button>
@@ -125,14 +129,18 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
   const sheets = layoutSheets(ready.map(shapeOf), size);
   const sheetOf = new Map(sheets.flatMap((sheet, i) => sheet.pages.map((placed) => [ready[placed.page].id, i + 1] as const)));
   const formats = new Set(sheets.map((sheet) => sheet.format));
-  const formatName = formats.size !== 1 ? null : formats.has("a4") ? m.a4 : formats.has("letter") ? m.letter : m.fit;
+  const [sheetFormat] = formats;
+  const formatName = formats.size !== 1 ? null : sheetFormat ? { a4: m.a4, letter: m.letter, legal: t.legal }[sheetFormat] : m.fit;
   const looks = new Set(ready.map(lookOf));
 
   const run = async () => {
     made.current = currentVersion();
     await runner.run(
       async (onProgress) => {
-        const bytes = await scanToPdf(readyPages(pages), size, renderPage, onProgress);
+        const bytes = await scanToPdf(readyPages(pages), size, renderPage, onProgress).catch((err) => {
+          setProblem(toPdfError(err).code);
+          throw err;
+        });
         return [{ name: combinedName(ready.map((page) => page.name)), blob: bytesToBlob(bytes, "application/pdf") }];
       },
       { tool: tool.id, files: ready.length, pages: ready.length, output: "pdf" },
@@ -168,11 +176,15 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
       {failed.length > 0 && (
         // Beside the button, because the tile can be far away: the PDF will not have these photos.
         <ErrorBanner
-          message={`${failed.map((page) => `\u2068${page.name}\u2069`).join(", ")}: ${messages.errors[failed[0].error!]}`}
-          onDismiss={() => failed.forEach((page) => removePage(page.id))}
-        />
+          message={`${failed.map((page) => `\u2068${page.name}\u2069`).join(", ")}: ${problemText(failed[0].error!, t, messages)}`}
+        >
+          <Button variant="outline" className="mt-2" disabled={runner.busy} onClick={() => failed.forEach((page) => tryAgain(page.id))}>
+            <RotateCw className="size-4" aria-hidden="true" />
+            {messages.errorPage.retry}
+          </Button>
+        </ErrorBanner>
       )}
-      {runner.error && <ErrorBanner message={runner.error} onDismiss={runner.reset} />}
+      {runner.error && <ErrorBanner message={problemText(problem, t, messages)} onDismiss={runner.reset} />}
       <ActionBar
         label={unsure.length > 0 ? plural(t.checkPages, unsure.length) : tool.actionLabel}
         onRun={unsure.length > 0 ? () => openEditor(unsure[0].id) : run}
@@ -180,7 +192,7 @@ export function ScanTool({ tool }: { tool: ToolPage }) {
         disabled={ready.length === 0 || waiting}
         busy={runner.busy}
         progress={runner.progress}
-        hint={[plural(messages.common.pageCount, sheets.length), formatName].filter(Boolean).join(" · ")}
+        hint={[plural(t.pageCount ?? messages.common.pageCount, sheets.length), formatName].filter(Boolean).join(" · ")}
       />
       {asking && <UnsavedDialog title={t.discard.title} text={t.discard.text} discard={t.discard.confirm} onKeep={() => setAsking(false)} onDiscard={reset} />}
     </div>

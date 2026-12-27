@@ -19,13 +19,13 @@ export function LookChoice({ t, value, onChange, disabled }: Props) {
         onChange={onChange}
         disabled={disabled}
         options={[
-          { value: "color", label: t.color },
-          { value: "gray", label: t.gray },
+          { value: "color", label: t.color, hint: t.paleHint },
+          { value: "gray", label: t.gray, hint: t.paleHint },
           { value: "bw", label: t.blackAndWhite, hint: t.blackAndWhiteHint },
           { value: "photo", label: t.original, hint: t.originalHint },
         ]}
       />
-      {value === "bw" && <p className="text-xs text-muted-foreground">{t.blackAndWhiteHint}</p>}
+      {value && value !== "photo" && <p className="text-xs text-muted-foreground">{value === "bw" ? t.blackAndWhiteHint : t.paleHint}</p>}
     </div>
   );
 }

@@ -88,6 +88,9 @@ export interface ToolPage extends KindSpec {
 export interface Plural {
   one: string;
   other: string;
+  /** For 2, and for 3 to 10, in a language with its own forms for them (Arabic). */
+  two?: string;
+  few?: string;
 }
 
 export interface TitledText {
@@ -127,6 +130,8 @@ export interface ScanText {
   look: string;
   color: string;
   gray: string;
+  /** For the looks with white paper: "Color" and "Gray". */
+  paleHint: string;
   blackAndWhite: string;
   blackAndWhiteHint: string;
   original: string;
@@ -143,8 +148,16 @@ export interface ScanText {
   markFullPhoto: string;
   /** The button in the place of "Create PDF" while the user must look at pages. */
   checkPages: Plural;
+  /** Only for a language with more plural forms than `common.pageCount` has. */
+  pageCount?: Plural;
   idCard: string;
   idCardHint: string;
+  /** The US paper size, 8.5 x 14 inches. */
+  legal: string;
+  /** Why a photo did not open. "Try again" is beside it. */
+  notLoaded: string;
+  notRead: string;
+  notProcessed: string;
   hint: string;
   hintTouch: string;
   discard: { title: string; text: string; confirm: string };

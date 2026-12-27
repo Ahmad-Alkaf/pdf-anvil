@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import { askBeforeLeaving } from "@/lib/leave-guard";
-import { toPdfError, type PdfErrorCode } from "@/lib/pdf/errors";
+import { PdfError, toPdfError, type PdfErrorCode } from "@/lib/pdf/errors";
 import type { Look } from "@/lib/scan/clean";
 import { FULL_PHOTO, mapQuad, paperRatio, type Quad, turned } from "@/lib/scan/geometry";
 import type { Shape, SheetSize } from "@/lib/scan/page-layout";
@@ -15,8 +15,11 @@ export interface Page {
   readonly id: string;
   /** File name of the photo. */
   readonly name: string;
-  /** Null while the photo opens. */
+  /** The complete file, for the PDF. It stays when the photo does not open, for a second try. */
+  readonly file: Blob;
+  /** Null until the photo is open. */
   readonly photo: Photo | null;
+  /** Why the photo did not open, or why there is no finished page. */
   readonly error: PdfErrorCode | null;
   /** As a part of the photo, 0 to 1, in the order of the paper before a turn. */
   readonly corners: Quad;
@@ -28,7 +31,8 @@ export interface Page {
   readonly look: Look | null;
   /** The best look for the page inside the corners. Null: not known yet. */
   readonly best: Look | null;
-  readonly colorful: boolean;
+  /** See Shape.card. */
+  readonly card: boolean;
   /** The user saw the corners. */
   readonly seen: boolean;
   /** URL of the finished page. It stays until the new one is there. */
@@ -36,8 +40,6 @@ export interface Page {
 }
 
 export interface Photo {
-  /** The complete file, for the PDF. */
-  file: Blob;
   /** A smaller upright copy, for the screen. */
   small: Blob;
   url: string;
@@ -91,7 +93,8 @@ export function useScan(): ScanState {
   );
 }
 
-export const isUnsaved = () => version !== savedVersion && state.pages.some((page) => page.photo);
+/** Also with a photo that is not open yet, or that did not open: its only copy can be here. */
+export const isUnsaved = () => version !== savedVersion && state.pages.length > 0;
 /** The version of the work now, for markSaved(). */
 export const currentVersion = () => version;
 
@@ -105,11 +108,11 @@ export function markSaved(of: number) {
 
 /** Add photos to the end. One photo opens in the editor, more photos show their pages. */
 export function addPhotos(files: File[]) {
-  const added = files.map((file) => ({
-    file,
-    page: {
+  const added = files.map(
+    (file): Page => ({
       id: `s${nextId++}`,
       name: file.name,
+      file,
       photo: null,
       error: null,
       corners: FULL_PHOTO,
@@ -117,39 +120,52 @@ export function addPhotos(files: File[]) {
       turns: 0,
       look: null,
       best: null,
-      colorful: false,
+      card: false,
       seen: false,
       preview: null,
-    } satisfies Page,
-  }));
-  set({ pages: [...state.pages, ...added.map(({ page }) => page)], open: files.length === 1 ? added[0].page.id : null });
-  // One after the other, so that a change on an open page waits for one photo at most.
-  opening = opening.then(async () => {
-    for (const { file, page } of added) await openPage(page.id, file);
-  });
+    }),
+  );
+  set({ pages: [...state.pages, ...added], open: files.length === 1 ? added[0].id : null });
+  for (const { id } of added) openSoon(id);
 }
 
 let opening: Promise<void> = Promise.resolve();
 
-async function openPage(id: string, file: File) {
-  if (!find(id)) return; // removed while it waited
+/** One after the other, so that a change on an open page waits for one photo at most. */
+function openSoon(id: string) {
+  opening = opening.then(() => openPage(id));
+}
+
+async function openPage(id: string) {
+  const page = find(id);
+  if (!page || page.photo) return; // removed while it waited, or already open
   try {
     // A copy: a phone can refuse to read a file again after some minutes.
-    const copy = new Blob([await file.arrayBuffer()], { type: file.type });
-    const { photo: small, width, height, paper } = await openPhoto(copy);
+    const bytes = await page.file.arrayBuffer().catch(() => {
+      throw new PdfError("corrupt");
+    });
+    const file = new Blob([bytes], { type: page.file.type });
+    const { photo: small, width, height, paper } = await openPhoto(file);
     if (!find(id)) return;
     update(id, {
-      photo: { file: copy, small, url: URL.createObjectURL(small), width, height, paper },
+      file,
+      photo: { small, url: URL.createObjectURL(small), width, height, paper },
       corners: paper?.corners ?? FULL_PHOTO,
       source: paper ? "paper" : "full",
     });
   } catch (err) {
-    const { code } = toPdfError(err);
-    if (find(id)) update(id, { error: code === "network" ? code : "unsupported-image" });
+    if (find(id)) update(id, { error: toPdfError(err).code });
     if (state.open === id) set({ open: null }, false);
     return;
   }
   await refresh(id);
+}
+
+/** Once more, after an error. */
+export function tryAgain(id: string) {
+  update(id, { error: null }, false);
+  if (find(id)?.photo) void refresh(id);
+  else openSoon(id);
 }
 
 // ---- the finished page on the screen ----------------------------------------
@@ -171,7 +187,7 @@ async function refresh(id: string) {
       const now = find(id);
       if (!now) return;
       if (now.preview) URL.revokeObjectURL(now.preview);
-      update(id, { preview: URL.createObjectURL(made.image), best: made.best, colorful: made.colorful, error: null }, false);
+      update(id, { preview: URL.createObjectURL(made.image), best: made.best, card: made.card, error: null }, false);
     }
   } catch (err) {
     if (find(id)) update(id, { error: toPdfError(err).code }, false);
@@ -201,9 +217,9 @@ export function turnPage(id: string) {
 
 export const lookOf = (page: Page) => page.look ?? page.best;
 
-/** Change the look of one page, or of all pages. */
+/** Change the look of one page, or of all pages. A photo that still opens gets it too. */
 export function setLook(look: Look, id?: string) {
-  const ids = state.pages.filter((page) => page.photo && lookOf(page) !== look && (!id || page.id === id)).map((page) => page.id);
+  const ids = state.pages.filter((page) => lookOf(page) !== look && (!id || page.id === id)).map((page) => page.id);
   set({ pages: state.pages.map((page) => (ids.includes(page.id) ? { ...page, look } : page)) });
   for (const each of ids) void refresh(each);
 }
@@ -221,20 +237,17 @@ export function removePage(id: string) {
   const index = state.pages.findIndex((page) => page.id === id);
   if (index < 0) return;
   const page = state.pages[index];
-  // A photo that did not open is no loss: Undo keeps the page before it.
-  if (page.photo && state.removed) free(state.removed.page);
-  set({
-    pages: state.pages.filter((other) => other !== page),
-    open: null,
-    removed: page.photo ? { page, index } : state.removed,
-  });
+  if (state.removed) free(state.removed.page);
+  set({ pages: state.pages.filter((other) => other !== page), open: null, removed: { page, index } });
 }
 
 export function undoRemove() {
   if (!state.removed) return;
   const { page, index } = state.removed;
   set({ pages: [...state.pages.slice(0, index), page, ...state.pages.slice(index)], removed: null });
-  void refresh(page.id); // for a change that was not ready
+  // For a photo or a change that was not ready.
+  if (page.photo) void refresh(page.id);
+  else if (!page.error) openSoon(page.id);
 }
 
 /** Delete all photos and the work on them. */
@@ -257,12 +270,12 @@ export const needsLook = ({ photo, source, seen }: Page) => source === "paper" &
 /** The corners are those of the tool, and it is sure that they are the edge of the paper. */
 const isSure = ({ photo, source }: Page) => source === "paper" && photo?.paper?.sure === true;
 
-export function shapeOf({ photo, corners, turns, source, colorful }: Page): Shape {
+export function shapeOf({ photo, corners, turns, source, card }: Page): Shape {
   const { width, height } = photo!;
   const points = mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height }));
-  return { ratio: paperRatio(turned(points, turns), width, height), full: source === "full", colorful };
+  return { ratio: paperRatio(turned(points, turns), width, height), full: source === "full", card };
 }
 
 /** The pages with a photo, for scanToPdf(). */
 export const readyPages = (pages: readonly Page[]): ScanPage[] =>
-  pages.flatMap((page) => (page.photo ? [{ ...shapeOf(page), file: page.photo.file, corners: page.corners, turns: page.turns, look: lookOf(page) ?? "color", trim: isSure(page) }] : []));
+  pages.flatMap((page) => (page.photo ? [{ ...shapeOf(page), file: page.file, corners: page.corners, turns: page.turns, look: lookOf(page) ?? "color", trim: isSure(page) }] : []));
