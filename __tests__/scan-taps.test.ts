@@ -62,7 +62,8 @@ describe("a double tap", () => {
     expect(tap(on, done, 80, 720, 1000)).toBe(true);
     expect(tap(on, done, 80, 720, 1200)).toBe(true);
     expect(tap(on, button(200, 700), 210, 720, 1300)).toBe(true);
-    expect(tap(on, create, 0, 0, 1350, 0)).toBe(true);
+    expect(tap(on, done, 80, 720, 2000)).toBe(true);
+    expect(tap(on, create, 84, 722, 2200, 0)).toBe(true);
   });
 });
 
