@@ -55,6 +55,16 @@ describe("photos", () => {
     expect(state().pages.some(session.needsLook)).toBe(false);
   });
 
+  it("still asks for a look when the next photo came before the page was open", async () => {
+    openPhoto.mockResolvedValueOnce(photo({ sure: false }));
+    session.addPhotos(files("guess.jpg"));
+    session.markSeen(state().pages[0].id);
+    session.addPhotos(files("next.jpg"));
+    expect(state().open).toBe(state().pages[1].id);
+    await settled();
+    expect(state().pages.map(session.needsLook)).toEqual([true, false]);
+  });
+
   it("shows why a photo did not open, goes on with the others, and can try it again", async () => {
     openPhoto.mockRejectedValueOnce(new PdfError("unsupported-image")).mockRejectedValueOnce(new PdfError("too-large"));
     session.addPhotos(files("bad.heic", "camera.jpg", "good.jpg"));
@@ -76,7 +86,7 @@ describe("photos", () => {
     const gone = Object.assign(new File([], "gone.jpg"), { arrayBuffer: () => Promise.reject(new DOMException("", "NotReadableError")) });
     session.addPhotos([gone, ...files("b.jpg")]);
     await settled();
-    expect(state().pages.map((p) => p.error)).toEqual(["corrupt", null]);
+    expect(state().pages.map((p) => p.error)).toEqual(["not-read", null]);
   });
 
   it("makes the finished page again after an error, with no second photo", async () => {

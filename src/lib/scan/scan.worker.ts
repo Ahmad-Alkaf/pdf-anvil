@@ -5,6 +5,8 @@ import { jpegOrientation, withoutOrientation } from "@/lib/pdf/exif";
 import type { Look } from "./clean";
 import { type FoundPaper, findPaper } from "./find-paper";
 import { mapQuad, type Quad } from "./geometry";
+import { isKnownImage } from "./known-image";
+import { extraLength } from "./page-layout";
 import type { Pixels } from "./pixels";
 import { packInk, type PageFacts, type PageImage, type PageJob, previewPage, renderPage, usefulScale } from "./render";
 import { UPRIGHT } from "./upright";
@@ -38,23 +40,30 @@ export interface ScanRequest {
 
 export type ScanResponse =
   | { id: number; ok: true; result: OpenedPhoto | PagePreview | RenderedPage | null }
-  | { id: number; ok: false; reason: "image" | "memory" };
+  | { id: number; ok: false; reason: "image" | "damaged" | "memory" };
 
 /** Long side of the copy for the screen. */
 const SCREEN = 1400;
-/** Long side of the photo for the PDF. An iPhone canvas has at most 16.7 megapixels. */
-const LARGEST = 4096;
+/** Pixels of the photo for the PDF: 12 megapixels. An iPhone canvas has at most 16.7. */
+const LARGEST = 4096 * 3072;
 
-class UnreadableImage extends Error {}
+class UnreadableImage extends Error {
+  constructor(readonly reason: "image" | "damaged") {
+    super(reason);
+  }
+}
+
+const screenSide = (width: number, height: number) => SCREEN * extraLength(width, height);
 
 /** The upright photo. `longSide` gets the size of the photo, and gives the longest side to draw. Browsers do not agree on the EXIF orientation here, so this file obeys it itself. */
 async function draw(file: Blob, longSide: (width: number, height: number) => number) {
   let bytes: Uint8Array | null = new Uint8Array(await file.arrayBuffer());
   const orientation = jpegOrientation(bytes);
   const stored = orientation === 1 ? file : new Blob([withoutOrientation(bytes) as BlobPart], { type: file.type });
+  const problem = isKnownImage(bytes) || bytes.length === 0 ? "damaged" : "image";
   bytes = null;
   const bitmap = await createImageBitmap(stored).catch(() => {
-    throw new UnreadableImage();
+    throw new UnreadableImage(problem);
   });
   const { width: w, height: h } = bitmap;
   const [width, height] = orientation >= 5 ? [h, w] : [w, h];
@@ -96,7 +105,7 @@ async function toJpeg(image: PageImage, quality: number): Promise<Blob> {
 let opened: { id: string; pixels: Pixels } | null = null;
 
 async function open({ id, file }: Extract<ScanJob, { kind: "open" }>): Promise<OpenedPhoto> {
-  const { canvas, context, width, height } = await draw(file, () => SCREEN);
+  const { canvas, context, width, height } = await draw(file, screenSide);
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   opened = { id, pixels };
   const paper = findPaper(pixels);
@@ -104,7 +113,7 @@ async function open({ id, file }: Extract<ScanJob, { kind: "open" }>): Promise<O
 }
 
 async function readCopy(photo: Blob): Promise<Pixels> {
-  const { canvas, context } = await draw(photo, () => SCREEN);
+  const { canvas, context } = await draw(photo, screenSide);
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
@@ -117,7 +126,7 @@ async function preview({ id, photo, corners, look, full, trim }: Extract<ScanJob
 async function page({ file, corners, ...job }: Extract<ScanJob, { kind: "page" }>): Promise<RenderedPage> {
   const useful = (width: number, height: number) =>
     Math.max(width, height) * usefulScale(mapQuad(corners, ({ x, y }) => ({ x: x * width, y: y * height })), job);
-  const { canvas, context } = await draw(file, (width, height) => Math.min(LARGEST, useful(width, height)));
+  const { canvas, context } = await draw(file, (width, height) => Math.min(useful(width, height), Math.sqrt(LARGEST * (Math.max(width, height) / Math.min(width, height)))));
   const points = mapQuad(corners, ({ x, y }) => ({ x: x * canvas.width, y: y * canvas.height }));
   // Only the part with the paper: the pixels of a 12 megapixel photo need 48 MB.
   const left = Math.max(0, Math.floor(Math.min(...points.map((p) => p.x))) - 2);
@@ -152,7 +161,7 @@ scope.addEventListener("message", ({ data: { id, job } }) => {
       const bytes = result && ("jpeg" in result ? result.jpeg : "bits" in result ? result.bits : undefined);
       scope.postMessage({ id, ok: true, result }, bytes ? [bytes.buffer as ArrayBuffer] : []);
     } catch (err) {
-      scope.postMessage({ id, ok: false, reason: err instanceof UnreadableImage ? "image" : "memory" });
+      scope.postMessage({ id, ok: false, reason: err instanceof UnreadableImage ? err.reason : "memory" });
     }
   });
 });

@@ -5,6 +5,8 @@ import type { OpenedPhoto, PagePreview, RenderedPage, ScanJob, ScanRequest, Scan
 
 export type { OpenedPhoto, PagePreview, RenderedPage, ScanJob } from "./scan.worker";
 
+const CODES = { image: "unsupported-image", damaged: "corrupt", memory: "too-large" } as const;
+
 type Send = (job?: ScanJob) => Promise<OpenedPhoto | PagePreview | RenderedPage | null>;
 
 let started: Send | null = null;
@@ -18,7 +20,7 @@ function start(): Send {
     const entry = pending.get(data.id);
     pending.delete(data.id);
     if (data.ok) entry?.resolve(data.result);
-    else entry?.reject(new PdfError(data.reason === "image" ? "unsupported-image" : "too-large"));
+    else entry?.reject(new PdfError(CODES[data.reason]));
   });
   worker.addEventListener("error", (event) => {
     // Without a message, the worker script did not load. With one, the worker stopped, usually because of memory.

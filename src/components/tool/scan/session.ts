@@ -4,12 +4,13 @@
 
 import { useSyncExternalStore } from "react";
 import { askBeforeLeaving } from "@/lib/leave-guard";
-import { PdfError, toPdfError, type PdfErrorCode } from "@/lib/pdf/errors";
+import { toPdfError } from "@/lib/pdf/errors";
 import type { Look } from "@/lib/scan/clean";
 import { FULL_PHOTO, mapQuad, paperRatio, type Quad, turned } from "@/lib/scan/geometry";
 import type { Shape, SheetSize } from "@/lib/scan/page-layout";
 import type { ScanPage } from "@/lib/scan/scan-pdf";
 import { openPhoto, previewPage } from "@/lib/scan/scanner";
+import type { PhotoProblem } from "./problem";
 
 export interface Page {
   readonly id: string;
@@ -20,7 +21,7 @@ export interface Page {
   /** Null until the photo is open. */
   readonly photo: Photo | null;
   /** Why the photo did not open, or why there is no finished page. */
-  readonly error: PdfErrorCode | null;
+  readonly error: PhotoProblem | null;
   /** As a part of the photo, 0 to 1, in the order of the paper before a turn. */
   readonly corners: Quad;
   /** Where the corners come from. */
@@ -139,11 +140,14 @@ function openSoon(id: string) {
 async function openPage(id: string) {
   const page = find(id);
   if (!page || page.photo) return; // removed while it waited, or already open
+  const fail = (error: PhotoProblem) => {
+    if (find(id)) update(id, { error });
+    if (state.open === id) set({ open: null }, false);
+  };
+  // A copy: a phone can refuse to read a file again after some minutes.
+  const bytes = await page.file.arrayBuffer().catch(() => null);
+  if (!bytes) return fail("not-read");
   try {
-    // A copy: a phone can refuse to read a file again after some minutes.
-    const bytes = await page.file.arrayBuffer().catch(() => {
-      throw new PdfError("corrupt");
-    });
     const file = new Blob([bytes], { type: page.file.type });
     const { photo: small, width, height, paper } = await openPhoto(id, file);
     if (!find(id)) return;
@@ -154,9 +158,7 @@ async function openPage(id: string) {
       source: paper ? "paper" : "full",
     });
   } catch (err) {
-    if (find(id)) update(id, { error: toPdfError(err).code });
-    if (state.open === id) set({ open: null }, false);
-    return;
+    return fail(toPdfError(err).code);
   }
   await refresh(id);
 }
@@ -200,8 +202,10 @@ async function refresh(id: string) {
 
 export const openEditor = (id: string | null) => set({ open: id }, false);
 
-/** The user looked at the page and closed the editor. */
-export const markSeen = (id: string) => update(id, { seen: true }, false);
+/** The user goes on from the editor. A photo that still opens was not seen. */
+export function markSeen(id: string) {
+  if (find(id)?.photo) update(id, { seen: true }, false);
+}
 
 export function setCorners(id: string, corners: Quad, source: Page["source"]) {
   update(id, { corners, source });
