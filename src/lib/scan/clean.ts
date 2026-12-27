@@ -298,6 +298,9 @@ export function inkOf(page: Pixels, { light, around, white, black }: Measured): 
   return ink;
 }
 
+/** This part of the page is at least white. With more, the white text of a gray page and the page get almost the same brightness. */
+const BRIGHTEST = 0.005;
+
 /** The page as it is in the photo, with its brightest part as white. */
 export function brighten(page: Pixels): Pixels {
   const { data, width, height } = page;
@@ -309,7 +312,7 @@ export function brighten(page: Pixels): Pixels {
     total++;
   }
   let white = 255;
-  for (let sum = counts[255]; sum < total * 0.02 && white > 128; sum += counts[white]) white--;
+  for (let sum = counts[255]; sum < total * BRIGHTEST && white > 128; sum += counts[white]) white--;
   const out = new Uint8ClampedArray(data.length);
   for (let at = 0; at < data.length; at += 4) {
     const empty = data[at + 3] === 0;

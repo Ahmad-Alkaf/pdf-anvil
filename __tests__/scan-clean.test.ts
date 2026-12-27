@@ -164,6 +164,11 @@ describe("a clean page", () => {
     const page = brighten(lit(letter(box(280, 480, 60, 60, RED)), () => 0.5));
     expect(meanOf(page, 5, 5, 30, 30)[0]).toBeGreaterThan(225);
   });
+
+  it("keeps the difference between a gray page and its white text as a photo", () => {
+    const page = brighten(paint(400, 300, [130, 130, 130], ...Array.from({ length: 9 }, (_, i) => box(40, 30 + i * 28, 40, 4, [200, 200, 200]))));
+    expect(meanOf(page, 41, 31, 38, 2)[0] / meanOf(page, 200, 5, 100, 280)[0]).toBeGreaterThan(1.5);
+  });
 });
 
 describe("the best look", () => {
