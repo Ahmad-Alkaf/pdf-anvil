@@ -3,6 +3,7 @@
 import { crossing, findEdges, findLines, type Line, lineSupport, type Support, withoutText } from "./edges";
 import { exactSide, lineThrough } from "./exact-side";
 import { distance, inReadingOrder, isConvex, isInside, mapQuad, type Point, type Quad, quadArea } from "./geometry";
+import { outerEdge } from "./outer-edge";
 import { type Pixels, type Plane, shrink } from "./pixels";
 
 export interface FoundPaper {
@@ -24,6 +25,8 @@ const GOOD_SIDE = 0.75;
 const BORDER_SIDE = 0.3;
 /** At least this part of the border of a paper has one color. The rest can be a stripe, a picture, or a finger. */
 const SAME_PAPER = 0.8;
+/** To see if a side goes on, this part of its length is examined after each corner. */
+const AFTER = 0.3;
 /** Two corners in the small copy that are nearer than this are the same corner. */
 const SAME_CORNER = 7;
 
@@ -38,9 +41,22 @@ interface Outline {
   sides: Side[];
 }
 
+type Change = Parameters<Support>[2];
+
 /** How much of each side lies on an edge. */
-const supports = ({ quad, sides }: Outline, change: Parameters<Support>[2]) =>
+const supports = ({ quad, sides }: Outline, change: Change) =>
   sides.map(({ support }, i) => support?.(quad[i], quad[(i + 1) % 4], change) ?? BORDER_SIDE);
+
+/**
+ * True when a side goes on as the same edge after its corner. The edge of a paper ends there, so this is a
+ * part of a larger paper: for example the portrait on a card, with the edge of the card as one side.
+ */
+const goesOn = ({ quad, sides }: Outline, change: Change) =>
+  sides.some(({ support }, i) => {
+    const [a, b] = [quad[i], quad[(i + 1) % 4]];
+    const along = (t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    return support && Math.max(support(along(-AFTER), a, change), support(b, along(1 + AFTER), change)) > GOOD_SIDE;
+  });
 
 /**
  * Part of the border, a little inside the four sides, that has the color of one paper: 0 to 1.
@@ -145,7 +161,7 @@ export function findPaper(photo: Pixels): FoundPaper | null {
     for (const offset of [-0.5, size - 0.5]) sides.push({ line: { angle, offset }, support: null });
   }
 
-  let best: { outline: Outline; score: number; sure: boolean } | null = null;
+  let best: { outline: Outline; score: number; sure: boolean; change: Change } | null = null;
   const good: Outline[] = [];
   for (const outline of outlines(sides, width, height)) {
     const visible = outline.sides.filter(({ support }) => support).length;
@@ -158,7 +174,7 @@ export function findPaper(photo: Pixels): FoundPaper | null {
       const score = (each.reduce((a, b) => a + b, 0) / 8 + weakest) * area;
       if (best && score <= best.score) continue;
       const color = Math.min(1, sameColorInside(channels, outline.quad) / SAME_PAPER);
-      if (!best || score * color > best.score) best = { outline, score: score * color, sure: weakest > GOOD_SIDE && color === 1 };
+      if (!best || score * color > best.score) best = { outline, score: score * color, sure: weakest > GOOD_SIDE && color === 1, change };
     }
   }
   if (!best) return null;
@@ -171,11 +187,14 @@ export function findPaper(photo: Pixels): FoundPaper | null {
   const first = mapQuad(quad, ({ x, y }) => ({ x: ((x + 0.5) * photo.width) / width, y: ((y + 0.5) * photo.height) / height }));
   const found = first.map((p, i) => exactSide(photo, p, first[(i + 1) % 4]));
   const exact = found.map((line, i) => line ?? lineThrough(first[i], first[(i + 1) % 4]));
+  const corners = () => mapQuad(first, (p, i) => crossing(exact[(i + 3) % 4], exact[i]) ?? p);
+  const edge = corners();
+  const outer = edge.map((_, i) => outerEdge(photo, mapQuad(edge, (_, n) => edge[(i + n) % 4])));
+  outer.forEach((points, i) => {
+    if (points) exact[i] = lineThrough(...points);
+  });
   return {
-    corners: mapQuad(first, (p, i) => {
-      const { x, y } = crossing(exact[(i + 3) % 4], exact[i]) ?? p;
-      return { x: x / photo.width, y: y / photo.height };
-    }),
-    sure: best.sure && !around && !found.includes(null),
+    corners: mapQuad(corners(), ({ x, y }) => ({ x: x / photo.width, y: y / photo.height })),
+    sure: best.sure && !goesOn(best.outline, best.change) && !around && !found.includes(null) && outer.every((points) => !points),
   };
 }

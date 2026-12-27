@@ -65,6 +65,30 @@ describe("findPaper", () => {
     if (found && distanceOf(found.corners, TILTED, photo) > 0.02) expect(found.sure).toBe(false);
   });
 
+  it("keeps a narrow head that has almost the color of the table, and asks", () => {
+    const photo = shoot(letter(box(0, 0, 420, 22, NAVY)), TILTED, { table: [30, 45, 80] });
+    const found = findPaper(photo)!;
+    expect(distanceOf(found.corners, TILTED, photo)).toBeLessThan(0.02);
+    expect(found.sure).toBe(false);
+  });
+
+  it("does not take a plank of the table for a part of the paper", () => {
+    // Lines beside the paper that go on to the left and to the right of it.
+    const [a, b] = TILTED;
+    const dark = (x: number, y: number) => Math.abs(y - a.y + 40 - ((b.y - a.y) / (b.x - a.x)) * (x - a.x)) < 5;
+    const photo = shoot(letter(), TILTED, { light: (x: number, y: number) => (dark(x, y) ? 0.4 : 0.85) });
+    const found = findPaper(photo)!;
+    expect(distanceOf(found.corners, TILTED, photo)).toBeLessThan(0.02);
+    expect(found.sure).toBe(true);
+  });
+
+  it("is not sure of a portrait on a card, where the edge of the card goes on", () => {
+    // White on white: only the left edge of the card is visible, at x = 300, and the portrait beside it.
+    const portrait = { page: paint(200, 260, [120, 120, 120]), at: quad(330, 400, 550, 400, 550, 680, 330, 680) };
+    const photo = photograph([portrait], { table: [220, 220, 220], light: (x: number) => (x < 300 ? 1 : 0.75) });
+    expect(findPaper(photo)!.sure).toBe(false);
+  });
+
   it("finds a paper that goes to the borders of the photo", () => {
     const at = quad(60, 120, 860, 110, 899, 1199, 0, 1199);
     const found = findPaper(shoot(letter(), at))!;
