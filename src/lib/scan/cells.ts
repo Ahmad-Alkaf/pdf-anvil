@@ -113,8 +113,6 @@ export function findCells(page: Plane[], outside: Plane): Cells {
 
   // The paper is the largest area, and each area that is only a shadow on it.
   const largest = parts.reduce((best, part, n) => (part.length > parts[best].length ? n : best), 0);
-  // Its outline can be a box too: the page.
-  if (shapes[largest].atEdge) shapes[largest].isBox = false;
   const papers = new Set([largest]);
   // What the shadows change, in both directions. It is the same where they go over a cell.
   const shadows: number[][] = [];
@@ -142,10 +140,10 @@ export function findCells(page: Plane[], outside: Plane): Cells {
   let brighter = 0;
   for (const [n, values] of ink) {
     const part = parts[n];
-    const { atEdge, isBox } = shapes[n];
+    const { isBox } = shapes[n];
     const own = values.map((v, c) => v - paper[c]);
     const color = Math.max(...own) - Math.min(...own);
-    const isCell = color > COLOR || (mean(own) < -GRAY && !atEdge && isBox);
+    const isCell = color > COLOR || (mean(own) < -GRAY && isBox);
     if (!isCell && mean(own) > -GRAY) {
       if (n !== largest && !isEven(logs[1], part, width)) continue;
       for (const i of part) isPaper[i] = 1;
@@ -155,7 +153,7 @@ export function findCells(page: Plane[], outside: Plane): Cells {
     if (!isCell && mean(own) > -DARKEST) continue;
     for (const i of part) mask.data[i] = 1;
     if (color > COLOR) colored += part.length / partOf.length;
-    if (isBox && !atEdge && mean(own) > 2 * GRAY) brighter += part.length / partOf.length;
+    if (isBox && mean(own) > 2 * GRAY) brighter += part.length / partOf.length;
     if (isCell && hasOneColor(logs, part)) known.set(n, own);
   }
 
@@ -163,14 +161,16 @@ export function findCells(page: Plane[], outside: Plane): Cells {
   const open = isPaper[parts[largest][0]] === 1 ? largest : -1;
   const setLight = (i: number, own: number[]) => light.forEach((channel, c) => (channel[i] = Math.exp(logs[c][i] - own[c])));
   for (const [n, own] of known) if (n !== open) for (const i of parts[n]) setLight(i, own);
-  // At the border of a shadow, the ink is the same on both sides, so the light is known there too. The border of a
-  // cell is neither the cell nor the paper.
+  // At the border of a shadow, the ink is the same on both sides, so the light is known there too. But white text in a
+  // block of color has the same ink on both sides too: it is brighter than the two. The border of a cell is neither the
+  // cell nor the paper.
   const beside = new Int32Array(width * height).fill(-1);
   const cellWays: Way[] = [];
+  const isWhiteText = ({ a, b }: Way, i: number) => logs.some((log) => log[i] > Math.max(log[a], log[b]) + COLOR);
   for (const way of ways) {
     const [one, other] = [known.get(partOf[way.a]), known.get(partOf[way.b])];
     if (!one || !other || !isNear(one, other, GRAY)) cellWays.push(way);
-    else for (let i = way.a + way.step; i < way.b; i += way.step) beside[i] = partOf[way.a] === open ? way.b : way.a;
+    else for (let i = way.a + way.step; i < way.b; i += way.step) if (!isWhiteText(way, i)) beside[i] = partOf[way.a] === open ? way.b : way.a;
   }
   for (const { a, b, step } of cellWays) for (let i = a + step; i < b; i += step) beside[i] = -1;
   const cellBorder = plane(width, height);
@@ -219,7 +219,10 @@ function sharpBorders(logs: Float32Array[], least: Float32Array, width: number, 
   return out;
 }
 
-/** `isBox`: the outline is a rectangle that is parallel to the page. What is inside of it does not count. */
+/**
+ * `isBox`: the outline is a rectangle that is parallel to the page. What is inside of it does not count. An area at the
+ * edge of the page is no box: that side of it is the side of the page, and a shadow comes from there.
+ */
 function shapesOf(parts: Int32Array[], outside: Plane): { atEdge: boolean; isBox: boolean }[] {
   const { width, height } = outside;
   const beside = outside.data.includes(1) ? extreme(outside, 2, 1).data : null;
@@ -242,10 +245,8 @@ function shapesOf(parts: Int32Array[], outside: Plane): { atEdge: boolean; isBox
       for (let x = last[y] + 1; x <= right; x++) if (beside?.[y * width + x] !== 1) empty++;
     }
     const [w, h] = [right - left + 1, bottom - top + 1];
-    return {
-      atEdge: left < 2 || top < 2 || right > width - 3 || bottom > height - 3 || (beside !== null && part.some((i) => beside[i] === 1)),
-      isBox: empty < STRAIGHT * (w + h) && Math.min(w, h) > THIN,
-    };
+    const atEdge = left < 2 || top < 2 || right > width - 3 || bottom > height - 3 || (beside !== null && part.some((i) => beside[i] === 1));
+    return { atEdge, isBox: !atEdge && empty < STRAIGHT * (w + h) && Math.min(w, h) > THIN };
   });
 }
 

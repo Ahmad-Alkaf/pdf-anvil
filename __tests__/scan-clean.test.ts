@@ -90,12 +90,12 @@ describe("a clean page", () => {
 
   // A lamp and daylight. Where a phone takes the light of the lamp, the paper gets darker and has another color.
   const inShadow: [string, Rgb][] = [["under a warm lamp", [0.55, 0.62, 0.8]], ["in the sun", [0.42, 0.46, 0.53]], ["under a cold lamp", [0.72, 0.66, 0.58]], ["in light of one color", [0.6, 0.6, 0.6]]];
-  /** The shadow of a phone that is held at an angle, with an arm to the lower edge. `wide`: of its border, in pixels. `down`: its middle. */
-  const phone = (photo: Pixels, color: Rgb, wide: number, down = 290) => {
+  /** The shadow of a phone, with an arm to the lower edge. `wide`: of its border, in pixels. `down`: its middle. It is held at an angle. */
+  const phone = (photo: Pixels, color: Rgb, wide: number, down = 290, [cos, sin] = [0.97, 0.24]) => {
     const data = new Uint8ClampedArray(photo.data);
     for (let i = 0; i < photo.width * photo.height; i++) {
       const [x, y] = [(i % photo.width) - 235, Math.floor(i / photo.width) - down];
-      const [u, v] = [x * 0.97 + y * 0.24, y * 0.97 - x * 0.24];
+      const [u, v] = [x * cos + y * sin, y * cos - x * sin];
       const away = Math.min(Math.max(Math.abs(u) - 90, Math.abs(v) - 150), Math.max(Math.abs(u - 20) - 45, -v));
       const part = 1 / (1 + Math.exp((away / wide) * 4));
       for (let c = 0; c < 3; c++) data[i * 4 + c] *= 1 - part * (1 - color[c]);
@@ -116,6 +116,12 @@ describe("a clean page", () => {
       // The text in the shadow and beside it is the same.
       expect(Math.abs(inkIn(ink, 420, 215, 200, 40, 140) - inkIn(ink, 420, 48, 200, 40, 140))).toBeLessThan(0.08);
     }
+  });
+
+  it.each(inShadow)("has no patch where a phone was that is parallel to the paper, so that its shadow has the shape of a cell %s", (_, color) => {
+    const photo = phone(lit(letter()), color, 4, 460, [1, 0]);
+    const page = cleanPage(photo, "color", measure(photo));
+    for (const [x, y] of [[160, 480], [260, 480], [160, 560], [290, 560]]) expect(Math.min(...meanOf(page, x, y, 20, 20))).toBeGreaterThan(246);
   });
 
   it.each(inShadow)("keeps the colors of a table, and its white rows, when the shadow of a phone goes over it %s", (_, color) => {
@@ -279,6 +285,14 @@ describe("a clean page", () => {
     expect(inkIn(ink, 420, 300, 10, 100, 30)).toBeGreaterThan(0.95);
     expect(inkIn(ink, 420, 40, 15, 200, 21)).toBeLessThan(0.93);
     expect(inkIn(ink, 420, 10, 480, 400, 100)).toBeLessThan(0.001);
+  });
+
+  it.each<[string, Rgb]>([["red", RED], ["blue", [40, 100, 190]], ["green", [45, 140, 90]]])("keeps small white text in a %s block at the edge of the page", (_, color) => {
+    const isLetter = (x: number, y: number) => x >= 120 && x < 360 && y >= 45 && y < 57 && x % 7 < 3;
+    const photo = lit(paint(840, 1188, [246, 245, 242], text(90, 160, 660, 800), box(0, 0, 840, 90, color), (x, y) => (isLetter(x, y) ? [250, 250, 250] : null)));
+    const page = cleanPage(photo, "color", measure(photo));
+    for (let x = 126; x < 350; x += 7) expect(Math.min(...meanOf(page, x, 46, 3, 10))).toBeGreaterThan(230);
+    expect(Math.min(...meanOf(page, 400, 40, 300, 20))).toBeLessThan(110);
   });
 
   it("has a tone between black and white as dots", () => {
